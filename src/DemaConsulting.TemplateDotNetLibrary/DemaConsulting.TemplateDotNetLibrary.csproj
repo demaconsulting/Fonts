@@ -1,0 +1,148 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- NuGet Package Configuration -->
+    <PackageId>DemaConsulting.TemplateDotNetLibrary</PackageId>
+    <Version>0.0.0</Version>
+    <Authors>DEMA Consulting</Authors>
+    <Company>DEMA Consulting</Company>
+    <Description>Template project for DEMA Consulting DotNet Libraries</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/demaconsulting/TemplateDotNetLibrary</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/demaconsulting/TemplateDotNetLibrary</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageTags>template;dotnet-library</PackageTags>
+    <Copyright>Copyright DEMA Consulting</Copyright>
+    <Title>Template DotNet Library</Title>
+    <Product>TemplateDotNetLibrary</Product>
+
+    <!-- Symbol Package Configuration -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <!-- Code Quality Configuration -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+
+    <!-- Polyfill Configuration -->
+    <PolyArgumentExceptions>true</PolyArgumentExceptions>
+
+    <!-- SBOM Configuration -->
+    <!-- SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM under _manifest/ in the package during
+         `dotnet pack`. The package id and version come from the nuspec and the supplier defaults to
+         the authors, so no SBOM identity property is needed here.
+         - SbomMarkConformance selects the conformance profile evaluated while packing; it matches the
+           NTIA 2021 profile that the build workflow gates on, which keeps the pack free of the noisier
+           default BSI TR-03183-2 findings (the workflow still reports that status, informationally).
+         - SbomMarkDecorationFile names the file that credits the author of the source-only Polyfill package,
+           whose nuspec names only the package as its author. Downstream projects: add an override to that
+           file for each shipped package that needs one, and remove the Polyfill override if you remove the
+           Polyfill package. -->
+    <SbomMarkConformance>ntia-2021</SbomMarkConformance>
+    <SbomMarkDecorationFile>sbom-decoration.yaml</SbomMarkDecorationFile>
+
+    <!-- A stale license review (SBM3046, SBM3049) is a visible warning, not a failed build or dependency bump. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);SBM3046;SBM3049</WarningsNotAsErrors>
+    <!-- API Documentation Configuration -->
+    <!-- ApiMark turns this project's XML doc comments into gradually-disclosed Markdown API
+         reference (api.md index -> namespace -> type -> member) for coding agents and developers.
+         - Output defaults to $(MSBuildProjectDirectory)\api (git-ignored, regenerated on every build).
+         - Generation runs once per build for the first target framework only; the public surface is
+           identical across target frameworks.
+         - ApiMarkPackDocs ships the generated api/ tree inside the NuGet package.
+         - ApiMarkLibraryDescription is the landing text of api.md (before the namespace table): the
+           install line, target frameworks, a short example and where to start. Keep the example
+           compiling when the API changes.
+         - ApiMarkEnforceDocs fails the build on any public API member lacking an XML doc summary,
+           so the shipped reference cannot silently develop gaps. -->
+    <ApiMarkPackDocs>true</ApiMarkPackDocs>
+    <ApiMarkLibraryDescription>Template project for DEMA Consulting DotNet Libraries, demonstrating a small greeting API with a default and a custom prefix.
+
+Install: `dotnet add package DemaConsulting.TemplateDotNetLibrary` (targets .NET Standard 2.0, .NET 8, .NET 9, .NET 10 and .NET 11).
+
+```csharp
+using System;
+using TemplateDotNetLibrary;
+
+// Greet with the default "Hello" prefix
+var demo = new Demo();
+Console.WriteLine(demo.DemoMethod("World")); // Hello, World!
+
+// Greet with a custom prefix
+var custom = new Demo("Hi");
+Console.WriteLine(custom.DemoMethod("Alice")); // Hi, Alice!
+Console.WriteLine(custom.Prefix);              // Hi
+```
+
+Where to start: `Demo` (the greeting class: `DemoMethod` returns the greeting and `Prefix` reports the prefix an instance uses).</ApiMarkLibraryDescription>
+    <ApiMarkEnforceDocs>Public</ApiMarkEnforceDocs>
+    <ApiMarkEnforceDocsSeverity>Error</ApiMarkEnforceDocsSeverity>
+  </PropertyGroup>
+
+  <!-- Build Tool Dependencies -->
+  <ItemGroup>
+    <PackageReference Include="DemaConsulting.ApiMark.MSBuild" Version="0.6.2" PrivateAssets="All" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.3" PrivateAssets="All" />
+    <PackageReference Include="Polyfill" Version="11.4.5" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
+  </ItemGroup>
+
+  <!-- Reviewed license conclusions (license register 2026-12-13) -->
+  <!-- A package that ships in the SBOM needs a concluded license (BSI TR-03183-2); SbomMark never invents one, so
+       state the result of your own review of each third-party package that your project ships with an
+       SbomMarkConclude item. Version is the reviewed major range ([M.0.0, M+1.0.0); for 0.x packages the minor
+       range), and Declared is the license that the package declared at review: the item is applied only while the
+       package still declares it. Pattern for a package that you add, for example YamlDotNet:
+         <SbomMarkConclude Include="YamlDotNet" Version="[18.0.0, 19.0.0)" Declared="MIT"
+                           License="MIT" Reason="nuspec MIT expression and LICENSE file (MIT text) reviewed 2026-12-13" />
+       Polyfill is the only third-party package that this template ships (it is source only, compiled into the
+       assembly). Remove it if you remove the package. -->
+  <ItemGroup Label="Reviewed license conclusions (license register 2026-12-13)">
+    <SbomMarkConclude Include="Polyfill" Version="[11.0.0, 12.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression; upstream license.txt at 11.4.5 (MIT text); source-only reviewed 2026-12-13" />
+  </ItemGroup>
+
+  <!-- Implicit Usings -->
+  <ItemGroup>
+    <Using Include="Polyfills" />
+  </ItemGroup>
+
+  <!-- Code Analysis Dependencies -->
+  <ItemGroup>
+    <!-- Analyzer packages use child-element form to configure both PrivateAssets and IncludeAssets:
+         - PrivateAssets="all" prevents these build-time analyzers from becoming transitive dependencies
+           in packages that consume this library.
+         - IncludeAssets lists all asset types (including 'analyzers' and 'buildtransitive') to ensure
+           Roslyn analyzers and MSBuild targets are fully activated during the build. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.403">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.35.0.4138">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DemaConsulting.TemplateDotNetLibrary.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\Icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
