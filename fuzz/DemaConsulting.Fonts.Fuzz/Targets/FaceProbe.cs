@@ -227,7 +227,8 @@ internal static class FaceProbe
     /// <param name="name">The name that was given to the data.</param>
     private static void InspectIdentity(FontFace face, byte[] data, string name)
     {
-        Same("Equals", "a face equals itself", true, face.Equals(face));
+        var sameObject = face;
+        Same("Equals", "a face equals itself", true, face.Equals(sameObject));
         Same("GetHashCode", "twice for one face", face.GetHashCode(), face.GetHashCode());
 
         // The same bytes in another array give an equal face with the same hash code (the checksum is computed here)

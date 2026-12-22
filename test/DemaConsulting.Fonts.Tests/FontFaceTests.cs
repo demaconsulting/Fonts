@@ -1003,10 +1003,11 @@ public class FontFaceTests
         var resource = new FontFace(SampleFonts.Assembly, SampleFonts.RegularResource, "Sample Sans", false, false, "x.ttf", "OFL-1.1");
         var sameResource = new FontFace(SampleFonts.Assembly, SampleFonts.RegularResource, "Sample Sans", false, false, "x.ttf", "OFL-1.1");
         var otherResource = new FontFace(SampleFonts.Assembly, SampleFonts.BoldResource, "Sample Sans", true, false, "y.ttf", "OFL-1.1");
+        var sameObject = resource;
 
         // Act / Assert
         Assert.Multiple(
-            () => Assert.True(resource.Equals(resource)),
+            () => Assert.True(resource.Equals(sameObject)),
             () => Assert.True(resource.Equals(sameResource)),
             () => Assert.True(resource.Equals((object)sameResource)),
             () => Assert.False(resource.Equals(otherResource)),

@@ -130,11 +130,11 @@ public class TtcVersionTests
     /// <param name="action">The action; it receives the path of the file.</param>
     private static void WithTemporaryFile(byte[] data, Action<string> action)
     {
-        var directory = Path.Combine(Path.GetTempPath(), "TtcVersionTests-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Join(Path.GetTempPath(), "TtcVersionTests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
-            var path = Path.Combine(directory, "collection.ttc");
+            var path = Path.Join(directory, "collection.ttc");
             File.WriteAllBytes(path, data);
             action(path);
         }
@@ -214,19 +214,26 @@ public class TtcVersionTests
     [Fact]
     public void SfntHeaderReader_Version1And2_CountsAndReadsFaces()
     {
-        // Arrange: the same two faces under a version 1.0 and a version 2.0 header
-        foreach (var data in new[] { BuildVersion1(), BuildVersion2() })
-        {
-            using var stream = new MemoryStream(data);
+        // Arrange: the same two faces under a version 1.0 and a version 2.0 header; act and assert for each
+        AssertStreamReaderCountsAndReadsFaces(BuildVersion1());
+        AssertStreamReaderCountsAndReadsFaces(BuildVersion2());
+    }
 
-            // Act: count the faces and read the second one
-            var count = SfntHeaderReader.GetFaceCount(stream);
-            var second = SfntHeaderReader.ReadFace(stream, 1);
+    /// <summary>
+    ///     Counts the faces of a collection through the stream reader and reads the second one.
+    /// </summary>
+    /// <param name="data">The collection.</param>
+    private static void AssertStreamReaderCountsAndReadsFaces(byte[] data)
+    {
+        using var stream = new MemoryStream(data);
 
-            // Assert: two faces, and the second face is read from its own tables
-            Assert.Equal(2, count);
-            Assert.Equal("Beta", second.FamilyName);
-        }
+        // Act: count the faces and read the second one
+        var count = SfntHeaderReader.GetFaceCount(stream);
+        var second = SfntHeaderReader.ReadFace(stream, 1);
+
+        // Assert: two faces, and the second face is read from its own tables
+        Assert.Equal(2, count);
+        Assert.Equal("Beta", second.FamilyName);
     }
 
     /// <summary>

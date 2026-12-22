@@ -18,7 +18,7 @@ public class FontFaceSerifDifferentialTests
     public void FontFace_Differential_BundledFonts_IsSerifMatchesIndependentReader()
     {
         // Arrange: a directory for the font files
-        var directory = Path.Combine(Path.GetTempPath(), "FontFaceSerifDifferential-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Join(Path.GetTempPath(), "FontFaceSerifDifferential-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var mismatches = new List<string>();
         var expectedValues = new List<bool?>();
@@ -30,7 +30,7 @@ public class FontFaceSerifDifferentialTests
                 var data = embedded.ReadAllBytes();
                 var expected = new TrueTypeReader(data).IsSerif;
                 expectedValues.Add(expected);
-                var path = Path.Combine(directory, embedded.FileName);
+                var path = Path.Join(directory, embedded.FileName);
                 File.WriteAllBytes(path, data);
                 var faces = new[]
                 {
