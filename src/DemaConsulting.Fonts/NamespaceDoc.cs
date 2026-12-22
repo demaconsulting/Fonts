@@ -28,7 +28,7 @@ namespace DemaConsulting.Fonts;
 ///         Noto Sans Symbols 2, Noto Emoji) whatever the order in which you pass them; a package that you do not use is
 ///         simply absent. <c>GlyphFallback.Resolve</c> finds the face that draws a character that the face you chose
 ///         lacks, and <c>GlyphFallback.FindMissing</c> lists the characters that no face covers.
-///         <c>FontResolver</c> resolves a CSS <c>font-family</c> list, a weight, and a style to a face
+///         <c>FontResolver</c> resolves a CSS <c>font-family</c> list and the bold and italic flags to a face
 ///         (<c>GenericFontFamilies</c> reads the list). This library selects faces; shaping and glyph outlines stay in
 ///         the consuming libraries, such as PrintMark and CanvasNet.
 ///     </para>

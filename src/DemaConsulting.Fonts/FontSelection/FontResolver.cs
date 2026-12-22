@@ -3,8 +3,9 @@ using System.Collections.Concurrent;
 namespace DemaConsulting.Fonts;
 
 /// <summary>
-///     Resolves a CSS <c>font-family</c> list, a weight and a style to a font face, deterministically and without ever
-///     failing: the default face of the fallback chain (the Liberation Sans of the standard chain) is the last resort.
+///     Resolves a CSS <c>font-family</c> list and the bold and italic flags to a font face, deterministically and
+///     without ever failing: the default face of the fallback chain (the Liberation Sans of the standard chain) is the
+///     last resort.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -187,7 +188,7 @@ public sealed class FontResolver
     }
 
     /// <summary>
-    ///     Resolves a family list, a weight and a style to a font face.
+    ///     Resolves a family list and the bold and italic flags to a font face.
     /// </summary>
     /// <param name="cssFamilyList">
     ///     The CSS family list (<c>"Helvetica Neue", Arial, sans-serif</c>); <see langword="null"/>, empty or white

@@ -3,7 +3,8 @@
 ![FontSelection Structure](FontSelectionView.svg)
 
 The FontSelection subsystem chooses fonts: it reads a CSS font-family list, assembles the fonts that a program ships
-into one deterministic fallback chain, resolves a family list, a weight, and a style to a face, and finds the face that
+into one deterministic fallback chain, resolves a family list and the bold and italic flags to a face, and finds the
+face that
 draws a character that the chosen face lacks. It is a software subsystem of the Fonts system (the core library), and its
 types are public.
 

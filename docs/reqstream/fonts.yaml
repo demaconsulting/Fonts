@@ -294,7 +294,8 @@ sections:
 
       - id: Fonts-Core-FontResolve
         title: >-
-          The library shall resolve a CSS font-family list, a weight, and a style to a font face deterministically and
+          The library shall resolve a CSS font-family list and the bold and italic flags to a font face
+          deterministically and
           without failing, looking first at the bundled fonts for the generic keywords (and, when asked, the common
           aliases), then in the directories that the caller names, then, only when the caller opts in, among the
           installed fonts, then among the families of the fallback chain, shall skip a face that forbids embedding when

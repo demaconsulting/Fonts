@@ -50,8 +50,8 @@ system is delivered as one NuGet package:
       from the font collections, a chain of the caller's order, and faces that the caller adds
     - **GlyphFallback (Unit)** — Which characters need a glyph, the face that draws a character, and the characters that
       no face covers
-    - **FontResolver (Unit)** — The resolution of a family list, a weight, and a style to a face, with the options for
-      system fonts and embeddable faces
+    - **FontResolver (Unit)** — The resolution of a family list and the bold and italic flags to a face, with the
+      options for system fonts and embeddable faces
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
@@ -176,7 +176,7 @@ src/DemaConsulting.Fonts/
 │   ├── FontSource.cs                           — Where a resolved font came from
 │   ├── ResolvedFont.cs                         — The face that a request resolved to
 │   ├── FontResolverOptions.cs                  — Directories, system fonts (opt-in), aliases, scan bounds, embeddable only
-│   └── FontResolver.cs                         — A family list, a weight, and a style resolved to a face
+│   └── FontResolver.cs                         — A family list and the bold and italic flags resolved to a face
 ├── NamespaceDoc.cs                             — Namespace documentation that ApiMark turns into the API reference landing page
 ├── README.md                                   — Package README
 └── sbom-decoration.yaml                        — SBOM credits for the source-only Polyfill package

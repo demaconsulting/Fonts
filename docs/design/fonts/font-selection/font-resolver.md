@@ -2,7 +2,7 @@
 
 ![FontSelection Structure](FontSelectionView.svg)
 
-The `FontResolver` sealed class resolves a CSS `font-family` list, a weight, and a style to a face;
+The `FontResolver` sealed class resolves a CSS `font-family` list and the bold and italic flags to a face;
 `FontResolverOptions` configures it, `ResolvedFont` is the result, and `FontSource` says where the face came from. It is
 a software unit of the FontSelection subsystem and is public.
 

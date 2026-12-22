@@ -289,7 +289,8 @@ faces; reading glyph outlines and shaping are yours.
 
 ### FontResolver, FontResolverOptions, ResolvedFont, and FontSource
 
-`FontResolver` (namespace `DemaConsulting.Fonts`, sealed class) resolves a CSS family list, a weight, and a style to a
+`FontResolver` (namespace `DemaConsulting.Fonts`, sealed class) resolves a CSS family list and the bold and italic flags
+to a
 face, and never fails:
 
 | Member | Description |

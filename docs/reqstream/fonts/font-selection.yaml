@@ -63,7 +63,8 @@ sections:
 
           - id: Fonts-FontSelection-Resolve
             title: >-
-              The FontSelection subsystem shall resolve a family list, a weight, and a style to a face without failing,
+              The FontSelection subsystem shall resolve a family list and the bold and italic flags to a face without
+              failing,
               in the documented order of sources, with the system fonts only when the caller opts in and with faces that
               forbid embedding left out when the caller asks.
             justification: |
