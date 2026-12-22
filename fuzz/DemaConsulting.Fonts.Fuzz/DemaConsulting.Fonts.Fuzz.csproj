@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Fuzz harness for DemaConsulting.Fonts. This project is deliberately outside Fonts.slnx and outside the project
+       roots of build.ps1, so the normal build and test runs never see it. Build it with
+       'pwsh ./fuzz/run.ps1 -Mode Build', which always passes -p:TargetFrameworks=net10.0: the core library multi-targets
+       netstandard2.0 and net8.0 to net11.0, and a machine without the .NET 11 SDK cannot restore it otherwise
+       (NETSDK1045). The property is harmless on a machine that has the .NET 11 SDK. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>DemaConsulting.Fonts.Fuzz</RootNamespace>
+
+    <!-- Code Quality Configuration (the same as the test projects) -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+  </PropertyGroup>
+
+  <!-- Fuzzing Dependencies -->
+  <ItemGroup>
+    <!-- SharpFuzz is pinned to an exact version: it must match the pinned sharpfuzz.commandline tool (see
+         .config/dotnet-tools.json) that instruments the assemblies, and is bumped together with it. Only this
+         executable references it; the code under test and the replay tests do not. -->
+    <PackageReference Include="SharpFuzz" Version="2.3.0" />
+  </ItemGroup>
+
+  <!-- Code Analysis Dependencies -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.403">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.35.0.4138">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Project References: the code under test. The font packages are not referenced: the seeds are made from their font
+       files under src/*/thirdparty, so the data assemblies are never instrumented. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
+  </ItemGroup>
+
+  <!-- Shared test support: the synthetic font builder makes the synthetic seeds -->
+  <ItemGroup>
+    <Compile Include="..\..\test\TestSupport\SyntheticFontBuilder.cs" Link="TestSupport\SyntheticFontBuilder.cs" />
+  </ItemGroup>
+
+</Project>

@@ -106,6 +106,15 @@ versionmark-*.json
 # ApiMark generated API reference (regenerated on every build)
 src/**/api/
 
+# Fuzzing: downloaded tools, working corpora, and run artifacts (see fuzz/README.md). The build output of the
+# harness is under fuzz/bin, which the rules above already ignore. The seed corpora under fuzz/corpus are committed.
+fuzz/.tools/
+fuzz/work/
+fuzz/**/crash-*
+fuzz/**/leak-*
+fuzz/**/oom-*
+fuzz/**/timeout-*
+
 # Agent report files
 AGENT_REPORT_*.md
 .agent-logs/

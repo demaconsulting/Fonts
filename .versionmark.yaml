@@ -93,3 +93,8 @@ tools:
   sysml2tools:
     command: dotnet tool list
     regex: '(?i)demaconsulting\.sysml2tools\.tool\s+(?<version>\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)'
+
+  # SharpFuzz (SharpFuzz.CommandLine from dotnet tool list); captured by the scheduled fuzz workflow
+  sharpfuzz:
+    command: dotnet tool list
+    regex: '(?i)sharpfuzz\.commandline\s+(?<version>\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)'

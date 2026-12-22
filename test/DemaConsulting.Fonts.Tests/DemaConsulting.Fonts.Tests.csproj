@@ -100,4 +100,12 @@
     <Compile Include="..\TestSupport\*.cs" Link="TestSupport\%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Fuzz corpus replay: the fuzz targets (the code that SharpFuzz instruments and libFuzzer drives) are compiled into
+       this assembly, and every committed seed is copied next to it, so that the normal build replays the corpora
+       without a fuzzer (Fuzz/FuzzCorpusReplayTests.cs). The harness executable itself is not part of any build. -->
+  <ItemGroup>
+    <Compile Include="..\..\fuzz\DemaConsulting.Fonts.Fuzz\Targets\*.cs" Link="Fuzz\Targets\%(Filename)%(Extension)" />
+    <None Include="..\..\fuzz\corpus\**\*.seed" Link="Fuzz\Corpus\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

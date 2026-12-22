@@ -1,0 +1,95 @@
+# libFuzzer dictionary for the font readers (targets face, collection, and file; fuzz/run.ps1 passes it with -dict).
+# The tokens are what the readers look for: the sfntVersion values, the collection tag, the table tags, and the values
+# of the fields that decide what is read (name platform and encoding ids, cmap formats, OS/2 versions).
+
+# sfntVersion: TrueType, 'true', 'OTTO' (CFF), and the collection header
+sfnt_truetype="\x00\x01\x00\x00"
+sfnt_true="true"
+sfnt_otto="OTTO"
+sfnt_typ1="typ1"
+ttc_tag="ttcf"
+ttc_v1="ttcf\x00\x01\x00\x00"
+ttc_v2="ttcf\x00\x02\x00\x00"
+
+# Table tags that the readers use
+tag_head="head"
+tag_maxp="maxp"
+tag_hhea="hhea"
+tag_hmtx="hmtx"
+tag_loca="loca"
+tag_glyf="glyf"
+tag_cff="CFF "
+tag_cff2="CFF2"
+tag_cmap="cmap"
+tag_name="name"
+tag_os2="OS/2"
+tag_post="post"
+tag_gsub="GSUB"
+tag_gpos="GPOS"
+tag_math="MATH"
+tag_colr="COLR"
+tag_cbdt="CBDT"
+tag_sbix="sbix"
+tag_dsig="DSIG"
+
+# head: the magic number, and the units per em of common fonts
+head_magic="\x5F\x0F\x3C\xF5"
+head_version="\x00\x01\x00\x00\x00\x01\x00\x00"
+units_1000="\x03\xE8"
+units_2048="\x08\x00"
+
+# maxp versions: 1.0 (TrueType) and 0.5 (CFF)
+maxp_v1="\x00\x01\x00\x00"
+maxp_v05="\x00\x00\x50\x00"
+
+# cmap: the header, the platform and encoding records, and the subtable formats
+cmap_header="\x00\x00\x00\x01"
+cmap_win_unicode_bmp="\x00\x03\x00\x01"
+cmap_win_unicode_full="\x00\x03\x00\x0A"
+cmap_win_symbol="\x00\x03\x00\x00"
+cmap_unicode_2="\x00\x00\x00\x03"
+cmap_unicode_4="\x00\x00\x00\x04"
+cmap_mac_roman="\x00\x01\x00\x00"
+cmap_format4="\x00\x04"
+cmap_format12="\x00\x0C\x00\x00"
+cmap_format13="\x00\x0D\x00\x00"
+cmap_format6="\x00\x06"
+cmap_format0="\x00\x00"
+cmap_format14="\x00\x0E"
+cmap_ffff="\xFF\xFF"
+cmap_f000="\xF0\x00"
+
+# name: the format, the platform and encoding and language ids, and the name ids that are read
+name_format0="\x00\x00"
+name_win_en="\x00\x03\x00\x01\x04\x09"
+name_win_full="\x00\x03\x00\x0A\x04\x09"
+name_mac_roman="\x00\x01\x00\x00\x00\x00"
+name_unicode="\x00\x00\x00\x03\x00\x00"
+name_id_family="\x00\x01"
+name_id_subfamily="\x00\x02"
+name_id_typographic_family="\x00\x10"
+name_id_typographic_subfamily="\x00\x11"
+
+# OS/2 and post: version words and the weight classes
+os2_v0="\x00\x00"
+os2_v1="\x00\x01"
+os2_v2="\x00\x02"
+os2_v3="\x00\x03"
+os2_v4="\x00\x04"
+os2_v5="\x00\x05"
+weight_400="\x01\x90"
+weight_700="\x02\xBC"
+post_v3="\x00\x03\x00\x00"
+post_v2="\x00\x02\x00\x00"
+
+# Large and edge values for counts, offsets, and lengths
+count_max="\xFF\xFF"
+long_max="\xFF\xFF\xFF\xFF"
+long_half="\x7F\xFF\xFF\xFF"
+long_sign="\x80\x00\x00\x00"
+zeros4="\x00\x00\x00\x00"
+
+# Strings that the name table decodes
+utf16_surrogate_pair="\xD8\x3D\xDE\x00"
+utf16_lone_high="\xD8\x00"
+utf16_lone_low="\xDC\x00"
