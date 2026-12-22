@@ -8,7 +8,7 @@
     finding are described in fuzz/README.md. The script works from any directory.
 
     Fuzz mode steps: (1) restore the pinned 'sharpfuzz' tool; (2) publish the harness to fuzz/bin/plain with
-    -p:TargetFrameworks=net10.0 (mandatory: the core library multi-targets netstandard2.0 and net8.0 to net11.0, and a
+    -p:TargetFrameworks=net10.0 (mandatory: the core library multi-targets netstandard2.0, net10.0 and net11.0, and a
     machine without the .NET 11 SDK cannot restore it otherwise); (3) copy it to fuzz/bin/instrumented and instrument
     every library except the harness itself, SharpFuzz, dnlib and the System.* assemblies (the assembly with the
     libFuzzer loop must never be instrumented); (4) download the pinned libfuzzer-dotnet release into fuzz/.tools and

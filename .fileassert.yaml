@@ -409,14 +409,10 @@ tests:
         count: 1
         zip:
           files:
-            # One assembly and one XML documentation file for each of the five target frameworks, and nothing else
+            # One assembly and one XML documentation file for each of the three target frameworks, and nothing else
             - pattern: "lib/**"
-              count: 10
+              count: 6
             - pattern: "lib/netstandard2.0/DemaConsulting.Fonts.dll"
-              count: 1
-            - pattern: "lib/net8.0/DemaConsulting.Fonts.dll"
-              count: 1
-            - pattern: "lib/net9.0/DemaConsulting.Fonts.dll"
               count: 1
             - pattern: "lib/net10.0/DemaConsulting.Fonts.dll"
               count: 1
@@ -424,7 +420,7 @@ tests:
               count: 1
             # No font data: the core library is code only, far smaller than any font
             - pattern: "lib/**/*.dll"
-              count: 5
+              count: 3
               max-size: 1000000
             - pattern: "**/*.ttf"
               count: 0

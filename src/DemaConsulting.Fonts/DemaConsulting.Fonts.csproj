@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0;net11.0</TargetFrameworks>
 
     <!-- NuGet Package Configuration (the settings shared by all packages are in ..\Directory.Build.props) -->
     <PackageId>DemaConsulting.Fonts</PackageId>
@@ -16,7 +16,7 @@
     <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
     <ApiMarkLibraryDescription>Core API of the DEMA Consulting font packages: FontFace describes one embedded font face, FontCollection groups faces and finds one by family and style. This package contains no font data; the font packages (DemaConsulting.Fonts.Liberation, DemaConsulting.Fonts.NotoSymbols, DemaConsulting.Fonts.NotoMath, DemaConsulting.Fonts.NotoSans, DemaConsulting.Fonts.NotoEmoji) depend on it and provide the fonts.
 
-Install: `dotnet add package DemaConsulting.Fonts` (targets .NET Standard 2.0, .NET 8, .NET 9, .NET 10 and .NET 11); installing a font package installs this package too. The font packages target .NET Standard 2.0 only, on purpose: they embed the fonts in their assembly, so every additional target framework would embed another copy and multiply the package size (the Liberation package is about 2.5 MB, and would be about 12 MB with five target frameworks). One .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+Install: `dotnet add package DemaConsulting.Fonts` (targets .NET Standard 2.0, .NET 10 and .NET 11); installing a font package installs this package too. The font packages target .NET Standard 2.0 only, on purpose: they embed the fonts in their assembly, so every additional target framework would embed another copy and multiply the package size (the Liberation package is about 2.5 MB, and would be about 7.5 MB with three target frameworks). One .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11.
 
 License: this package is MIT (the license of the repository code) and contains no font data. The font packages declare the license of their fonts: DemaConsulting.Fonts.Liberation `OFL-1.1-RFN`, and DemaConsulting.Fonts.NotoSymbols, NotoMath, NotoSans and NotoEmoji `OFL-1.1-no-RFN` (SIL Open Font License 1.1). From code, `FontCollection.LicenseText` returns the license text that accompanies the fonts of a collection, `FontCollection.Provenance` the provenance document (source, version and SHA-256 of every file), and `FontFace.License` the SPDX identifier of one face. This package has no license text accessor of its own: its MIT license is declared in the package metadata and in the LICENSE file of the repository.
 

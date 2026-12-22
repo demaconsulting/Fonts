@@ -104,7 +104,7 @@ guardrails; they cannot be switched off for a local run:
 belongs to the job; do not use it on a shared machine.
 
 The script publishes the harness to `fuzz/bin/plain` with `-p:TargetFrameworks=net10.0` (mandatory: the core library
-multi-targets `netstandard2.0` and `net8.0` to `net11.0`, and a machine without the .NET 11 SDK cannot restore it
+multi-targets `netstandard2.0`, `net10.0`, and `net11.0`, and a machine without the .NET 11 SDK cannot restore it
 otherwise; the property is harmless on a machine that has it, and the fuzzed code is the same shared source),
 instruments a copy in `fuzz/bin/instrumented` with the `sharpfuzz` tool pinned in `.config/dotnet-tools.json`,
 downloads the pinned `libfuzzer-dotnet` release into `fuzz/.tools` (the tag and the SHA-256 are in the script; a
