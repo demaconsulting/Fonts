@@ -579,6 +579,40 @@ public class FontFaceTests
     }
 
     /// <summary>
+    ///     Validates that Length and Sha256 of a face from a file are computed on the first successful use and then kept,
+    ///     and that a first use that fails (the file is gone) is not kept.
+    /// </summary>
+    [Fact]
+    public void FontFace_FromFile_LengthAndSha256_RetryAFailedFirstUseAndCacheSuccess()
+    {
+        // Arrange: a face from a file that is gone before Length and Sha256 are first used
+        using var directory = new TempDirectory();
+        var data = SyntheticFontBuilder.BuildFace();
+        var path = directory.Write("Retry.ttf", data);
+        var face = FontFace.FromFile(path);
+        File.Delete(path);
+
+        // Act: use them while the file is gone, restore the file, use them again, remove the file again, use them once more
+        var failedLength = Record.Exception(() => face.Length);
+        var failedSha256 = Record.Exception(() => face.Sha256);
+        directory.Write("Retry.ttf", data);
+        var length = face.Length;
+        var sha256 = face.Sha256;
+        File.Delete(path);
+        var cachedLength = face.Length;
+        var cachedSha256 = face.Sha256;
+
+        // Assert: the failures did not stick, and the values that were computed are kept
+        Assert.Multiple(
+            () => Assert.IsAssignableFrom<IOException>(failedLength),
+            () => Assert.IsAssignableFrom<IOException>(failedSha256),
+            () => Assert.Equal(data.LongLength, length),
+            () => Assert.Equal(64, sha256.Length),
+            () => Assert.Equal(length, cachedLength),
+            () => Assert.Equal(sha256, cachedSha256));
+    }
+
+    /// <summary>
     ///     Validates that FromFile selects one member of a collection file.
     /// </summary>
     [Fact]

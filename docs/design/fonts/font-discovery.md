@@ -71,8 +71,9 @@ stop the scan deterministically; a count that a font declares never decides an a
 against the file); and every failure of a file or of a font skips that file, directory, or face only.
 
 **Faces are cheap and honest.** The scan reads only the headers, through one stream per file that is closed afterwards,
-and each face keeps just the path; `Covers`, `Length`, `Sha256`, `Open`, and `ReadAllBytes` read the file again when
-they are used, so they describe the file as it is then (and fail with the file system's exception when it is gone). The
+and each face keeps just the path; `Open` and `ReadAllBytes` read the file again on every call, while `Covers` (the
+character map), `Length`, and `Sha256` are read on the first successful use and then cached (a use that fails is not
+cached), and fail with the file system's exception when the file is gone. The
 embedding permission is reported but not applied by the scan: whether a font may be used is the caller's decision, made
 with `FontFace.IsEmbeddable` or the `embeddableOnly` option of the matching.
 

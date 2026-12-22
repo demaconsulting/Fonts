@@ -91,12 +91,14 @@ public sealed class FontFace
     private readonly Lazy<SfntFaceInfo> _header;
 
     /// <summary>
-    ///     The length of the font file in bytes, computed once on first use.
+    ///     The length of the font file in bytes, computed on the first successful use and then kept. A failed first use is
+    ///     not kept: the next use tries again.
     /// </summary>
     private readonly Lazy<long> _length;
 
     /// <summary>
-    ///     The lowercase hexadecimal SHA-256 checksum of the font file, computed once on first use.
+    ///     The lowercase hexadecimal SHA-256 checksum of the font file, computed on the first successful use and then kept.
+    ///     A failed first use is not kept: the next use tries again.
     /// </summary>
     private readonly Lazy<string> _sha256;
 
@@ -204,9 +206,11 @@ public sealed class FontFace
             ? new Lazy<SfntFaceInfo>(() => known)
             : new Lazy<SfntFaceInfo>(() => ReadHeader(source, faceIndex));
 
-        // Length and checksum are computed on demand for the same reason
-        _length = new Lazy<long>(ComputeLength);
-        _sha256 = new Lazy<string>(ComputeSha256);
+        // Length and checksum are computed on demand for the same reason. PublicationOnly does not cache an exception:
+        // a first call that fails (for example a file that is briefly missing) is retried by the next call, while a
+        // value that was computed is kept
+        _length = new Lazy<long>(ComputeLength, LazyThreadSafetyMode.PublicationOnly);
+        _sha256 = new Lazy<string>(ComputeSha256, LazyThreadSafetyMode.PublicationOnly);
     }
 
     /// <summary>
@@ -240,8 +244,10 @@ public sealed class FontFace
     /// <exception cref="System.Security.SecurityException">Thrown when the caller lacks the permission to read the file.</exception>
     /// <remarks>
     ///     The header of the face is read at once, so a malformed file fails here and not at a later call; the glyph data
-    ///     is never read. The font bytes stay on disk: <see cref="Open"/>, <see cref="Length"/>, and <see cref="Sha256"/>
-    ///     read the file again when they are used, so they describe the file as it is then. For a collection they describe
+    ///     is never read. The font bytes stay on disk: <see cref="Open"/> and <see cref="ReadAllBytes"/> read the file
+    ///     again on every call, while <see cref="Length"/> and <see cref="Sha256"/> are computed on the first successful
+    ///     use and then cached (a use that fails, for example because the file is gone, is not cached and is tried again
+    ///     by the next one). For a collection they describe
     ///     the whole collection file, and <see cref="FaceIndex"/> says which member this face is. The file is opened with
     ///     read sharing for other readers, writers, and for deleting the file, and is not held open afterwards.
     /// </remarks>
@@ -541,7 +547,8 @@ public sealed class FontFace
     ///     collection file.
     /// </summary>
     /// <remarks>
-    ///     Computed from the font data on first access and cached afterwards.
+    ///     Computed from the font data on the first successful access and cached afterwards; an access that fails is not
+    ///     cached, so the next one tries again.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
     /// <exception cref="IOException">Thrown when the font file of a face that was read from a file cannot be opened any more.</exception>
@@ -551,7 +558,8 @@ public sealed class FontFace
     ///     Gets the SHA-256 checksum of the font file as 64 lowercase hexadecimal characters.
     /// </summary>
     /// <remarks>
-    ///     Computed from the font data on first access and cached afterwards. Compare it with the checksum in
+    ///     Computed from the font data on the first successful access and cached afterwards (an access that fails is not
+    ///     cached, so the next one tries again). Compare it with the checksum in
     ///     the provenance document of the font package to prove that the font is the unmodified upstream file.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>

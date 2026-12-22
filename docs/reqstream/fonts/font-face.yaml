@@ -109,8 +109,9 @@ sections:
           - id: Fonts-FontFace-FromFile
             title: >-
               The FontFace class shall create a face from a font file on disk, reading the header of the face at once
-              without holding the file open, report the absolute path of the file, and read the file again for Open,
-              Length, and Sha256; the failures to read the file shall be those of FileStream.
+              without holding the file open, report the absolute path of the file, read the file again for Open and
+              ReadAllBytes, and compute Length and Sha256 on the first successful use; the failures to read the file
+              shall be those of FileStream.
             justification: |
               Applications offer the fonts that the user brings or that the system has; a face over a file must not
               pin the file or load its megabytes of outlines, and an unreadable file must fail with the exception that
@@ -118,6 +119,7 @@ sections:
             tests:
               - FontFace_FromFile_ValidFile_ReadsFaceAndKeepsFileOnDisk
               - FontFace_FromFile_AfterCreation_DoesNotHoldFileOpen
+              - FontFace_FromFile_LengthAndSha256_RetryAFailedFirstUseAndCacheSuccess
               - FontFace_FromFile_MissingFileOrDirectory_ThrowsIoException
 
           - id: Fonts-FontFace-Collections

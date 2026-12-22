@@ -76,8 +76,10 @@ is not a face of the data.
 
 Validates the arguments, makes the path absolute (`Path.GetFullPath`), and reads the header of the requested face from a
 `FileStream` that is closed again before the method returns. The face keeps the absolute path (`FilePath`) and a
-`FileFontSource`; `Open`, `Length`, `Sha256`, and `ReadAllBytes` open the file again when they are used, so they
-describe the file as it is then. The failures of opening and reading the file propagate unchanged.
+`FileFontSource`; `Open` and `ReadAllBytes` open the file again on every call, so they show the file as it is then.
+`Length` and `Sha256` are computed on the first successful use and then cached (`Lazy<T>` with `PublicationOnly`, so a
+first use that fails, for example for a file that is briefly missing, is not cached and the next use tries again). The
+failures of opening and reading the file propagate unchanged.
 
 #### ReadFaces(string) and ReadFaces(byte[], string)
 

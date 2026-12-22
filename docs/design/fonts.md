@@ -30,8 +30,8 @@ disk or the bytes of one). The system consists of two units and two subsystems:
 - **FontSelection Subsystem**: the choice of fonts. `GenericFontFamilies` reads a CSS font-family list and classifies
   the generic keywords, `FontFallbackChain` assembles the fonts that a program ships into one deterministic chain
   (Liberation, Noto Sans, Noto Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, Noto Emoji), `GlyphFallback` finds the
-  face that draws a character that the chosen face lacks, and `FontResolver` resolves a family list, a weight, and a
-  style to a face. It selects faces and shapes no text
+  face that draws a character that the chosen face lacks, and `FontResolver` resolves a family list and the bold and
+  italic flags to a face. It selects faces and shapes no text
 
 `FontCollection` uses `FontFace` (it holds faces and reads its own text resources through the same resource-opening
 code); `FontFace` uses the SfntReading subsystem to read the header of a font; the FontDiscovery subsystem uses
@@ -141,8 +141,9 @@ applications:
   family, `FontSource`, style) for a family list; never fails
 - **FontResolverOptions**: `AdditionalDirectories`, `UseSystemFonts` (the opt-in, false by default),
   `MapCommonAliasesToBundled`, `ScanLimits`, `EmbeddableOnly`
-- **FontFace.Length**: Length of the font file in bytes (computed once on first use)
-- **FontFace.Sha256**: SHA-256 checksum of the font file as 64 lowercase hexadecimal characters (computed once)
+- **FontFace.Length**: Length of the font file in bytes (computed on the first successful use, then cached)
+- **FontFace.Sha256**: SHA-256 checksum of the font file as 64 lowercase hexadecimal characters (computed on the first
+  successful use, then cached)
 - **FontFace.Open()**: A new, independent, seekable, read-only stream over the font file; throws
   `InvalidOperationException` when the resource does not exist
 - **FontFace.ReadAllBytes()**: The font file as a new byte array
@@ -205,7 +206,8 @@ measures (IEC 62304 §5.3.3).
 1. **Input**: A request for the stream, bytes, length, checksum, license text, or provenance
 2. **Lookup**: The manifest resource is opened from the assembly; a missing resource is reported as
    `InvalidOperationException` naming the resource
-3. **Processing**: Length and checksum are computed once and cached (`Lazy<T>`, thread-safe); the text resources are
+3. **Processing**: Length and checksum are computed on the first successful use and then cached (`Lazy<T>` with
+   `PublicationOnly`, thread-safe; a failure is not cached); the text resources are
    decoded as UTF-8 once and cached
 4. **Output**: A new read-only stream or byte array per request; the cached values otherwise
 

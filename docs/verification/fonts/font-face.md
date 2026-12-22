@@ -172,6 +172,14 @@ the family, the license, the length, the SHA-256, the bytes, and the coverage.
 Creates a face and deletes the file at once: the delete succeeds, the header members still answer, and `Open`,
 `ReadAllBytes`, and `Length` throw an `IOException`.
 
+#### Fonts-FontFace-FromFile: Length And Digest Are Retried After A Failure
+
+**Test**: `FontFace_FromFile_LengthAndSha256_RetryAFailedFirstUseAndCacheSuccess`
+
+Creates a face from a file and deletes the file: the first `Length` and `Sha256` throw an `IOException`. Restores the
+file: both answer (the failure was not cached). Deletes the file again: both give the same values (the success is
+cached).
+
 #### Fonts-FontFace-FromFile: Missing File Or Directory
 
 **Test**: `FontFace_FromFile_MissingFileOrDirectory_ThrowsIoException`
