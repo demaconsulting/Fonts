@@ -82,13 +82,16 @@ or embeddable; if none is installed, the match for a made-up family is absent.
 `SystemFontCatalog_FindBestMatch_NoExactFamily_FallsBackToGenericFixedPitchBucket`,
 `SystemFontCatalog_FindBestMatch_EmptyCandidateList_ReturnsNull`,
 `SystemFontCatalog_FindBestMatch_NullFamilyHint_FallsThroughToGenericBucket`,
+`SystemFontCatalog_FindBestMatch_NullFamilyHint_BehavesLikeUnknownFamily`,
 `SystemFontCatalog_FindBestMatch_NoFamilyAndNoBucketMatch_ReturnsNull`
 
 An exact family is found in any case; of a regular and a bold face, a bold italic request gets the bold face; with no
 exact family, the generic sans-serif family list is searched in its own order (Arial before DejaVu Sans whatever the
 order of the candidates), the serif list for a serif request, and the monospace list for a fixed-pitch request (which
 also wins over a serif request); an empty list, a list with no exact and no generic family, and a null hint all end
-without a face and without an exception (a null hint still reaches the generic tier).
+without a face and without an exception (a null hint still reaches the generic tier). The family hint of the public
+`FindBestMatch` is declared nullable (`string?`), and a call with a null hint gives the same face as a call with a
+family that no system has.
 
 ##### Fonts-SystemFontCatalog-FindInFamily: Exact Family
 

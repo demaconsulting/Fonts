@@ -118,7 +118,7 @@ applications:
   least one
 - **SystemFontCatalog.Faces**: The faces of the fonts that are installed on the operating system; the first read scans
   the well-known font directories, once per process (this is the opt-in)
-- **SystemFontCatalog.FindBestMatch(string familyNameHint, bool bold, bool italic, bool serif, bool fixedPitch, bool
+- **SystemFontCatalog.FindBestMatch(string? familyNameHint, bool bold, bool italic, bool serif, bool fixedPitch, bool
   embeddableOnly = false)**: The face of the family in the closest style, else of the first present generic family;
   `null` when there is none
 - **SystemFontCatalog.FindInFamily(IReadOnlyList\<FontFace\> faces, string family, bool bold, bool italic, bool

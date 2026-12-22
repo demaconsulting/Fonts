@@ -47,7 +47,7 @@ documentation of the class states this list, and it must be kept identical to `G
 file is the default of `FontScanLimits` (256 MiB), which the catalog does not change. A font installed or removed while
 the process runs is not detected.
 
-##### FindBestMatch(string familyNameHint, bool bold, bool italic, bool serif, bool fixedPitch, bool embeddableOnly)
+##### FindBestMatch(string? familyNameHint, bool bold, bool italic, bool serif, bool fixedPitch, bool embeddableOnly)
 
 1. Tier one: `FindInFamily` over `Faces` with the hint (a null hint finds nothing).
 2. Tier two, only when tier one found nothing: the first present family of the generic list for the design (fixed pitch
@@ -68,8 +68,8 @@ arguments throw `ArgumentNullException`.
 
 Nothing here fails because of the machine: a missing directory, an unreadable one, a damaged font, and an empty machine
 are handled by the scanner and give a shorter or empty `Faces`, and the lazy build cannot throw (so no failure is
-cached). `FindBestMatch` never throws for a null hint; `FindInFamily` rejects a null list or family with
-`ArgumentNullException`.
+cached). `FindBestMatch` never throws for a null hint (the parameter is `string?`); `FindInFamily` rejects a null list
+or family with `ArgumentNullException`.
 
 #### Dependencies
 

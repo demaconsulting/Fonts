@@ -182,11 +182,28 @@ public class SystemFontCatalogTests
         };
 
         // Act: look up a null family name
-        var match = SystemFontCatalog.FindBestMatchCore(candidates, null!, false, false, false, false);
+        var match = SystemFontCatalog.FindBestMatchCore(candidates, null, false, false, false, false);
 
         // Assert: the generic tier answers, and an empty list still gives nothing
         Assert.Equal("arial.ttf", match?.FileName);
-        Assert.Null(SystemFontCatalog.FindBestMatchCore(Array.Empty<FontFace>(), null!, false, false, false, false));
+        Assert.Null(SystemFontCatalog.FindBestMatchCore(Array.Empty<FontFace>(), null, false, false, false, false));
+    }
+
+    /// <summary>
+    ///     Validates that the public <see cref="SystemFontCatalog.FindBestMatch"/> accepts a <see langword="null"/> hint
+    ///     (the parameter is nullable) and answers exactly as for a hint that matches no family.
+    /// </summary>
+    [Fact]
+    public void SystemFontCatalog_FindBestMatch_NullFamilyHint_BehavesLikeUnknownFamily()
+    {
+        // Act: look up a null hint and a family that no system has
+        var nullHint = SystemFontCatalog.FindBestMatch(null, bold: false, italic: false, serif: false, fixedPitch: false);
+        var unknown = SystemFontCatalog.FindBestMatch(
+            "Totally-Unlikely-Font-Name-Nonexistent", bold: false, italic: false, serif: false, fixedPitch: false);
+
+        // Assert: both skip the exact tier and reach the same generic answer, without throwing
+        Assert.Equal(unknown?.FilePath, nullHint?.FilePath);
+        Assert.Equal(unknown?.FaceIndex, nullHint?.FaceIndex);
     }
 
     /// <summary>

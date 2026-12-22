@@ -205,7 +205,7 @@ public static class SystemFontCatalog
     /// </code>
     /// </example>
     public static FontFace? FindBestMatch(
-        string familyNameHint,
+        string? familyNameHint,
         bool bold,
         bool italic,
         bool serif,
@@ -283,7 +283,7 @@ public static class SystemFontCatalog
     /// <returns>See <see cref="FindBestMatch"/>.</returns>
     internal static FontFace? FindBestMatchCore(
         IReadOnlyList<FontFace> candidates,
-        string familyNameHint,
+        string? familyNameHint,
         bool bold,
         bool italic,
         bool serif,
