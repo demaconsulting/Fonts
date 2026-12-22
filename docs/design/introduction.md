@@ -30,6 +30,8 @@ system is delivered as one NuGet package:
   - **FontCollection (Unit)** — A set of faces with exact family and style lookup, the license text, and the provenance
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
+- **FontsNotoMath (System, package `DemaConsulting.Fonts.NotoMath`)** — The Noto Sans Math Regular face
+  - **NotoMathFonts (Unit)** — The static entry point exposing the face and its collection
 - **FontsNotoSymbols (System, package `DemaConsulting.Fonts.NotoSymbols`)** — The Noto Sans Symbols and Noto Sans
   Symbols 2 Regular faces
   - **NotoSymbolsFonts (Unit)** — The static entry point exposing the faces and their collection
@@ -38,6 +40,7 @@ The following runtime OTS items are also covered. They are the third-party font 
 unmodified, with their license text and provenance:
 
 - **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5, SIL Open Font License 1.1
+- **Noto Sans Math** — Noto Sans Math 3.000, SIL Open Font License 1.1
 - **Noto Sans Symbols** — Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008, SIL Open Font License 1.1
 
 The following OTS items are OTS tools that build, test, and document the packages but never ship with them:
@@ -60,7 +63,7 @@ The following OTS items are OTS tools that build, test, and document the package
 - **xUnit** — unit-testing framework
 - **YamlLint** — YAML lint and auto-fix tool
 
-The font packages for Noto Math, Noto Sans, and Noto Emoji follow the same structure as the Liberation and Noto Symbols
+The font packages for Noto Sans and Noto Emoji follow the same structure as the Liberation, Noto Math, and Noto Symbols
 packages and are added to this document as they are delivered.
 
 Version applicability: This design applies to all versions of Fonts; all packages share one version.
@@ -115,6 +118,15 @@ src/DemaConsulting.Fonts.Liberation/
 └── thirdparty/
     ├── PROVENANCE.md                           — Source, version, and SHA-256 of every font file
     └── liberation-fonts-2.1.5/                 — The 12 unmodified TrueType fonts, LICENSE, and AUTHORS
+src/DemaConsulting.Fonts.NotoMath/
+├── NotoMathFonts.cs                            — Static entry point: the face and its collection
+├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
+├── README.md                                   — Package README
+├── sbom-decoration.yaml                        — SBOM data component for the font
+└── thirdparty/
+    ├── PROVENANCE.md                           — Source, version, and SHA-256 of the font file
+    ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
+    └── NotoSansMath-Regular.ttf                — The unmodified TrueType font
 src/DemaConsulting.Fonts.NotoSymbols/
 ├── NotoSymbolsFonts.cs                         — Static entry point: the 2 faces and their collection
 ├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
@@ -126,9 +138,9 @@ src/DemaConsulting.Fonts.NotoSymbols/
     └── *.ttf                                   — The 2 unmodified TrueType fonts
 ```
 
-The test projects are `test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.Fonts.Liberation.Tests/`, and
-`test/DemaConsulting.Fonts.NotoSymbols.Tests/` (one per package), and `test/OtsSoftwareTests/` for the runtime OTS
-items. Test projects are not part of this design.
+The test projects are `test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.Fonts.Liberation.Tests/`,
+`test/DemaConsulting.Fonts.NotoMath.Tests/`, and `test/DemaConsulting.Fonts.NotoSymbols.Tests/` (one per package), and
+`test/OtsSoftwareTests/` for the runtime OTS items. Test projects are not part of this design.
 
 ## Document Conventions
 

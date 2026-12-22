@@ -18,7 +18,7 @@ This user guide covers:
 
 - Choosing and installing the packages
 - Basic usage and examples
-- API reference of the core types and the Liberation and Noto Symbols font packages
+- API reference of the core types and the Liberation, Noto Math, and Noto Symbols font packages
 - Licensing and attribution when you redistribute the fonts
 
 # Continuous Compliance
@@ -54,7 +54,7 @@ font package installs the core library too. Install only the fonts that you need
 | `DemaConsulting.Fonts` | Core API (`FontFace`, `FontCollection`); contains no font data | MIT |
 | `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1 |
 | `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Noto Sans Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1 |
-| `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (planned) | OFL-1.1 |
+| `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1 |
 | `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (planned) | OFL-1.1 |
 | `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (planned) | OFL-1.1 |
 
@@ -148,6 +148,16 @@ and style.
 | `SansFamily`, `SerifFamily`, `MonoFamily` | The family names as constants for `Find` |
 | `Collection` | All twelve faces, with the license text and the provenance |
 
+### NotoMathFonts
+
+`NotoMathFonts` (namespace `DemaConsulting.Fonts.NotoMath`, static class) has these members:
+
+| Member | Description |
+| --- | --- |
+| `Math` | The Noto Sans Math Regular face (3.000) |
+| `MathFamily` | The family name as a constant for `Find` |
+| `Collection` | The face, with the license text and the provenance |
+
 ### NotoSymbolsFonts
 
 `NotoSymbolsFonts` (namespace `DemaConsulting.Fonts.NotoSymbols`, static class) has these members:
@@ -170,6 +180,7 @@ happens to cover are not part of the promise.
 | Package | Promised coverage |
 | --- | --- |
 | `DemaConsulting.Fonts.Liberation` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
+| `DemaConsulting.Fonts.NotoMath` | ∑ U+2211, ∫ U+222B, ≤ U+2264, ≥ U+2265 |
 | `DemaConsulting.Fonts.NotoSymbols` | Collection: ✓ ✔ ✗ ✘ ⚠ ☐ ☑ ☒ (U+2713, 2714, 2717, 2718, 26A0, 2610 to 2612) |
 
 # Examples

@@ -1,0 +1,86 @@
+---
+# Software Unit Requirements for NotoMathFonts
+#
+# These requirements describe the design-level behavior of the NotoMathFonts unit. The runtime OTS requirements of the
+# Noto Sans Math font (docs/reqstream/ots/noto-sans-math.yaml) are children of the requirements below, because this unit
+# is the item that embeds and uses the font file.
+
+sections:
+  - title: FontsNotoMath Requirements
+    sections:
+      - title: NotoMathFonts Requirements
+        requirements:
+          - id: Fonts-NotoMathFonts-Faces
+            title: >-
+              The NotoMathFonts class shall provide a collection of one face, Noto Sans Math, whose family, bold flag,
+              italic flag, file name, and license identifier (OFL-1.1) are those of the font file that the face names.
+            justification: |
+              The table that maps the embedded font file to its family and style is the heart of the package; a wrong
+              row would hand out the wrong font.
+            children:
+              - Fonts-OTS-NotoSansMath-Faces
+              - Fonts-OTS-NotoSansMath-Style
+            tests:
+              - NotoMathFonts_Collection_Faces_IsTheOneFace
+              - NotoMathFonts_NamedFace_FamilyAndStyleFlags_MatchItsName
+              - NotoMathFonts_NamedFace_FileNameAndLicense_AreUpstreamValues
+
+          - id: Fonts-NotoMathFonts-NamedFaces
+            title: >-
+              The NotoMathFonts class shall expose the face as a static property and the family name as a constant, and
+              Find on the collection shall return the property for that family.
+            justification: |
+              A named property gives compile-time access and the constant avoids a misspelled family name in Find calls.
+            tests:
+              - NotoMathFonts_Collection_Find_Family_ReturnsNamedFace
+              - NotoMathFonts_Collection_Find_OtherFamilyOrStyle_ReturnsNull
+
+          - id: Fonts-NotoMathFonts-Coverage
+            title: >-
+              The face of the NotoMathFonts class shall embed a font file that maps each of U+2211, U+222B, U+2264, and
+              U+2265 to a glyph.
+            justification: |
+              The package promises the summation sign, the integral, and the comparisons; consumers rely on exactly that
+              set.
+            children:
+              - Fonts-OTS-NotoSansMath-Coverage
+
+          - id: Fonts-NotoMathFonts-Unmodified
+            title: >-
+              The face of the NotoMathFonts class shall embed a font file whose SHA-256 checksum equals the checksum
+              that the provenance document records for the upstream file.
+            justification: |
+              The recorded checksum proves that the font is the unmodified upstream file.
+            children:
+              - Fonts-OTS-NotoSansMath-Unmodified
+
+          - id: Fonts-NotoMathFonts-Collection
+            title: >-
+              The collection of the NotoMathFonts class shall return the SIL Open Font License text with the copyright
+              notice and the provenance document, which names the version and records one checksum line for the font
+              file.
+            justification: |
+              The license text must accompany redistributed fonts and the provenance makes their source auditable.
+            children:
+              - Fonts-OTS-NotoSansMath-License
+            tests:
+              - NotoMathFonts_Collection_LicenseText_ContainsOpenFontLicenseAndCopyright
+              - NotoMathFonts_Collection_Provenance_ContainsVersionAndTheFontFile
+
+          - id: Fonts-NotoMathFonts-Embedded
+            title: >-
+              The face of the NotoMathFonts class shall open an embedded font resource that exists in the package
+              assembly, as a non-empty read-only stream whose length equals the length of the face.
+            justification: |
+              A face whose resource name does not match an embedded resource would fail only when first used.
+            tests:
+              - NotoMathFonts_Faces_Open_TheFace_ReturnsNonEmptyReadOnlyStream
+
+          - id: Fonts-NotoMathFonts-Initialization
+            title: >-
+              The NotoMathFonts class shall create its face and its collection once, also when several threads access it
+              for the first time at the same moment, and shall return the same instances to all of them.
+            justification: |
+              Callers must not need their own locking, and a half-built table must never be observed.
+            tests:
+              - NotoMathFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread

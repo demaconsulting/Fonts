@@ -22,4 +22,14 @@ package OtsDependencies {
             requirementFiles = ("docs/reqstream/ots/noto-sans-symbols.yaml");
         }
     }
+
+    part def NotoSansMathData {
+        doc /* Runtime OTS item: the Noto Sans Math 3.000 Regular font (1 TrueType face, SIL Open Font License 1.1), embedded unmodified in DemaConsulting.Fonts.NotoMath. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/noto-sans-math.md");
+            verificationFiles = ("docs/verification/ots/noto-sans-math.md");
+            requirementFiles = ("docs/reqstream/ots/noto-sans-math.yaml");
+        }
+    }
 }

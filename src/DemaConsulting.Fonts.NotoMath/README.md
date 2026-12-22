@@ -1,0 +1,48 @@
+# DemaConsulting.Fonts.NotoMath
+
+The [Noto Sans Math][link-noto-math] Regular font as an unmodified TrueType file embedded in the assembly, with the
+license text and a provenance document. It covers mathematical operators, symbols, and alphanumerics. Part of the
+[DEMA Consulting font packages][link-repo].
+
+## Installation
+
+```bash
+dotnet add package DemaConsulting.Fonts.NotoMath
+```
+
+Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`.
+
+## Getting Started
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoMath;
+
+// Open the bytes of the face (a new read-only stream each time)
+using Stream stream = NotoMathFonts.Math.Open();
+
+// Find the face by family and style (the font is Regular only)
+FontFace? math = NotoMathFonts.Collection.Find(NotoMathFonts.MathFamily, bold: false, italic: false);
+Console.WriteLine(math?.FileName);   // NotoSansMath-Regular.ttf
+Console.WriteLine(math?.Sha256);     // the checksum that PROVENANCE.md records
+
+// The license text that must accompany the font when you redistribute it
+Console.WriteLine(NotoMathFonts.Collection.LicenseText);
+```
+
+`NotoMathFonts` has a static property for the face (`Math`), the family name, and `Collection` with the face.
+
+## Coverage
+
+The font maps the summation sign ∑ (U+2211), the integral ∫ (U+222B), and the comparisons ≤ (U+2264) and ≥ (U+2265),
+together with the printable ASCII characters and many more mathematical symbols; it has an OpenType MATH table.
+
+## Fonts and License
+
+- **Version**: Noto Sans Math 3.000 (unmodified; byte-identical to the file published in Google Fonts)
+- **License**: SIL Open Font License 1.1 (`OFL-1.1`), without a Reserved Font Name. The package contains
+  `licenses/thirdparty/OFL.txt` and `licenses/thirdparty/PROVENANCE.md` (source, version, and SHA-256 of the file);
+  redistribution requires the license text.
+
+[link-repo]: https://github.com/demaconsulting/Fonts
+[link-noto-math]: https://github.com/notofonts/math

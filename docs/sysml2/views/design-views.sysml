@@ -6,12 +6,14 @@ package FontsDesignViews {
     private import StandardViewDefinitions::*;
     private import Fonts::*;
     private import FontsLiberation::*;
+    private import FontsNotoMath::*;
     private import FontsNotoSymbols::*;
 
     // Every system of the repository as a frame with its direct units and runtime OTS items
     view SoftwareStructureView : InterconnectionView {
         expose Fonts::FontsSystem;
         expose FontsLiberation::FontsLiberationSystem;
+        expose FontsNotoMath::FontsNotoMathSystem;
         expose FontsNotoSymbols::FontsNotoSymbolsSystem;
         filter not (@SysML::Documentation);
     }
@@ -22,6 +24,10 @@ package FontsDesignViews {
 
     view FontsLiberationView {
         expose FontsLiberationSystem;
+    }
+
+    view FontsNotoMathView {
+        expose FontsNotoMathSystem;
     }
 
     view FontsNotoSymbolsView {

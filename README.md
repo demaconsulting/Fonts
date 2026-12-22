@@ -51,7 +51,7 @@ All packages share one version, so a font package always depends on the core pac
 | [DemaConsulting.Fonts][link-nuget] | Core API (`FontFace`, `FontCollection`); no font data | MIT |
 | DemaConsulting.Fonts.Liberation | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1 |
 | DemaConsulting.Fonts.NotoSymbols | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1 |
-| DemaConsulting.Fonts.NotoMath | Noto Sans Math (planned) | OFL-1.1 |
+| DemaConsulting.Fonts.NotoMath | Noto Sans Math (Regular; version 3.000) | OFL-1.1 |
 | DemaConsulting.Fonts.NotoSans | Noto Sans Regular (planned) | OFL-1.1 |
 | DemaConsulting.Fonts.NotoEmoji | Noto Emoji, monochrome (planned) | OFL-1.1 |
 

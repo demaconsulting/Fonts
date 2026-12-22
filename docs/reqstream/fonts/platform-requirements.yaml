@@ -37,6 +37,7 @@ sections:
               - "windows@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "windows@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "windows@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "windows@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Linux
             title: The libraries shall build and run on Linux platforms.
@@ -47,6 +48,7 @@ sections:
               - "ubuntu@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "ubuntu@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "ubuntu@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "ubuntu@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-MacOS
             title: The libraries shall build and run on macOS platforms.
@@ -57,6 +59,7 @@ sections:
               - "macos@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "macos@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "macos@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "macos@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Net8
             title: The libraries shall support .NET 8 runtime.
@@ -70,6 +73,7 @@ sections:
               - "net8.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "net8.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net8.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net8.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Net9
             title: The libraries shall support .NET 9 runtime.
@@ -82,6 +86,7 @@ sections:
               - "net9.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "net9.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net9.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net9.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Net10
             title: The libraries shall support .NET 10 runtime.
@@ -93,6 +98,7 @@ sections:
               - "net10.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "net10.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net10.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net10.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Net11
             title: The libraries shall support .NET 11 runtime.
@@ -104,6 +110,7 @@ sections:
               - "net11.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "net11.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net11.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net11.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-NetStd20
             title: The libraries shall support the .NET Standard 2.0 target framework.
@@ -118,3 +125,4 @@ sections:
               - "net481@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
               - "net481@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net481@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net481@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"

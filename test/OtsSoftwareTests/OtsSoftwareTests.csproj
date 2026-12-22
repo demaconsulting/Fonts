@@ -73,6 +73,7 @@
   <!-- Project References: every font package whose fonts are runtime OTS items (one test file per package in this project) -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts.Liberation\DemaConsulting.Fonts.Liberation.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoMath\DemaConsulting.Fonts.NotoMath.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSymbols\DemaConsulting.Fonts.NotoSymbols.csproj" />
   </ItemGroup>
 

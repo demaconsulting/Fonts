@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The font is embedded in the assembly, so a single target framework keeps it from being embedded once per
+         target framework; .NET Standard 2.0 loads on every runtime that the core library supports. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+
+    <!-- NuGet Package Configuration (the settings shared by all packages are in ..\Directory.Build.props) -->
+    <PackageId>DemaConsulting.Fonts.NotoMath</PackageId>
+    <Title>Fonts: Noto Math</Title>
+    <Description>The Noto Sans Math Regular font (version 3.000) as an unmodified embedded TrueType resource, with the license text and a provenance document. It covers mathematical operators, symbols, and alphanumerics and has an OpenType MATH table.</Description>
+    <PackageLicenseExpression>OFL-1.1</PackageLicenseExpression>
+    <PackageTags>fonts;font;noto;math;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
+
+    <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
+    <ApiMarkLibraryDescription>The Noto Sans Math Regular font (3.000) as an unmodified TrueType file embedded in this assembly. NotoMathFonts exposes the face as a static property and as one FontCollection, which also returns the license text and the provenance document. The font covers the mathematical operators and symbols, for example the summation sign (U+2211), the integral (U+222B), and the comparisons (U+2264, U+2265). SIL Open Font License 1.1.
+
+Install: `dotnet add package DemaConsulting.Fonts.NotoMath` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 8 to 11; depends on DemaConsulting.Fonts).
+
+```csharp
+using System;
+using System.IO;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoMath;
+
+// Open the bytes of the face
+using Stream stream = NotoMathFonts.Math.Open();
+Console.WriteLine($"{NotoMathFonts.Math.FileName}: {NotoMathFonts.Math.Length} bytes");
+
+// Find the face by family and style (the font is Regular only)
+FontFace? math = NotoMathFonts.Collection.Find(NotoMathFonts.MathFamily, bold: false, italic: false);
+Console.WriteLine(math?.FileName); // NotoSansMath-Regular.ttf
+
+// The license text that must accompany the font when you redistribute it
+Console.WriteLine(NotoMathFonts.Collection.LicenseText);
+```
+
+Where to start: `NotoMathFonts` (the face, the family name and `Collection`).</ApiMarkLibraryDescription>
+  </PropertyGroup>
+
+  <!-- The core library (FontFace, FontCollection); a package dependency of the same version -->
+  <ItemGroup>
+    <ProjectReference Include="..\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
+  </ItemGroup>
+
+  <!-- The font, the license text, and the provenance document are embedded as resources with fixed names. -->
+  <ItemGroup>
+    <EmbeddedResource Include="thirdparty\*.ttf"
+                      LogicalName="DemaConsulting.Fonts.NotoMath.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="thirdparty\OFL.txt"
+                      LogicalName="DemaConsulting.Fonts.NotoMath.License.txt" />
+    <EmbeddedResource Include="thirdparty\PROVENANCE.md"
+                      LogicalName="DemaConsulting.Fonts.NotoMath.Provenance.md" />
+  </ItemGroup>
+
+  <!-- The license text and the provenance document are also packed as plain files under licenses/ (keeping their
+       folder structure below thirdparty/), so that they can be read without loading the assembly. The font itself is
+       only in the assembly. -->
+  <ItemGroup>
+    <None Update="thirdparty\OFL.txt" Pack="true" PackagePath="licenses\" />
+    <None Update="thirdparty\PROVENANCE.md" Pack="true" PackagePath="licenses\" />
+  </ItemGroup>
+
+</Project>

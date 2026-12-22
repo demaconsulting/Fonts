@@ -1,0 +1,45 @@
+---
+schema: sbommark-decoration/1
+# The third-party font that the assembly embeds as a resource (thirdparty/NotoSansMath-Regular.ttf; see
+# thirdparty/PROVENANCE.md for its provenance). The restore graph cannot show it: the file is compiled into the
+# assembly, so it has no package of its own. The license and attribution that OFL.txt and PROVENANCE.md give are the
+# evidence; this file only records them in the SBOM, so that every consumer of the package inherits them through the
+# embedded SBOM. The font has the kind "data". The license text also ships as licenses/thirdparty/OFL.txt in the
+# package.
+#
+# The license is the SIL Open Font License 1.1 (SPDX OFL-1.1); the font states no Reserved Font Name.
+components:
+  - id: noto-sans-math
+    name: "Noto Sans Math"
+    version: "3.000"
+    kind: data
+    purl: "pkg:generic/noto-sans-math@3.000"
+    supplier: {organization: "The Noto Project Authors", url: "https://github.com/notofonts/math"}
+    manufacturer:
+      organization: "The Noto Project Authors"
+      url: "https://github.com/notofonts/math"
+    homepage: "https://github.com/notofonts/math"
+    source: "https://github.com/google/fonts/tree/dbd1ab6e65dc59bcda3ca8de9fd372f58f98e0af/ofl/notosansmath"
+    copyright: "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/math)"
+    description: >-
+      The Noto Sans Math Regular TrueType font (NotoSansMath-Regular.ttf), unmodified from the file that Google Fonts
+      publishes for version 3.000, embedded as a resource. The font states no Reserved Font Name.
+    license: "OFL-1.1"
+    concluded-license: "OFL-1.1"
+    dependencies-complete: true
+overrides:
+  # The package: its declared license is the OFL-1.1 expression of its nuspec. The reviewed concluded license is the AND
+  # of the MIT license of the wrapper code (the repository LICENSE) and the SIL Open Font License of the font that the
+  # assembly embeds.
+  - match: {name: "DemaConsulting.Fonts.NotoMath"}
+    concluded-license: "MIT AND OFL-1.1"
+  # The core library that this package depends on is a first-party package of the same release with the license of its
+  # own nuspec (MIT), not the license of this package.
+  - match: {name: "DemaConsulting.Fonts"}
+    license: "MIT"
+    concluded-license: "MIT"
+relationships:
+  - from: subject
+    type: contains
+    to: noto-sans-math
+    comment: "Embedded as the resource Fonts.NotoSansMath-Regular.ttf"
