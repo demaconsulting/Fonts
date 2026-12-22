@@ -275,31 +275,53 @@ public class FontsFallbackChainTests
     ///     used when the caller does not mind and skipped when the caller asks for embeddable faces only, and the installed
     ///     fonts, which are opt-in, are only ever used when they may be embedded if the caller says so.
     /// </summary>
+    /// <remarks>
+    ///     The installed fonts are injected (the internal constructor that takes the faces of the system), so that the
+    ///     result does not depend on the machine that runs the test; probing the real fonts of the host is left out of
+    ///     the gating tests (the real catalog is exercised by <c>SystemFontCatalogRealDiscoveryTests</c>).
+    /// </remarks>
     [Fact]
     public void Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly()
     {
-        // Arrange: a font file in a user directory that forbids embedding (restricted license embedding)
+        // Arrange: a font file in a user directory that forbids embedding (restricted license embedding), and two
+        // injected "installed" faces, one that forbids embedding and one that does not
         using var directory = new TempFontDirectory();
         directory.Write(SelectionTestFonts.Font("Locked Brand", fsType: 0x0002), "locked.ttf");
         var chain = FontFallbackChain.CreateStandard(Collections);
         var any = new FontResolver(chain, new FontResolverOptions { AdditionalDirectories = [directory.Path] });
         var embeddable = new FontResolver(chain, new FontResolverOptions { AdditionalDirectories = [directory.Path], EmbeddableOnly = true });
-        const string Families = "Locked Brand, Arial, Segoe UI, DejaVu Sans, Helvetica";
-        var system = new FontResolver(chain, new FontResolverOptions { UseSystemFonts = true, EmbeddableOnly = true });
+        IReadOnlyList<FontFace> installedFaces =
+        [
+            SelectionTestFonts.Face("Installed Locked", fsType: 0x0002, name: "installed-locked.ttf"),
+            SelectionTestFonts.Face("Installed Open", name: "installed-open.ttf"),
+        ];
+        FontResolver System(FontResolverOptions options) => new(chain, options, default, () => installedFaces);
+        var off = System(new FontResolverOptions());
+        var onAny = System(new FontResolverOptions { UseSystemFonts = true });
+        var onEmbeddable = System(new FontResolverOptions { UseSystemFonts = true, EmbeddableOnly = true });
 
         // Act
         var used = any.Resolve("Locked Brand", false, false, out var usedFailure);
         var skipped = embeddable.Resolve("Locked Brand", false, false, out var skippedFailure);
-        var installed = system.Resolve(Families, false, false, out _);
+        var notOptedIn = off.Resolve("Installed Open", false, false, out var notOptedInFailure);
+        var lockedAllowed = onAny.Resolve("Installed Locked", false, false, out var lockedAllowedFailure);
+        var lockedRefused = onEmbeddable.Resolve("Installed Locked, Installed Open", false, false, out var lockedRefusedFailure);
+        var onlyLocked = onEmbeddable.Resolve("Installed Locked", false, false, out var onlyLockedFailure);
 
-        // Assert: what the machine has is not under the control of the test, so only the properties that hold are checked
+        // Assert: the system fonts are consulted only when the caller opts in, and then only embeddable ones if asked
         Assert.Multiple(
             () => Assert.Equal((FontSource.AdditionalDirectory, "Locked Brand"), (used.Source, used.Family)),
             () => Assert.Null(usedFailure),
             () => Assert.Equal(FontSource.Bundled, skipped.Source),
             () => Assert.Equal("no such font family was found", skippedFailure),
-            () => Assert.True(installed.Source == FontSource.Bundled || (installed.Source == FontSource.System && installed.Face.IsEmbeddable)),
-            () => Assert.True(installed.Source != FontSource.System || installed.Face.FilePath is not null));
+            () => Assert.Equal(FontSource.Bundled, notOptedIn.Source),
+            () => Assert.Equal("no such font family was found", notOptedInFailure),
+            () => Assert.Equal((FontSource.System, "Installed Locked"), (lockedAllowed.Source, lockedAllowed.Family)),
+            () => Assert.Null(lockedAllowedFailure),
+            () => Assert.Equal((FontSource.System, "Installed Open"), (lockedRefused.Source, lockedRefused.Family)),
+            () => Assert.Null(lockedRefusedFailure),
+            () => Assert.Equal(FontSource.Bundled, onlyLocked.Source),
+            () => Assert.Equal("no such font family was found", onlyLockedFailure));
     }
 
     /// <summary>

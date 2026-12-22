@@ -87,3 +87,32 @@ so repeated requests return the same object.
 
 **Threading:** every type is immutable or guards its one-time work (the directory scan runs under a lock, the
 per-request caches are `ConcurrentDictionary` instances); all members may be called from any number of threads.
+
+### Consumer Integration
+
+The subsystem returns faces, not glyphs, and keeps its own scan to itself, so a consumer (a renderer such as PrintMark
+or CanvasNet) has to combine the pieces in a particular way. This section records what the consumer is responsible for;
+no consumer code is part of this library.
+
+- **One chain, built by the consumer.** `FontResolver` scans `AdditionalDirectories` (and, with `UseSystemFonts`, the
+  system catalog) privately and returns a directory or system face as `ResolvedFont.Face`; it does **not** add that face
+  to the chain. `GlyphFallback.Resolve` and `FindMissing` consult only the faces of the chain that is passed to them, so
+  a consumer that wants a directory or system font to supply characters that the chosen face lacks builds one chain that
+  contains those faces: it scans the directories itself with `FontDirectoryScanner.Scan` (or reads
+  `SystemFontCatalog.Faces`) and calls `Append` (after the standard stages) or `Prepend` (a theme font first). The same
+  chain is then used for the resolver (the default face, bundled families) and for every glyph fallback of the document.
+- **A face is not a renderer font.** A `GlyphResolution` names a `FontFace` and says whether it maps the character; the
+  renderer must turn the face into its own font object (from `FontFace.Open()` or `ReadAllBytes()`, which return the
+  whole font file, a collection file for a face of a collection, with `FaceIndex` selecting the member) and look up the
+  glyph index in that font. A renderer therefore keeps a cache of its font objects keyed by the face: the instances that
+  a chain hands out are stable (the same stage face is the same object on every call), so the key can be the reference
+  of the `FontFace`; two instances that were read separately from the same file are two keys, so a consumer reads a file
+  once and reuses the face. `FontFace.Sha256` identifies the content when a key that survives a reload is needed.
+- **`EmbeddableOnly` has a narrow scope.** The option filters only the candidates that the resolver finds in the
+  additional directories and in the system fonts. It does not filter the bundled faces of the chain (they are
+  redistributable under the license of their package) and it does not filter faces that the consumer appended to or
+  prepended to the chain: a consumer that embeds fonts and adds faces itself checks `FontFace.IsEmbeddable` for each
+  face that it adds, or filters the list before `Append`, and checks the face of every `GlyphResolution` that it is
+  about to embed.
+- **The flag is coverage, not drawing.** `GlyphResolution.IsCovered` says that the returned face maps the character;
+  whether an invisible character is drawn at all is the question of `GlyphFallback.NeedsGlyph`.

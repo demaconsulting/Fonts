@@ -227,9 +227,12 @@ Resolves family lists with the real chain: a list of aliases and a generic keywo
 family of another package (`Noto Sans Math`) to that package's face with the source `Bundled`, and an unknown family to
 the default face with the reason; then resolves a text character by character with the face that the resolver chose as
 the primary face and lists the characters that no face covers. The options test checks that a font file of a user
-directory that forbids embedding is used by default and skipped with `EmbeddableOnly`, and that the installed fonts,
-which are only consulted with the opt-in, are used only when they may be embedded (the installed fonts themselves are
-not under the control of the test, so only the properties that hold on every machine are asserted).
+directory that forbids embedding is used by default and skipped with `EmbeddableOnly`, and, with two injected
+"installed" faces (one that forbids embedding, one that does not; the internal constructor of the resolver that takes
+the system faces), that the installed fonts are not consulted without the opt-in, that a face that forbids embedding is
+used with the opt-in alone and skipped (in favor of the next family of the list, or of the bundled default with the
+failure reason) with `EmbeddableOnly`. The test does not depend on the host: the fonts that are really installed are
+never probed by a gating test (the real catalog is exercised by the catalog's own real-file-system tests).
 
 ### Package: No Font Data
 
