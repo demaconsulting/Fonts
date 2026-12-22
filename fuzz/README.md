@@ -70,6 +70,7 @@ pwsh ./fuzz/run.ps1 -Mode Replay -Target All          # the committed seeds and 
 pwsh ./fuzz/run.ps1 -Target face                      # one target for the default 180 seconds
 pwsh ./fuzz/run.ps1 -Target collection -MaxTotalTime 30   # one target for 30 seconds
 pwsh ./fuzz/run.ps1 -Mode Build                       # only publish and instrument the harness
+pwsh ./fuzz/run.ps1 -Mode SelfTest                    # prove that instrumentation, crash, and hang detection work
 ```
 
 The machine that runs the fuzzer is usually shared with other people, agents, and builds, so the script enforces these
@@ -103,8 +104,8 @@ The exit code is 1 when an artifact was saved, and the script prints the exact `
 Where to run it: **Windows** (the script uses the Windows release of the driver) and **Linux or WSL** (clone the
 repository on the WSL file system, not under `/mnt/c`); both need the .NET 10 SDK or later. **GitHub Actions**: the
 scheduled workflow `.github/workflows/fuzz.yaml` runs weekly (Sunday, 03:00 UTC) and on demand, one runner per target,
-20 minutes each by default. It does not run on pull requests. **macOS**: only `-Mode Replay` and `-Mode Build`; the
-driver has no macOS release.
+20 minutes each by default, plus one self-test job (`-Mode SelfTest`, see below). It does not run on pull requests.
+**macOS**: only `-Mode Replay` and `-Mode Build`; the driver has no macOS release.
 
 ### WSL, step by step (the commands that were used for the smoke run)
 
@@ -113,14 +114,17 @@ there, and fuzzed one target at a time. From a Windows PowerShell prompt (the ba
 the variables on the Windows side):
 
 ```text
-wsl -d Ubuntu -- bash -lc 'git -c safe.directory="*" clone --branch feature/font-selection /mnt/c/work/DemaConsulting/Libraries/Fonts ~/fonts-fuzz'
-wsl -d Ubuntu -- bash -lc 'cd ~/fonts-fuzz && pwsh ./fuzz/run.ps1 -Mode Build'
-wsl -d Ubuntu -- bash -lc 'cd ~/fonts-fuzz && for t in face collection file; do pwsh ./fuzz/run.ps1 -Target \$t -MaxTotalTime 150 -NoBuild; done'
-wsl -d Ubuntu -- bash -lc 'cd ~/fonts-fuzz && pwsh ./fuzz/run.ps1 -Mode Replay -Target All -NoBuild'
+wsl -d Ubuntu -- bash -lc 'git -c safe.directory="*" clone --branch fix-c /mnt/c/work/DemaConsulting/Libraries/Fonts ~/fonts-fuzz-c'
+wsl -d Ubuntu -- bash -lc 'cd ~/fonts-fuzz-c && pwsh ./fuzz/run.ps1 -Mode Build'
+wsl -d Ubuntu -- bash -lc 'cd ~/fonts-fuzz-c && for t in face collection file families; do pwsh ./fuzz/run.ps1 -Target \$t -MaxTotalTime 150 -NoBuild; done'
+wsl -d Ubuntu -- bash -lc 'cd ~/fonts-fuzz-c && pwsh ./fuzz/run.ps1 -Mode SelfTest -NoBuild'
+wsl -d Ubuntu -- bash -lc 'cd ~/fonts-fuzz-c && pwsh ./fuzz/run.ps1 -Mode Replay -Target All -NoBuild'
 ```
 
 The Ubuntu distribution needs `git`, `pwsh`, and the .NET 10 SDK (a .NET 11 SDK is not needed, see above). The first
-fuzz call downloads the driver into `fuzz/.tools`.
+fuzz call downloads the driver into `fuzz/.tools`. Without outbound network access, copy the driver into
+`fuzz/.tools/libfuzzer-dotnet-ubuntu` (the script verifies its SHA-256), and restore from the local package cache with
+`export RestoreSources=$HOME/.nuget/packages NuGetAudit=false` before the first build.
 
 ## Seeds and crash inputs
 
@@ -208,21 +212,74 @@ time), and found no crash, timeout, or out-of-memory artifact:
 | `file` | 1,000,369 | 3,184 | 555 files | 0 |
 | `families` | 8,696,224 | 754 | 343 files | 0 |
 
-Total fuzz time: 140 minutes (2 h 20 min); round 2 alone executed 12,462,013 inputs. Run the four targets in separate
+Total fuzz time: 140 minutes (2 h 20 min); round 2 alone executed 12,463,013 inputs (876,931 + 1,889,489 + 1,000,369 +
+8,696,224). Run the four targets in separate
 copies of the tree when you run them in parallel, as round 2 did.
 
 ## Smoke run
 
-The harness was verified end to end with one run of 150 seconds per target, in WSL (Ubuntu on WSL2, .NET SDK 10.0.116,
+The harness was verified end to end with one run of 150 seconds on each target, in WSL (Ubuntu on WSL2, .NET SDK
+10.0.116,
 the repository cloned to the ext4 file system, `-p:TargetFrameworks=net10.0`), under the guardrails above (one core,
-`nice -n 19`). The instrumentation worked (one assembly, `DemaConsulting.Fonts.dll`), and the coverage features kept
-growing, which shows that the instrumentation is effective:
+`nice -n 19`). The runs were made in two sessions, and the rows say which: `face`, `collection`, and `file` in the first
+session; `families`, which was missing from the first session, in a second one on the same setup (a clone of the
+`fix-c` branch with the self-test of this folder; the code of the `families` target and of the library is the same).
+The instrumentation worked (one assembly, `DemaConsulting.Fonts.dll`), and the coverage features kept growing, which
+shows that the instrumentation is effective:
 
 | Target | Executions | Features (first pulse, then end) | Corpus at the end | Crashes |
 | :----- | ---------: | :------------------------------- | ----------------: | ------: |
 | `face` | 533,381 | 2,494 (at 8,192 runs), 3,170 | 400 files | 0 |
 | `collection` | 464,752 | 2,521 (at 16,384 runs), 3,322 | 404 files | 0 |
 | `file` | 407,813 | 2,191 (at 4,096 runs), 2,742 | 312 files | 0 |
+| `families` | 1,828,358 | 632 (at 16,384 runs), 749 | 244 files | 0 |
 
-The replay of all committed seeds (`-Mode Replay -Target All`) passed in WSL as well: no failure. The smoke run is not
-the campaign: the campaign above ran longer, with all four targets.
+The `families` row is the output of `pwsh ./fuzz/run.ps1 -Target families -MaxTotalTime 150 -NoBuild` (the driver
+reported `Done 1828358 runs in 151 second(s)`, exit code 0, no artifact). The replay of all committed seeds
+(`-Mode Replay -Target All`) passed in WSL as well: no failure (98, 86, 29, and 70 inputs for `collection`, `face`,
+`families`, and `file`). The smoke run is not the campaign: the campaign above ran longer, with all four targets.
+
+## Self-test: proof that the tool chain works
+
+The smoke run and the campaign show that fuzzing runs; they do not show that a crash or a hang would be found, saved,
+and reproduced, or that the instrumentation is what drives the coverage. `pwsh ./fuzz/run.ps1 -Mode SelfTest` shows
+exactly that, in about a minute, under the same guardrails (the workflow runs it with `-Unthrottled`). It builds and
+instruments the harness like a fuzz run and then makes ten checks on four short libFuzzer runs and one replay:
+
+| Step | What runs | Asserted |
+| :--- | :-------- | :------- |
+| (a) instrumentation | `face`, instrumented, 15 s | exit 0; no artifact; `cov:` and `ft:` in the driver log above 0 |
+| (a) control | `face`, **not** instrumented, 5 s | its `ft:` is lower than the instrumented one (check can fail) |
+| (b) crash | `selftest-crash`, instrumented, armed | exit not 0; a `crash-*` file is saved |
+| (b) replay | the saved file, plain harness | armed: the replay fails with the message; not armed: it passes |
+| (c) hang | `selftest-timeout`, instrumented, armed | exit not 0; a `timeout-*` file is saved (limit 10 s) |
+
+The probes (`fuzz/DemaConsulting.Fonts.Fuzz/SelfTest/SelfTestTargets.cs`) are not fuzz targets of the library: they
+exercise no library code, have no corpus folder, are not listed by `-Mode List`, and are outside `Targets/`, so the
+replay tests do not compile them. A probe does nothing unless the environment variable `FONTS_FUZZ_SELFTEST` is `1`,
+which only `-Mode SelfTest` sets, so no normal fuzz run, replay, or test can reach the failure. Each check prints `PASS`
+or `FAIL`; the table is written to `fuzz/work/selftest/summary.md` and to the step summary; the exit code is 1 when a
+check fails. The artifacts and logs are under `fuzz/work/selftest/{instrumented-face,plain-face,crash,timeout}/`.
+
+Result of the run that is recorded here (WSL, Ubuntu on WSL2, .NET SDK 10.0.116, driver `v2025.05.02.0904`, one core;
+the output is a table of ten checks, all `PASS`):
+
+| Check | Detail |
+| :---- | :----- |
+| instrumented run exits 0 | libFuzzer exit code 0 |
+| instrumented run saves no artifact | 0 artifacts |
+| instrumented run reports coverage | `cov: 3 ft: 2753` after 37,012 runs |
+| uninstrumented control reports less coverage | plain `ft: 2`, instrumented `ft: 2753` |
+| crash probe exits nonzero | libFuzzer exit code 1 (`ERROR: libFuzzer: deadly signal`) |
+| crash probe saves a crash-* file | `crash-da39a3ee5e6b4b0d3255bfef95601890afd80709` (the empty input) |
+| replay of the crash file reproduces the failure | plain harness exit code 1, with the exception text |
+| the probe is inert unless armed | plain harness exit code 0 on the same file |
+| hang probe exits nonzero | libFuzzer exit code 1 (`ERROR: libFuzzer: timeout after 12 seconds`) |
+| hang probe saves a timeout-* file | `timeout-da39a3ee5e6b4b0d3255bfef95601890afd80709` |
+
+What the self-test does **not** show: an out-of-memory artifact (the 2 GiB `-rss_limit_mb` of the driver measures the
+native driver only; the managed heap of the target is capped at 1.5 GiB, which turns a runaway allocation into an
+exception and so into a crash artifact like the one in step (b)); and a crash that only coverage-guided mutation can
+reach (the campaign covers that). The scheduled workflow (`.github/workflows/fuzz.yaml`) runs the self-test as its own
+job on every scheduled and on-demand run and uploads its logs and artifacts as `fuzz-selftest`; a result of the job is
+CI evidence, not a ReqStream test result (see `docs/verification/ots/tools/sharpfuzz.md` and `libfuzzer.md`).

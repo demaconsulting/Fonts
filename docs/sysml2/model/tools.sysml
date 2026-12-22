@@ -71,9 +71,6 @@ package OtsTools {
         doc /* OTS tool: libfuzzer-dotnet, the libFuzzer driver of the fuzz campaign of the font readers. */
 
         metadata info : SoftwareInfo {
-            testFiles = (
-                "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"
-            );
             designFiles = ("docs/design/ots/tools/libfuzzer.md");
             verificationFiles = ("docs/verification/ots/tools/libfuzzer.md");
             requirementFiles = ("docs/reqstream/ots/tools/libfuzzer.yaml");
@@ -144,9 +141,6 @@ package OtsTools {
         doc /* OTS tool: SharpFuzz and SharpFuzz.CommandLine, .NET assembly instrumentation for fuzzing. */
 
         metadata info : SoftwareInfo {
-            testFiles = (
-                "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"
-            );
             designFiles = ("docs/design/ots/tools/sharpfuzz.md");
             verificationFiles = ("docs/verification/ots/tools/sharpfuzz.md");
             requirementFiles = ("docs/reqstream/ots/tools/sharpfuzz.yaml");

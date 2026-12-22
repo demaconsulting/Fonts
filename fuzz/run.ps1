@@ -29,13 +29,24 @@
         sequence; it only warns when it sees another build.
     -Unthrottled lifts the priority and the one-core limit. It exists for the scheduled workflow, which owns its
     runner; never use it on a shared machine.
+
+    SelfTest mode (-Mode SelfTest) is the evidence that the tool chain works end to end; it fuzzes nothing of value.
+    It builds and instruments the harness, then (a) runs libFuzzer for a few seconds on the 'face' target and asserts
+    exit code 0 and nonzero coverage features ('cov:' and 'ft:' in the driver log), with an uninstrumented run as a
+    negative control; (b) runs the deliberate-crash probe 'selftest-crash' (armed by FONTS_FUZZ_SELFTEST=1, inert
+    otherwise) and asserts that the driver exits nonzero and saves a crash-* file, then replays that file with the
+    plain harness and asserts that the failure reproduces (and that the same file is harmless when the probe is not
+    armed); (c) runs the deliberate-hang probe 'selftest-timeout' and asserts a timeout-* file. Every check is printed
+    as PASS or FAIL, the summary is written to <WorkDir>/selftest/summary.md and to the step summary, and the exit code
+    is 1 when any check fails. The probes are not targets: they are not listed, have no corpus, and are not part of the
+    replay tests.
 #>
 [CmdletBinding()]
 param(
     [string]$Target,
     [Alias('Duration')]
     [int]$MaxTotalTime = 180,
-    [ValidateSet('Fuzz', 'Replay', 'Build', 'List')]
+    [ValidateSet('Fuzz', 'Replay', 'Build', 'List', 'SelfTest')]
     [string]$Mode = 'Fuzz',
     [int]$MaxLen = 0,
     [string]$WorkDir,
@@ -81,6 +92,8 @@ run.ps1 - build, instrument, and run ONE DemaConsulting.Fonts fuzz target (Sharp
   -Mode <mode>          Fuzz (default): fuzz with libFuzzer, then report crash artifacts.
                         Replay: run the committed seeds and any saved crashes once, with no fuzzer (any OS).
                         Build: only build and instrument the harness.   List: print the target names.
+                        SelfTest: prove that instrumentation, driver, and crash/hang artifacts work (about 2 minutes;
+                        no -Target; see the SelfTest section of fuzz/README.md).
   -MaxTotalTime <sec>   Fuzzing time (libFuzzer -max_total_time), default 180. Alias: -Duration.
   -MaxLen <bytes>       Override the longest input (default 128 KiB for the font readers, 4 KiB for families).
   -WorkDir <folder>     Working corpus, crash artifacts, and log (default fuzz/work).
@@ -99,6 +112,7 @@ Examples:
   pwsh ./fuzz/run.ps1 -Mode Replay -Target All
   pwsh ./fuzz/run.ps1 -Target face -MaxTotalTime 30
   pwsh ./fuzz/run.ps1 -Mode Build
+  pwsh ./fuzz/run.ps1 -Mode SelfTest
 See fuzz/README.md for the approach, the triage of a finding, and the manual commands.
 '@ | Write-Host
 }
@@ -309,6 +323,126 @@ function Write-Summary {
     if ($env:GITHUB_STEP_SUMMARY) { $lines | Add-Content $env:GITHUB_STEP_SUMMARY }
 }
 
+function Invoke-LibFuzzerProbe {
+    # Runs the driver once, under the guardrails, with an explicit assembly, corpus folders, and extra environment, and
+    # returns the exit code, the log, the crash artifacts, and the last coverage the driver reported. Used by the
+    # self-test; Invoke-Fuzz is the normal fuzz run.
+    param(
+        [string]$Label,
+        [string]$Name,
+        [string]$LibFuzzer,
+        [string]$Assembly,
+        [int]$Seconds,
+        [string[]]$SeedFolders = @(),
+        [hashtable]$ExtraEnvironment = @{}
+    )
+
+    $folder = Join-Path $WorkDir "selftest/$Label"
+    Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
+    $workCorpus = Join-Path $folder 'corpus'
+    $crashes = Join-Path $folder 'crashes'
+    $log = Join-Path $folder 'run.log'
+    New-Item -ItemType Directory -Force $workCorpus, $crashes | Out-Null
+    foreach ($seeds in $SeedFolders) { Copy-Item (Join-Path $seeds '*') $workCorpus -Force }
+
+    $length = if ($MaxLenByTarget.ContainsKey($Name)) { $MaxLenByTarget[$Name] } else { 4096 }
+    $arguments = @(
+        '-jobs=1', '-workers=1',
+        "-max_total_time=$Seconds", "-timeout=$HangTimeoutSeconds", "-rss_limit_mb=$RssLimitMb", "-max_len=$length",
+        "-artifact_prefix=$crashes$([System.IO.Path]::DirectorySeparatorChar)")
+    $dictionary = Join-Path $DictDir "$Name.dict"
+    if (-not (Test-Path $dictionary)) { $dictionary = Join-Path $DictDir $DefaultDictionary }
+    if ($MaxLenByTarget.ContainsKey($Name) -and (Test-Path $dictionary)) { $arguments += "-dict=$dictionary" }
+    $arguments += @('--target_path=dotnet', "--target_arg=$Assembly", $workCorpus)
+
+    $command = @($LibFuzzer)
+    if ($IsLinux -and -not $Unthrottled) { $command = @('nice', '-n', '19', 'taskset', '-c', '0', $LibFuzzer) }
+
+    $started = (Get-Date).AddSeconds(-1)
+    $names = @('FONTS_FUZZ_TARGET', 'DOTNET_GCHeapHardLimit', 'DOTNET_gcConcurrent') + @($ExtraEnvironment.Keys)
+    $env:FONTS_FUZZ_TARGET = $Name
+    $env:DOTNET_GCHeapHardLimit = $HeapHardLimit
+    $env:DOTNET_gcConcurrent = '0'
+    foreach ($key in $ExtraEnvironment.Keys) { Set-Item "Env:$key" $ExtraEnvironment[$key] }
+
+    Push-Location $folder
+    $invocation = @($command | Select-Object -Skip 1) + $arguments
+    try {
+        & $command[0] @invocation 2>&1 | Tee-Object -FilePath $log | ForEach-Object { if ($_ -match 'INITED|DONE|ERROR|timeout|crash|Test unit written') { Write-Host "  $_" } }
+        $exit = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+        foreach ($key in $names) { Remove-Item "Env:$key" -ErrorAction SilentlyContinue }
+    }
+
+    $last = Get-Content $log | Where-Object { $_ -match 'cov: (\d+) ft: (\d+)' } | Select-Object -Last 1
+    $coverage = if ($last -match 'cov: (\d+) ft: (\d+)') { [pscustomobject]@{ Cov = [int]$Matches[1]; Ft = [int]$Matches[2] } } else { [pscustomobject]@{ Cov = 0; Ft = 0 } }
+    return [pscustomobject]@{ Exit = $exit; Log = $log; Coverage = $coverage; Crashes = Get-CrashArtifacts $crashes $started }
+}
+
+function Invoke-SelfTest {
+    # Proves, with a few short libFuzzer runs, that the instrumentation reports coverage to the driver and that the driver
+    # detects, saves, and reproduces a crash and a hang. Returns 0 when every check passes, 1 otherwise.
+    param([string]$LibFuzzer)
+
+    $checks = [System.Collections.Generic.List[object]]::new()
+    function Add-Check {
+        param([string]$Name, [bool]$Passed, [string]$Detail)
+        $checks.Add([pscustomobject]@{ Name = $Name; Passed = $Passed; Detail = $Detail })
+        Write-Host "$(if ($Passed) { 'PASS' } else { 'FAIL' }) $Name - $Detail"
+    }
+
+    $instrumented = Join-Path $OutInstrumented $AssemblyFile
+    $plain = Join-Path $OutPlain $AssemblyFile
+    $seconds = [Math]::Min($MaxTotalTime, 15)
+    $faceSeeds = Join-Path $CorpusDir 'face'
+
+    # (a) the instrumentation reports coverage to the driver: nonzero features and a clean exit on a real target
+    Write-Host "SelfTest (a): the instrumented 'face' target for $seconds s..."
+    $fuzz = Invoke-LibFuzzerProbe -Label 'instrumented-face' -Name 'face' -LibFuzzer $LibFuzzer -Assembly $instrumented -Seconds $seconds -SeedFolders $faceSeeds
+    Add-Check 'instrumented run exits 0' ($fuzz.Exit -eq 0) "libFuzzer exit code $($fuzz.Exit)"
+    Add-Check 'instrumented run saves no artifact' (@($fuzz.Crashes).Count -eq 0) "$(@($fuzz.Crashes).Count) artifact(s)"
+    Add-Check 'instrumented run reports coverage' ($fuzz.Coverage.Cov -gt 0 -and $fuzz.Coverage.Ft -gt 0) "cov: $($fuzz.Coverage.Cov) ft: $($fuzz.Coverage.Ft)"
+
+    # negative control: the same target without instrumentation must report less, so that the check above can fail
+    Write-Host "SelfTest (a, control): the plain 'face' target for 5 s..."
+    $control = Invoke-LibFuzzerProbe -Label 'plain-face' -Name 'face' -LibFuzzer $LibFuzzer -Assembly $plain -Seconds 5 -SeedFolders $faceSeeds
+    Add-Check 'uninstrumented control reports less coverage' ($control.Coverage.Ft -lt $fuzz.Coverage.Ft) "plain ft: $($control.Coverage.Ft), instrumented ft: $($fuzz.Coverage.Ft)"
+
+    # (b) a crash: the driver exits nonzero and saves crash-*, and the plain harness reproduces it from that file
+    Write-Host "SelfTest (b): the deliberate crash probe..."
+    $arm = @{ FONTS_FUZZ_SELFTEST = '1' }
+    $crash = Invoke-LibFuzzerProbe -Label 'crash' -Name 'selftest-crash' -LibFuzzer $LibFuzzer -Assembly $instrumented -Seconds 20 -ExtraEnvironment $arm
+    $crashFile = @($crash.Crashes | Where-Object { $_.Name -like 'crash-*' })[0]
+    Add-Check 'crash probe exits nonzero' ($crash.Exit -ne 0) "libFuzzer exit code $($crash.Exit)"
+    Add-Check 'crash probe saves a crash-* file' ($null -ne $crashFile) "$(if ($crashFile) { $crashFile.Name } else { 'none' })"
+    if ($crashFile) {
+        $env:FONTS_FUZZ_SELFTEST = '1'
+        $armed = (& dotnet $plain replay selftest-crash $crashFile.FullName 2>&1 | Out-String)
+        $armedExit = $LASTEXITCODE
+        Remove-Item Env:FONTS_FUZZ_SELFTEST
+        Add-Check 'replay of the crash file reproduces the failure' ($armedExit -ne 0 -and $armed -match 'deliberate failure') "plain harness exit code $armedExit"
+        $inert = (& dotnet $plain replay selftest-crash $crashFile.FullName 2>&1 | Out-String)
+        Add-Check 'the probe is inert unless armed' ($LASTEXITCODE -eq 0) "plain harness exit code $LASTEXITCODE without FONTS_FUZZ_SELFTEST"
+    }
+
+    # (c) a hang: the driver stops the input after the time limit and saves timeout-*
+    Write-Host "SelfTest (c): the deliberate hang probe (libFuzzer time limit $HangTimeoutSeconds s)..."
+    $hang = Invoke-LibFuzzerProbe -Label 'timeout' -Name 'selftest-timeout' -LibFuzzer $LibFuzzer -Assembly $instrumented -Seconds 60 -ExtraEnvironment $arm
+    $hangFile = @($hang.Crashes | Where-Object { $_.Name -like 'timeout-*' })[0]
+    Add-Check 'hang probe exits nonzero' ($hang.Exit -ne 0) "libFuzzer exit code $($hang.Exit)"
+    Add-Check 'hang probe saves a timeout-* file' ($null -ne $hangFile) "$(if ($hangFile) { $hangFile.Name } else { 'none' })"
+
+    $lines = @('| Check | Result | Detail |', '| :--- | :--- | :--- |')
+    $lines += $checks | ForEach-Object { "| $($_.Name) | $(if ($_.Passed) { 'PASS' } else { 'FAIL' }) | $($_.Detail) |" }
+    $summary = Join-Path $WorkDir 'selftest/summary.md'
+    $lines | Set-Content $summary
+    if ($env:GITHUB_STEP_SUMMARY) { @('### Fuzz self-test') + $lines | Add-Content $env:GITHUB_STEP_SUMMARY }
+    Write-Host "Summary: $summary"
+    return $(if ($checks | Where-Object { -not $_.Passed }) { 1 } else { 0 })
+}
+
 # --- main ---
 
 if ($MaxTotalTime -lt 1) { Write-Host 'Error: -MaxTotalTime must be at least 1 second.'; Show-Usage; exit 1 }
@@ -318,7 +452,7 @@ if ($IsLinux -and $FuzzRoot.StartsWith('/mnt/')) {
     Write-Warning 'The repository is on a Windows drive mounted into WSL; builds and fuzzing are very slow there. Clone it on the WSL file system.'
 }
 
-if (-not $NoBuild) { Build-Harness -WithInstrumentation ($Mode -in 'Fuzz', 'Build') }
+if (-not $NoBuild) { Build-Harness -WithInstrumentation ($Mode -in 'Fuzz', 'Build', 'SelfTest') }
 if (-not (Test-Path (Join-Path $OutPlain $AssemblyFile))) { throw "The harness is not built: run without -NoBuild (expected $OutPlain)" }
 
 $known = Get-TargetNames
@@ -330,6 +464,18 @@ if ($Mode -eq 'List') {
 if ($Mode -eq 'Build') {
     Write-Host "Built: $OutPlain and $OutInstrumented"
     exit 0
+}
+
+if ($Mode -eq 'SelfTest') {
+    $libFuzzer = Get-LibFuzzer
+    if (-not (Test-Path (Join-Path $OutInstrumented $AssemblyFile))) {
+        throw "The instrumented harness is not built: run without -NoBuild (expected $OutInstrumented)"
+    }
+
+    New-Item -ItemType Directory -Force $WorkDir | Out-Null
+    Test-OtherBuildRunning
+    Set-Guardrails
+    exit (Invoke-SelfTest $libFuzzer)
 }
 
 $targets = @(if ($Target -eq 'All') { $known } else { $Target })

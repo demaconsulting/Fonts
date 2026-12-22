@@ -49,6 +49,10 @@ The replay mode (`replay {target} {path}...`) runs each input once, with no fuzz
 which the replay tests of the core test project also compile, so one implementation is under test. It enforces no time
 limit, because tests never depend on the clock; the `-timeout` of the driver finds a hang.
 
+The instrumentation is proven, not assumed, by `fuzz/run.ps1 -Mode SelfTest` (CI job `Fuzz self-test` of the scheduled
+workflow): the driver runs the instrumented `face` target and must report nonzero coverage features, and the same target
+without instrumentation must report fewer (the negative control); see *SharpFuzz Verification*.
+
 The project is built with `-p:TargetFrameworks=net10.0` because the core library multi-targets `netstandard2.0` and
 `net8.0` to `net11.0`, and a machine without the .NET 11 SDK cannot restore it otherwise. SharpFuzz is a build-time and
 test-time tool of the repository only; it is never part of a package.

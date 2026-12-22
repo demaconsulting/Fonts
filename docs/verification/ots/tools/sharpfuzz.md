@@ -10,26 +10,42 @@ input reaches, and its library connects the fuzz targets of the harness to the f
 
 ### Verification Approach
 
-SharpFuzz has no self-validation, and the instrumentation and the fuzzing run only when a developer runs `fuzz/run.ps1`
-and in the scheduled fuzz workflow, which is not part of the build and has no pass or fail result that a requirement can
-name. The evidence that the build records is therefore indirect but complete in what it can claim: the fuzz targets are
-the code that SharpFuzz instruments and drives, and the corpus replay tests compile the same target source files into
-the core test project and run every committed seed through its target, on every build and on every supported platform
-and runtime (.NET Framework 4.8.1 and .NET 8 to 11). A seed that exposes a defect, a target that was renamed or removed,
-or a target without a seed fails the build. The replay enforces no time limit, because tests never depend on the clock;
-a hang and memory exhaustion are found by the limits of the libFuzzer driver (`-timeout=10`, `-rss_limit_mb=2048`) and
+SharpFuzz has no self-validation. Its evidence has three parts, of different strength, and this document says which is
+which; the OTS item does not own test files (the replay tests belong to the fuzz harness, they are listed below because
+the requirement links to them).
+
+1. **Replay (every build, ReqStream test results).** The fuzz targets are the code that SharpFuzz instruments and
+   drives, and the corpus replay tests compile the same target source files into the core test project and run every
+   committed seed through its target, on every build and on every supported platform and runtime (.NET Framework 4.8.1
+   and .NET 8 to 11). A seed that exposes a defect, a target that was renamed or removed, or a target without a seed
+   fails the build. This evidence is indirect: the replay does not run `dotnet sharpfuzz`, does not load the
+   instrumented assembly, and does not call `SharpFuzz.Fuzzer.LibFuzzer.Run`. Alone it cannot establish that the
+   assembly is instrumented and can be driven by a coverage-guided fuzzer, and it is not claimed to.
+2. **Self-test (procedure `fuzz/run.ps1 -Mode SelfTest`, CI job `Fuzz self-test`).** The self-test instruments the exact
+   harness that `fuzz/run.ps1` publishes (`DemaConsulting.Fonts.dll` with the pinned `sharpfuzz` tool), starts the
+   libFuzzer driver on the `face` target, and asserts that the driver exits 0, saves no artifact, and reports nonzero
+   coverage (`cov:` and `ft:` in its log), and, as a negative control, that the same target **without** instrumentation
+   reports fewer features (plain `ft: 2`, instrumented `ft: 2753` in the recorded run). That is the handshake between
+   the instrumented assembly, `SharpFuzz.Fuzzer.LibFuzzer.Run`, and the driver. The job runs in the scheduled and
+   on-demand workflow `.github/workflows/fuzz.yaml` and uploads its summary and logs as the `fuzz-selftest` artifact,
+   with the tool versions (`fuzz-selftest-versions`); the workflow, `fuzz/run.ps1`, and this document are in the review
+   set of this OTS item. The recorded local run is in `fuzz/README.md` (section *Self-test*).
+3. **Campaign (supplementary).** The smoke run and the scheduled campaign recorded in `fuzz/README.md` show the
+   executions of each target with libFuzzer, the log (executions per second, the coverage features that grew), and any
+   crash artifacts. A campaign in which the coverage features of a target do not grow shows that the instrumentation is
+   not effective, which is investigated before the campaign result is accepted.
+
+A hang and memory exhaustion are found by the limits of the libFuzzer driver (`-timeout=10`, `-rss_limit_mb=2048`) and
 the .NET heap limit that `fuzz/run.ps1` sets for the target process (`DOTNET_GCHeapHardLimit`, 1.5 GiB), because
-libFuzzer runs the .NET target as a child process and its `-rss_limit_mb` option measures only the native driver.
+libFuzzer runs the .NET target as a child process and its `-rss_limit_mb` option measures only the native driver. The
+replay enforces no time limit, because tests never depend on the clock.
 
-The smoke run recorded in `fuzz/README.md` and the scheduled campaign add supplementary evidence that is not part of the
-trace matrix: the instrumentation with the pinned `sharpfuzz` tool, the executions of each target with LibFuzzer, the
-log (executions per second, the coverage features that grew), and any crash artifacts. A campaign in which the coverage
-features of a target do not grow shows that the instrumentation is not effective, which is investigated before the
-campaign result is accepted.
-
-**Limitation**: the scheduled workflow does not run in a pull request and is not linked to a requirement. If it were
-disabled, the build would still replay the corpora and pass; a reviewer must therefore check that the workflow has run
-recently when this item is reviewed.
+**Limitation**: the self-test and the campaign run in a workflow that does not run in a pull request, so their result is
+**CI evidence, not a ReqStream test result**: ReqStream links the requirement to the replay tests (part 1) only, and the
+trace matrix cannot show a self-test pass. If the workflow were disabled, the build would still replay the corpora and
+pass; a reviewer must therefore check that the workflow, including the `Fuzz self-test` job, has run recently (and
+passed) when this item is reviewed, or run `pwsh ./fuzz/run.ps1 -Mode SelfTest` on Linux or Windows. The requirement is
+deliberately not weakened and not linked to a test that does not exist.
 
 ### Test Scenarios
 
@@ -118,7 +134,23 @@ different exception.
 
 **Requirement coverage**: `Fonts-OTS-SharpFuzz-Instrumentation`.
 
+### Procedure Scenario: Self-Test (CI Evidence, Not a ReqStream Test)
+
+#### `fuzz/run.ps1 -Mode SelfTest`, step (a): instrumentation and driver handshake
+
+**Scenario**: The harness is published and instrumented as for a fuzz run; the libFuzzer driver runs the instrumented
+`face` target for 15 seconds, and the uninstrumented harness for 5 seconds as a negative control.
+
+**Expected**: Exit code 0, no artifact, `cov:` and `ft:` of the driver log above 0 for the instrumented run, and fewer
+features for the control (recorded: `cov: 3 ft: 2753` after 37,012 runs, against `ft: 2` for the control).
+
+**Requirement coverage**: `Fonts-OTS-SharpFuzz-Instrumentation` (CI evidence; the job `Fuzz self-test` of
+`.github/workflows/fuzz.yaml`, summary in the `fuzz-selftest` artifact).
+
 ### Requirements Coverage
+
+The requirement is linked in ReqStream to the replay tests only; the self-test above is the documented procedure and CI
+evidence that completes it.
 
 - **`Fonts-OTS-SharpFuzz-Instrumentation`**: FuzzCorpus_Replay_Face_EveryInputIsHandled,
   FuzzCorpus_Replay_Collection_EveryInputIsHandled, FuzzCorpus_Replay_File_EveryInputIsHandled,

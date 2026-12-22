@@ -19,6 +19,8 @@ sections:
               The tool has no self-validation and runs only when a developer runs fuzz/run.ps1 and in the scheduled
               fuzz workflow, so the evidence that the build records is that every fuzz target, the code that SharpFuzz
               instruments, runs over its committed corpus without a defect, and that no target is left without a corpus.
+              The documented self-test procedure (fuzz/run.ps1 -Mode SelfTest, run by the scheduled workflow) adds CI
+              evidence that the instrumented assembly reports coverage to the driver; it is not a ReqStream test result.
             tags: [ots]
             # Test IDs below are the repository's own tests (Fuzz/FuzzCorpusReplayTests.cs in the core test project),
             # which compile the fuzz targets into the test assembly and replay the committed seed corpora. Each ID

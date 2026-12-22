@@ -17,6 +17,7 @@ needs-review:
   - "docs/sysml2/**/*.sysml"     # SysML2 architecture model
   - "fuzz/README.md"             # Fuzz testing guide (approach, guardrails, findings)
   - "fuzz/**/*.ps1"              # Fuzz harness runner script
+  - ".github/workflows/fuzz.yaml"  # Scheduled fuzz campaign and self-test workflow
   - "!**/obj/**"                  # Exclude build output
   - "!**/bin/**"                  # Exclude build output
   - "!node_modules/**"           # Exclude npm dependencies
@@ -390,9 +391,10 @@ reviews:
       - "docs/reqstream/fonts.yaml"
     paths:
       - "fuzz/README.md"                                                    # fuzz testing guide and guardrails
-      - "fuzz/run.ps1"                                                      # builds, instruments, and runs one target
+      - "fuzz/run.ps1"                                                      # builds, instruments, runs, self-test
       - "fuzz/**/*.cs"                                                      # fuzz harness: targets, seeds, entry point
       - "fuzz/**/*.csproj"                                                  # fuzz harness project
+      - ".github/workflows/fuzz.yaml"                                       # scheduled campaign and self-test workflow
       - "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"     # corpus replay tests
       - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (makes the seeds)
       - "docs/design/ots/tools/sharpfuzz.md"                                # integration design
@@ -796,6 +798,8 @@ reviews:
       - "docs/reqstream/ots/tools/libfuzzer.yaml"                   # OTS requirements
       - "docs/design/ots/tools/libfuzzer.md"                        # OTS integration design
       - "docs/verification/ots/tools/libfuzzer.md"                  # OTS verification
+      - "fuzz/run.ps1"                                              # OTS verification procedure (-Mode SelfTest)
+      - ".github/workflows/fuzz.yaml"                               # OTS verification evidence (self-test job)
 
   # OTS-LintMark Review (one per OTS item)
   - id: OTS-LintMark
@@ -852,6 +856,8 @@ reviews:
       - "docs/reqstream/ots/tools/sharpfuzz.yaml"                   # OTS requirements
       - "docs/design/ots/tools/sharpfuzz.md"                        # OTS integration design
       - "docs/verification/ots/tools/sharpfuzz.md"                  # OTS verification
+      - "fuzz/run.ps1"                                              # OTS verification procedure (-Mode SelfTest)
+      - ".github/workflows/fuzz.yaml"                               # OTS verification evidence (self-test job)
       - "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"  # OTS verification tests (corpus replay)
 
   # OTS-SonarMark Review (one per OTS item)

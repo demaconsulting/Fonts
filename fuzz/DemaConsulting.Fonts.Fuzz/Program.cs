@@ -1,4 +1,5 @@
 using DemaConsulting.Fonts.Fuzz.Seeds;
+using DemaConsulting.Fonts.Fuzz.SelfTest;
 using DemaConsulting.Fonts.Fuzz.Targets;
 using SharpFuzz;
 
@@ -97,7 +98,7 @@ internal static class Program
     /// <returns>0 when every input was handled; 1 when an input exposed a defect or there was no input; 2 for a usage error.</returns>
     private static int Replay(string[] args)
     {
-        if (args.Length < 3 || !FuzzTargets.IsRegistered(args[1]))
+        if (args.Length < 3 || !TryGetTarget(args[1], out var target))
         {
             return Usage();
         }
@@ -112,7 +113,7 @@ internal static class Program
         }
 
         // Every input is replayed so that all defects are reported, not only the first
-        var failures = CorpusReplay.Run(FuzzTargets.Get(args[1]), inputs);
+        var failures = CorpusReplay.Run(target, inputs);
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL {failure}");
@@ -144,15 +145,39 @@ internal static class Program
     /// <returns>The exit code 0, or 2 for a usage error.</returns>
     private static int Fuzz(string? name)
     {
-        if (name == null || !FuzzTargets.IsRegistered(name))
+        if (!TryGetTarget(name, out var target))
         {
             return Usage();
         }
 
         // An exception that escapes the action ends the process, which is how libFuzzer detects a crash
-        var target = FuzzTargets.Get(name);
         Fuzzer.LibFuzzer.Run((ReadOnlySpan<byte> span) => target(span.ToArray()));
         return 0;
+    }
+
+    /// <summary>
+    ///     Finds a target by name: a fuzz target of the library, or a deliberate-failure probe of the self-test (the
+    ///     probes are known to <c>replay</c> and <c>fuzz</c> but are not listed and have no corpus).
+    /// </summary>
+    /// <param name="name">The name of the target, or <see langword="null"/>.</param>
+    /// <param name="target">Receives the target when it is found.</param>
+    /// <returns>True when a target is registered under <paramref name="name"/>.</returns>
+    private static bool TryGetTarget(string? name, out FuzzTargetAction target)
+    {
+        if (name != null && FuzzTargets.IsRegistered(name))
+        {
+            target = FuzzTargets.Get(name);
+            return true;
+        }
+
+        if (name != null && SelfTestTargets.IsRegistered(name))
+        {
+            target = SelfTestTargets.Get(name);
+            return true;
+        }
+
+        target = static _ => { };
+        return false;
     }
 
     /// <summary>

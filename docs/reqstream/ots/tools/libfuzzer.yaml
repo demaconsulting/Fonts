@@ -20,7 +20,10 @@ sections:
               file is replayed by the harness without the driver, which is how a finding becomes a regression seed. The
               driver has no self-validation and runs only when a developer runs fuzz/run.ps1 and in the scheduled fuzz
               workflow, so the evidence that the build records is that seeds of exactly this form, including the
-              regression seeds of earlier findings, are replayed through every fuzz target without a defect.
+              regression seeds of earlier findings, are replayed through every fuzz target without a defect. The
+              documented
+              self-test procedure (fuzz/run.ps1 -Mode SelfTest, run by the scheduled workflow) adds CI evidence that the
+              driver saves and reproduces a deliberate crash and a deliberate hang; it is not a ReqStream test result.
             tags: [ots]
             # Test IDs below are the repository's own tests (Fuzz/FuzzCorpusReplayTests.cs in the core test project),
             # which replay the committed seed corpora through the fuzz targets. Each ID matches a TestCase Name in the

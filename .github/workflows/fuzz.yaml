@@ -4,7 +4,9 @@
 # LibFuzzer OTS items (see fuzz/README.md and docs/verification/ots/tools/sharpfuzz.md). A job fails when a target
 # crashes, hangs, or runs out of memory; the saved input is uploaded as an artifact and replayed locally with the
 # command that fuzz/run.ps1 prints. Each target is fuzzed on a runner of its own (one libFuzzer job and one worker per
-# runner), so -Unthrottled lifts the priority and one-core limits that protect a shared developer machine.
+# runner), so -Unthrottled lifts the priority and one-core limits that protect a shared developer machine. The
+# self-test job proves, with a deliberate crash and hang, that the instrumentation and the driver detect, save, and
+# reproduce failures.
 name: Fuzz
 
 on:
@@ -66,6 +68,59 @@ jobs:
           # is computed here
           "timeout_minutes=$($minutes + 20)" | Add-Content $env:GITHUB_OUTPUT
           Write-Host "Fuzzing $json for $minutes minutes each"
+
+  # Proves that the tool chain itself works, with a deliberate crash and hang (see fuzz/README.md, "Self-test"): the
+  # SharpFuzz instrumentation reports coverage to the libFuzzer driver, and the driver saves and reproduces a crash and
+  # a hang. The deliberate failures are caught by the script's own checks; the job fails only when a check fails.
+  # The summary, the logs, and the saved artifacts are uploaded as evidence for the SharpFuzz and LibFuzzer OTS items.
+  selftest:
+    name: Fuzz self-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.x
+
+      - name: Self-test
+        shell: pwsh
+        run: ./fuzz/run.ps1 -Mode SelfTest -Unthrottled
+
+      - name: Capture tool versions
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          dotnet tool restore
+          dotnet versionmark --capture --job-id "fuzz-selftest" \
+            --output "artifacts/versionmark-fuzz-selftest.json" -- \
+            dotnet git sharpfuzz
+
+      - name: Upload tool versions
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-selftest-versions
+          path: artifacts/versionmark-fuzz-selftest.json
+          if-no-files-found: ignore
+
+      - name: Upload self-test evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-selftest
+          path: |
+            fuzz/work/selftest/summary.md
+            fuzz/work/selftest/*/run.log
+            fuzz/work/selftest/*/crashes/
+          if-no-files-found: warn
 
   # Fuzzes one target per job so that the targets run in parallel on separate runners and one failing target does not
   # stop the others.

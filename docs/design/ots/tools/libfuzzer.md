@@ -38,4 +38,10 @@ artifacts, and fails the job when an artifact exists. It does not run on pull re
 the replay mode of the harness (`replay {target} {file}`), which needs no driver and runs on any platform, and is then
 minimized and committed as `fuzz/corpus/{target}/regression-{id}.seed`, which the unit tests replay on every build.
 
+The same workflow also runs the self-test (`fuzz/run.ps1 -Mode SelfTest`, job `Fuzz self-test`): two deliberate-failure
+probes of the harness, armed only by the environment variable `FONTS_FUZZ_SELFTEST=1`, make the driver save a `crash-*`
+and a `timeout-*` file, the crash file is replayed with the plain harness, and an instrumented and an uninstrumented run
+of the `face` target are compared for coverage. It is the evidence that the driver detects, saves, and reproduces a
+failure; see *LibFuzzer Verification*.
+
 LibFuzzer is a tool of the repository only; it is never part of a package.
