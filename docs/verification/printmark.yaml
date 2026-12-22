@@ -1,5 +1,5 @@
 ---
-# Template DotNet Library Verification Design document, built by PrintMark
+# Fonts Verification Design document, built by PrintMark
 printmark: 1
 language: en-US
 theme: [../theme/dema.theme.yaml]
@@ -13,9 +13,13 @@ parts:
     files:
       - title.txt
       - introduction.md
-      - template-dot-net-library.md
-      - template-dot-net-library/demo.md
+      - fonts.md
+      - fonts/font-face.md
+      - fonts/font-collection.md
+      - fonts-liberation.md
+      - fonts-liberation/liberation-fonts.md
       - ots.md
+      - ots/liberation-fonts.md
       - ots/tools/apimark.md
       - ots/tools/buildmark.md
       - ots/tools/canvasnet.md

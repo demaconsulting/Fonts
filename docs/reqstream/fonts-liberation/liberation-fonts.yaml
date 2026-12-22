@@ -1,0 +1,86 @@
+---
+# Software Unit Requirements for LiberationFonts
+#
+# These requirements describe the design-level behavior of the LiberationFonts unit. The runtime OTS requirements of the
+# Liberation Fonts (docs/reqstream/ots/liberation-fonts.yaml) are children of the requirements below, because this unit
+# is the item that embeds and uses the font files.
+
+sections:
+  - title: FontsLiberation Requirements
+    sections:
+      - title: LiberationFonts Requirements
+        requirements:
+          - id: Fonts-LiberationFonts-Faces
+            title: >-
+              The LiberationFonts class shall provide a collection of twelve faces, in the order Sans, Serif, Mono (each
+              Regular, Bold, Italic, Bold Italic), whose family, bold flag, italic flag, file name, and license
+              identifier (OFL-1.1) are those of the font file that the face names.
+            justification: |
+              The table that maps each embedded font file to its family and style is the heart of the package; a wrong
+              row would hand out the wrong font for a style.
+            children:
+              - Fonts-OTS-LiberationFonts-Faces
+              - Fonts-OTS-LiberationFonts-Style
+            tests:
+              - LiberationFonts_Collection_Faces_AreTwelveInDocumentedOrder
+              - LiberationFonts_NamedFaces_FamilyAndStyleFlags_MatchTheirNames
+              - LiberationFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames
+
+          - id: Fonts-LiberationFonts-NamedFaces
+            title: >-
+              The LiberationFonts class shall expose each of the twelve faces as a static property and the three family
+              names as constants, and Find on the collection shall return the property for every family and style.
+            justification: |
+              Named properties give compile-time access and the constants avoid misspelled family names in Find calls.
+            tests:
+              - LiberationFonts_Collection_Find_EachStyleOfEachFamily_ReturnsNamedFace
+              - LiberationFonts_Collection_Find_OtherFamily_ReturnsNull
+
+          - id: Fonts-LiberationFonts-Coverage
+            title: >-
+              The faces of the LiberationFonts class shall embed font files that map each printable ASCII character
+              (U+0020 to U+007E) to a glyph.
+            justification: |
+              The package promises usable text fonts; coverage of printable ASCII is the minimum that consumers rely on.
+            children:
+              - Fonts-OTS-LiberationFonts-Coverage
+
+          - id: Fonts-LiberationFonts-Unmodified
+            title: >-
+              The faces of the LiberationFonts class shall embed font files whose SHA-256 checksums equal the checksums
+              that the provenance document records for the upstream release.
+            justification: |
+              The recorded checksums prove that the fonts are the unmodified upstream files.
+            children:
+              - Fonts-OTS-LiberationFonts-Unmodified
+
+          - id: Fonts-LiberationFonts-Collection
+            title: >-
+              The collection of the LiberationFonts class shall return the SIL Open Font License text with the copyright
+              notices and the provenance document, which names the version and records one checksum line for each font
+              file.
+            justification: |
+              The license text must accompany redistributed fonts and the provenance makes their source auditable.
+            children:
+              - Fonts-OTS-LiberationFonts-License
+            tests:
+              - LiberationFonts_Collection_LicenseText_ContainsOpenFontLicenseAndReservedNames
+              - LiberationFonts_Collection_Provenance_ContainsVersionAndEveryFontFile
+
+          - id: Fonts-LiberationFonts-Embedded
+            title: >-
+              Every face of the LiberationFonts class shall open an embedded font resource that exists in the package
+              assembly, as a non-empty read-only stream whose length equals the length of the face.
+            justification: |
+              A face whose resource name does not match an embedded resource would fail only when first used.
+            tests:
+              - LiberationFonts_Faces_Open_EveryFace_ReturnsNonEmptyReadOnlyStream
+
+          - id: Fonts-LiberationFonts-Initialization
+            title: >-
+              The LiberationFonts class shall create its faces and its collection once, also when several threads access
+              it for the first time at the same moment, and shall return the same instances to all of them.
+            justification: |
+              Callers must not need their own locking, and a half-built table must never be observed.
+            tests:
+              - LiberationFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread

@@ -1,37 +1,50 @@
 # OTS Integration Design
 
-This document describes the overall Off-The-Shelf (OTS) integration strategy for the Template
-DotNet Library repository.
+This document describes the overall Off-The-Shelf (OTS) integration strategy for the Fonts repository.
 
 ## Overview
 
 OTS items fall into two categories:
 
-- **Runtime OTS items** are linked into the library and ship with it. The Template DotNet Library
-  has none: the `Demo` unit is implemented exclusively against the .NET Base Class Library, and its
-  package references (analyzers, SourceLink, SbomMark, Polyfill, and ApiMark) are all
-  private build-time assets that do not flow to consumers.
-- **OTS tools** build, test, document, and check the library but never ship. Each one provides a
-  stage of the documentation, requirements-traceability, testing, linting, and quality-reporting
-  pipeline invoked by `build.ps1`, `lint.ps1`, `fix.ps1`, and the `.github/workflows/build.yaml` CI
-  workflow. They are the parts of the `Toolchain` in `docs/sysml2/model/tools.sysml`:
+- **Runtime OTS items** are linked into the packages and ship with them. They are the third-party font files that the
+  font packages embed as resources of their assemblies, unmodified, together with their license text and a provenance
+  document. The core library has none: it is implemented exclusively against the .NET Base Class Library, and its
+  package references (analyzers, SourceLink, SbomMark, Polyfill, and ApiMark) are all private build-time assets that do
+  not flow to consumers.
+- **OTS tools** build, test, document, and check the packages but never ship. Each one provides a stage of the
+  documentation, requirements-traceability, testing, linting, and quality-reporting pipeline invoked by `build.ps1`,
+  `lint.ps1`, `fix.ps1`, and the `.github/workflows/build.yaml` CI workflow. They are the parts of the `Toolchain` in
+  `docs/sysml2/model/tools.sysml`:
 
 ![OTS Tools](ToolchainView.svg)
+
+## Runtime OTS Items
+
+The runtime OTS items are listed below; each is a set of third-party font files:
+
+- **Liberation Fonts**, used by the Fonts Liberation system (`LiberationFonts` unit): the 12 Liberation Sans, Serif, and
+  Mono faces (version 2.1.5, SIL Open Font License 1.1), embedded unmodified; see *Liberation Fonts OTS Integration
+  Design*
+
+All runtime OTS items are third-party fonts: they are vendored under `thirdparty/` in the project folder of the package
+that embeds them, with the license text and a `PROVENANCE.md` that records the upstream source, the version, and the
+SHA-256 checksum of every file. Tests in `test/OtsSoftwareTests/` read the embedded files and prove that they are valid
+TrueType fonts of the promised family and style, cover the promised characters, and match the recorded checksums.
 
 ## OTS Tools
 
 | OTS Tool | Purpose |
 | --- | --- |
-| ApiMark | Generates the Markdown API reference packed into the NuGet package |
+| ApiMark | Generates the Markdown API reference packed into each NuGet package |
 | BuildMark | Generates build-notes documentation from GitHub Actions metadata |
 | CanvasNet | Renders the SVG drawings of the repository, such as the README banner, to PNG images and compares images |
-| FileAssert | Validates generated PDF documents against acceptance criteria |
+| FileAssert | Validates generated PDF documents and the contents of every NuGet package against acceptance criteria |
 | LintMark | Lints and auto-fixes Markdown files |
 | PrintMark | Compiles Markdown documentation directly to PDF |
 | ReqStream | Enforces requirements-to-test traceability |
 | ReviewMark | Enforces file review coverage and currency |
 | SarifMark | Converts CodeQL SARIF results into a markdown report |
-| SbomMark | Generates the CycloneDX and SPDX SBOMs embedded in the NuGet package, then verifies and checks them |
+| SbomMark | Generates the CycloneDX and SPDX SBOMs embedded in each NuGet package, then verifies and checks them |
 | SonarMark | Generates a SonarCloud quality report |
 | SonarScanner | Submits the static analysis and coverage of the build to SonarCloud |
 | SysML2Tools | Validates the SysML2 architecture model and renders its views to SVG |
@@ -39,8 +52,3 @@ OTS items fall into two categories:
 | VersionMark | Captures and publishes tool-version information |
 | xUnit | Discovers and executes unit and integration tests |
 | YamlLint | Lints and auto-fixes YAML files |
-
-Each tool's individual design document (`docs/design/ots/tools/{tool-name}.md`) records its
-Purpose, Features Used, and Integration Pattern. Each tool's requirements and verification evidence
-are recorded in `docs/reqstream/ots/tools/{tool-name}.yaml` and
-`docs/verification/ots/tools/{tool-name}.md` respectively.

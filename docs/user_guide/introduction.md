@@ -1,26 +1,29 @@
 # Introduction
 
-The following diagram is a placeholder: replace its TODO boxes to show how your application calls the
-library's subsystems, which inputs it takes, and which outputs it produces.
+The following diagram shows how an application uses the core library and the font packages, and where the font files,
+the license text, and the provenance document live.
 
-![Placeholder architecture diagram: replace the TODO boxes for your application, library subsystems, support units, dependencies, inputs, and outputs with the real ones](architecture.svg)
+![Fonts architecture: an application uses the core library and the font packages, which embed the font files, the license text, and the provenance document](architecture.svg)
 
 ## Purpose
 
-This document is the user guide for the Template DotNet Library, a demonstration project that
-showcases best practices for DEMA Consulting DotNet Libraries.
+This document is the user guide for Fonts, DEMA Consulting's single source of bundled fonts for .NET libraries. Fonts is
+one repository that builds six NuGet packages with one shared version: the core library `DemaConsulting.Fonts` and five
+font packages that embed unmodified, OFL-licensed fonts as resources of their own assemblies. Libraries such as
+PrintMark and CanvasNet use the packages instead of bundling their own copies of the same fonts.
 
 ## Scope
 
 This user guide covers:
 
-- Installation of the library
+- Choosing and installing the packages
 - Basic usage and examples
-- API reference
+- API reference of the core types and the Liberation font package
+- Licensing and attribution when you redistribute the fonts
 
 # Continuous Compliance
 
-This template follows the
+This repository follows the
 [Continuous Compliance](https://github.com/demaconsulting/ContinuousCompliance) methodology, which ensures
 compliance evidence is generated automatically on every CI run.
 
@@ -28,6 +31,10 @@ compliance evidence is generated automatically on every CI run.
 
 - **Requirements Traceability**: Every requirement is linked to passing tests, and a trace matrix is
   auto-generated on each release
+- **Font Verification**: Tests parse every font as TrueType, check the promised character coverage, and compare the
+  SHA-256 of every font file with the provenance document
+- **Package Assertions**: FileAssert checks the contents of every NuGet package: the fonts are embedded, no loose font
+  file ships, and the license and provenance files are included
 - **Linting Enforcement**: LintMark, TextLint, and YamlLint are enforced before any build proceeds
 - **Automated Audit Documentation**: Each release ships with generated requirements, justifications,
   trace matrix, and quality reports
@@ -37,153 +44,172 @@ compliance evidence is generated automatically on every CI run.
 
 # Installation
 
-Install the library using the .NET CLI:
+## Choosing Packages
+
+All packages share one version. A font package depends on `DemaConsulting.Fonts` of the same version, so installing a
+font package installs the core library too. Install only the fonts that you need:
+
+| Package | Contents | License |
+| --- | --- | --- |
+| `DemaConsulting.Fonts` | Core API (`FontFace`, `FontCollection`); contains no font data | MIT |
+| `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1 |
+| `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Noto Sans Symbols 2 (planned) | OFL-1.1 |
+| `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (planned) | OFL-1.1 |
+| `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (planned) | OFL-1.1 |
+| `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (planned) | OFL-1.1 |
+
+Install a package using the .NET CLI, for example the Liberation fonts:
 
 ```bash
-dotnet add package DemaConsulting.TemplateDotNetLibrary
+dotnet add package DemaConsulting.Fonts.Liberation
 ```
 
-The package targets .NET Standard 2.0, .NET 8, 9, 10, and 11, so it runs on .NET Framework 4.8.1 and on
-.NET 8 or later. It is tested on .NET Framework 4.8.1 (Windows) and on .NET 8 to 11 on Windows, Linux, and macOS.
-Building and packing the library from source needs the .NET 10 SDK or later: the SbomMark generator that embeds
-the SBOMs runs on .NET 10 or later, even though the library itself supports the targets above.
+The core package targets .NET Standard 2.0, .NET 8, 9, 10, and 11. The font packages target .NET Standard 2.0 only, so
+that the font data is embedded once and not once per target framework; they run on .NET Framework and on .NET 8 or
+later. All packages are tested on .NET Framework 4.8.1 (Windows) and on .NET 8 to 11 on Windows, Linux, and macOS.
+Building and packing from source needs the .NET 10 SDK or later: the SbomMark generator that embeds the SBOMs runs on
+.NET 10 or later, even though the packages themselves support the targets above.
 
 # Usage
 
 ## Basic Usage
 
-```csharp
-using TemplateDotNetLibrary;
+Each font package has a static entry point with a property for each face and a `Collection` with all faces. For the
+Liberation fonts it is `LiberationFonts` in the namespace `DemaConsulting.Fonts.Liberation`:
 
-var demo = new Demo();
-var result = demo.DemoMethod("World");
-Console.WriteLine(result); // Output: Hello, World!
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+// Open one face: a new, read-only, seekable stream over the unmodified font file
+using Stream stream = LiberationFonts.SansRegular.Open();
+
+// Or find a face by family and style
+FontFace? serifItalic = LiberationFonts.Collection.Find(LiberationFonts.SerifFamily, bold: false, italic: true);
 ```
+
+Nothing reads font data until a face is opened, and all members are immutable and thread-safe.
 
 ## API Reference
 
-### Demo
+### FontFace
 
-The `Demo` class provides demonstration functionality for the template library.
-
-#### Constants
-
-##### DefaultPrefix
-
-```csharp
-public const string DefaultPrefix = "Hello";
-```
-
-The greeting prefix used when no custom prefix is specified.
-
-#### Constructors
-
-##### Demo()
-
-```csharp
-public Demo()
-```
-
-Initializes a new instance of the `Demo` class with the default prefix "Hello".
-
-##### Demo(string prefix)
-
-```csharp
-public Demo(string prefix)
-```
-
-Initializes a new instance of the `Demo` class with a custom prefix.
-
-**Parameters:**
-
-- `prefix` (string): The prefix to use in greetings. Must not be null or empty.
-
-**Exceptions:**
-
-- `ArgumentNullException`: Thrown when `prefix` is null.
-- `ArgumentException`: Thrown when `prefix` is an empty string.
+`FontFace` (namespace `DemaConsulting.Fonts`, sealed class) describes one embedded font face.
 
 #### Properties
 
-##### Prefix
-
-```csharp
-public string Prefix { get; }
-```
-
-Gets the greeting prefix used by this instance.
+| Property | Type | Description |
+| --- | --- | --- |
+| `Family` | `string` | The family name, for example "Liberation Sans" |
+| `IsBold` | `bool` | Whether the face is a bold face |
+| `IsItalic` | `bool` | Whether the face is an italic (or oblique) face |
+| `FileName` | `string` | The original file name, for example "LiberationSans-Bold.ttf" |
+| `License` | `string` | The SPDX license identifier, for example "OFL-1.1" |
+| `Length` | `long` | The length of the font file in bytes (computed once) |
+| `Sha256` | `string` | The SHA-256 checksum as 64 lowercase hexadecimal characters (computed once) |
 
 #### Methods
 
-##### DemoMethod
+- `Stream Open()`: A new, independent, seekable, read-only stream over the font file. Dispose it when done. Throws
+  `InvalidOperationException` when the embedded resource does not exist.
+- `byte[] ReadAllBytes()`: The whole font file as a new array that you may change freely.
 
-```csharp
-public string DemoMethod(string name)
-```
+#### Constructor
 
-Returns a greeting message for the specified name.
+`FontFace(Assembly assembly, string resourceName, string family, bool isBold, bool isItalic, string fileName, string license)`
+describes a font file that is embedded as a manifest resource of `assembly`. The font packages call it for you; you only
+need it for fonts that your own assembly embeds. Null arguments throw `ArgumentNullException`, empty strings throw
+`ArgumentException`.
 
-**Parameters:**
+### FontCollection
 
-- `name` (string): The name to greet. Must not be null or empty.
+`FontCollection` (namespace `DemaConsulting.Fonts`, sealed class) is a named, immutable set of faces.
 
-**Returns:**
+| Member | Description |
+| --- | --- |
+| `Name` | The display name, for example "Liberation Fonts" |
+| `Faces` | The faces (`IReadOnlyList<FontFace>`) in the order in which they were supplied |
+| `Find(family, bold, italic)` | The face with that family (ignoring case) and exact style, or `null` |
+| `LicenseText` | The text of the license that covers the fonts |
+| `Provenance` | The provenance document: source, version, and SHA-256 of every font file |
 
-A string containing the greeting message in the format "{prefix}, {name}!".
+The constructor rejects null arguments, empty strings, an empty face list, a null face, and two faces of the same family
+and style.
 
-**Exceptions:**
+### LiberationFonts
 
-- `ArgumentNullException`: Thrown when `name` is null.
-- `ArgumentException`: Thrown when `name` is an empty string.
+`LiberationFonts` (namespace `DemaConsulting.Fonts.Liberation`, static class) has these members:
 
-**Example:**
+| Member | Description |
+| --- | --- |
+| `SansRegular`, `SansBold`, `SansItalic`, `SansBoldItalic` | The Liberation Sans faces |
+| `SerifRegular`, `SerifBold`, `SerifItalic`, `SerifBoldItalic` | The Liberation Serif faces |
+| `MonoRegular`, `MonoBold`, `MonoItalic`, `MonoBoldItalic` | The Liberation Mono faces |
+| `SansFamily`, `SerifFamily`, `MonoFamily` | The family names as constants for `Find` |
+| `Collection` | All twelve faces, with the license text and the provenance |
 
-```csharp
-var demo = new Demo();
-var greeting = demo.DemoMethod("World");
-// greeting = "Hello, World!"
-```
+### Coverage
+
+Each package promises the character coverage in this table, and its tests verify it; other characters that a font
+happens to cover are not part of the promise.
+
+| Package | Promised coverage |
+| --- | --- |
+| `DemaConsulting.Fonts.Liberation` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
 
 # Examples
 
-## Example 1: Basic Greeting
+## Example 1: Open a Font
 
 ```csharp
-using TemplateDotNetLibrary;
+using DemaConsulting.Fonts.Liberation;
 
-var demo = new Demo();
-var result = demo.DemoMethod("Alice");
-Console.WriteLine(result);
-// Output: Hello, Alice!
+using var stream = LiberationFonts.MonoRegular.Open();
+var font = new byte[stream.Length];
+stream.ReadExactly(font);   // .NET 7 or later; use a read loop on older runtimes
+Console.WriteLine($"{LiberationFonts.MonoRegular.FileName}: {font.Length} bytes");
 ```
 
-## Example 2: Custom Prefix
+## Example 2: Choose a Face by Style
 
 ```csharp
-using TemplateDotNetLibrary;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
 
-var demo = new Demo("Hi");
-var result = demo.DemoMethod("Alice");
-Console.WriteLine(result);
-// Output: Hi, Alice!
+static FontFace Choose(bool bold, bool italic) =>
+    LiberationFonts.Collection.Find(LiberationFonts.SansFamily, bold, italic)
+    ?? LiberationFonts.SansRegular;   // your own fallback: Find never invents a face
 ```
 
-## Example 3: Error Handling
+## Example 3: Verify and Report the License
 
 ```csharp
-using TemplateDotNetLibrary;
+using DemaConsulting.Fonts.Liberation;
 
-var demo = new Demo();
-try
+var collection = LiberationFonts.Collection;
+foreach (var face in collection.Faces)
 {
-    var result = demo.DemoMethod(null);
+    // The checksum equals the line for this file in collection.Provenance
+    Console.WriteLine($"{face.FileName}  {face.Sha256}  {face.License}");
 }
-catch (ArgumentNullException ex)
-{
-    Console.WriteLine("Name cannot be null");
-}
+
+Console.WriteLine(collection.LicenseText);
 ```
+
+# Licensing and Attribution
+
+The code of the packages is licensed under the MIT License. The fonts are licensed under the SIL Open Font License 1.1
+(SPDX `OFL-1.1`), which allows you to use, embed, and redistribute the fonts with your software provided that the
+copyright notices and the license text accompany them and that you do not sell the fonts by themselves. The fonts are
+embedded unmodified, so the Reserved Font Names that some of them declare (for example Liberation) do not restrict you.
+
+- Every font package returns the license text from `Collection.LicenseText` and contains it as a file under `licenses/`
+  in the package, together with a `PROVENANCE.md` that records the upstream source, the version, and the SHA-256
+  checksum of every font file.
+- When you redistribute the fonts (for example by embedding them in a document or an application), include the license
+  text of the packages that you use.
 
 # References
 
 - [REF-1] Continuous Compliance Methodology (<https://github.com/demaconsulting/ContinuousCompliance>)
+- [REF-2] SIL Open Font License 1.1 (<https://openfontlicense.org>)

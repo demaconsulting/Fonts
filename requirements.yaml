@@ -12,6 +12,9 @@ includes:
   - docs/reqstream/fonts/font-face.yaml
   - docs/reqstream/fonts/font-collection.yaml
   - docs/reqstream/fonts/platform-requirements.yaml
+  - docs/reqstream/fonts-liberation.yaml
+  - docs/reqstream/fonts-liberation/liberation-fonts.yaml
+  - docs/reqstream/ots/liberation-fonts.yaml
   - docs/reqstream/ots/tools/xunit.yaml
   - docs/reqstream/ots/tools/reqstream.yaml
   - docs/reqstream/ots/tools/apimark.yaml
