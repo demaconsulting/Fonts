@@ -55,11 +55,13 @@ Where to start: `LiberationFonts` (the 12 faces, the family names and `Collectio
 
   <!-- The license text, the author list, and the provenance document are also packed as plain files under licenses/
        (keeping their folder structure below thirdparty/), so that they can be read without loading the assembly. The
-       fonts themselves are only in the assembly. -->
+       fonts themselves are only in the assembly. The package path uses a forward slash: NuGet does not normalize a
+       backslash on Linux, where the zip entries became "licenses//thirdparty/..." instead of
+       "licenses/thirdparty/...". -->
   <ItemGroup>
-    <None Update="thirdparty\liberation-fonts-2.1.5\LICENSE" Pack="true" PackagePath="licenses\" />
-    <None Update="thirdparty\liberation-fonts-2.1.5\AUTHORS" Pack="true" PackagePath="licenses\" />
-    <None Update="thirdparty\PROVENANCE.md" Pack="true" PackagePath="licenses\" />
+    <None Update="thirdparty/liberation-fonts-2.1.5/LICENSE" Pack="true" PackagePath="licenses/" />
+    <None Update="thirdparty/liberation-fonts-2.1.5/AUTHORS" Pack="true" PackagePath="licenses/" />
+    <None Update="thirdparty/PROVENANCE.md" Pack="true" PackagePath="licenses/" />
   </ItemGroup>
 
 </Project>

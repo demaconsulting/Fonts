@@ -55,10 +55,11 @@ Where to start: `NotoEmojiFonts` (the face, the family name and `Collection`).</
 
   <!-- The license text and the provenance document are also packed as plain files under licenses/ (keeping their
        folder structure below thirdparty/), so that they can be read without loading the assembly. The font itself is
-       only in the assembly. -->
+       only in the assembly. The package path uses a forward slash: NuGet does not normalize a backslash on Linux, where
+       the zip entries became "licenses//thirdparty/..." instead of "licenses/thirdparty/...". -->
   <ItemGroup>
-    <None Update="thirdparty\OFL.txt" Pack="true" PackagePath="licenses\" />
-    <None Update="thirdparty\PROVENANCE.md" Pack="true" PackagePath="licenses\" />
+    <None Update="thirdparty/OFL.txt" Pack="true" PackagePath="licenses/" />
+    <None Update="thirdparty/PROVENANCE.md" Pack="true" PackagePath="licenses/" />
   </ItemGroup>
 
 </Project>

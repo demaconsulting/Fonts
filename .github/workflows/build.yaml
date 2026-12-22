@@ -255,7 +255,9 @@ jobs:
 
       - name: Report BSI TR-03183-2 Status of Library Packages with SbomMark
         shell: bash
-        # Informational: BSI TR-03183-2 status stays visible in the log but never fails the job.
+        # Informational: BSI TR-03183-2 status stays visible in the log but never fails the job. Expect SBM7208 (no
+        # SHA-512 of the deployable form) for DemaConsulting.Fonts in every font package: the hash of a package that is
+        # built in the same release cannot be known while the dependent package is packed, on any operating system.
         continue-on-error: true
         run: |
           for nupkg in src/*/bin/Release/*.nupkg; do

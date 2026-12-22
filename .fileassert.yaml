@@ -383,11 +383,16 @@ tests:
               count: 3
             - pattern: "licenses/thirdparty/liberation-fonts-2.1.5/LICENSE"
               count: 1
+              # The upstream bytes (4414 bytes); any edit of the license changes the size
+              min-size: 4414
+              max-size: 4414
               text:
                 - contains: "SIL OPEN FONT LICENSE Version 1.1"
                 - contains: "Reserved Font Name Liberation"
             - pattern: "licenses/thirdparty/liberation-fonts-2.1.5/AUTHORS"
               count: 1
+              min-size: 379
+              max-size: 379
               text:
                 - contains: "Original Designer"
             - pattern: "licenses/thirdparty/PROVENANCE.md"
@@ -405,7 +410,9 @@ tests:
               text:
                 - contains: '<license type="expression">OFL-1.1-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.Liberation</id>"
-                - contains: '<dependency id="DemaConsulting.Fonts" version='
+                # The dependency on the core library is exactly the version of the package itself (the back reference
+                # \1 is the package version)
+                - matches: '(?s)<version>([^<]+)</version>.*<dependency id="DemaConsulting\.Fonts" version="\1"'
             - pattern: "README.md"
               count: 1
               text:
@@ -463,7 +470,9 @@ tests:
               text:
                 - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoEmoji</id>"
-                - contains: '<dependency id="DemaConsulting.Fonts" version='
+                # The dependency on the core library is exactly the version of the package itself (the back reference
+                # \1 is the package version)
+                - matches: '(?s)<version>([^<]+)</version>.*<dependency id="DemaConsulting\.Fonts" version="\1"'
             - pattern: "README.md"
               count: 1
               text:
@@ -500,6 +509,9 @@ tests:
               count: 2
             - pattern: "licenses/thirdparty/OFL.txt"
               count: 1
+              # The upstream bytes (4380 bytes); any edit of the license changes the size
+              min-size: 4380
+              max-size: 4380
               text:
                 - contains: "SIL OPEN FONT LICENSE Version 1.1"
                 - contains: "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/math)"
@@ -518,7 +530,9 @@ tests:
               text:
                 - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoMath</id>"
-                - contains: '<dependency id="DemaConsulting.Fonts" version='
+                # The dependency on the core library is exactly the version of the package itself (the back reference
+                # \1 is the package version)
+                - matches: '(?s)<version>([^<]+)</version>.*<dependency id="DemaConsulting\.Fonts" version="\1"'
             - pattern: "README.md"
               count: 1
               text:
@@ -555,6 +569,9 @@ tests:
               count: 2
             - pattern: "licenses/thirdparty/OFL.txt"
               count: 1
+              # The upstream bytes (4396 bytes); any edit of the license changes the size
+              min-size: 4396
+              max-size: 4396
               text:
                 - contains: "SIL OPEN FONT LICENSE Version 1.1"
                 - contains: "Copyright 2022 The Noto Project Authors
@@ -575,7 +592,9 @@ tests:
               text:
                 - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoSans</id>"
-                - contains: '<dependency id="DemaConsulting.Fonts" version='
+                # The dependency on the core library is exactly the version of the package itself (the back reference
+                # \1 is the package version)
+                - matches: '(?s)<version>([^<]+)</version>.*<dependency id="DemaConsulting\.Fonts" version="\1"'
             - pattern: "README.md"
               count: 1
               text:
@@ -613,6 +632,9 @@ tests:
               count: 2
             - pattern: "licenses/thirdparty/OFL.txt"
               count: 1
+              # The upstream bytes (4383 bytes); any edit of the license changes the size
+              min-size: 4383
+              max-size: 4383
               text:
                 - contains: "SIL OPEN FONT LICENSE Version 1.1"
                 - contains: "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)"
@@ -632,7 +654,9 @@ tests:
               text:
                 - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoSymbols</id>"
-                - contains: '<dependency id="DemaConsulting.Fonts" version='
+                # The dependency on the core library is exactly the version of the package itself (the back reference
+                # \1 is the package version)
+                - matches: '(?s)<version>([^<]+)</version>.*<dependency id="DemaConsulting\.Fonts" version="\1"'
             - pattern: "README.md"
               count: 1
               text:
