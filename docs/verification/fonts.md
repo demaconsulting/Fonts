@@ -121,6 +121,6 @@ compatibility.
 
 ## Acceptance Criteria
 
-A system-level test run passes when all nine scenarios above pass without error or exception beyond those explicitly
+A system-level test run passes when all of the scenarios above pass without error or exception beyond those explicitly
 asserted, and the package assertion passes. Any unexpected exception, wrong exception type, or wrong return value
 constitutes a failure.
