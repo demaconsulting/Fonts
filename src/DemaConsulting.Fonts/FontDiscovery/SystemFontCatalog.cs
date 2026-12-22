@@ -45,7 +45,7 @@ namespace DemaConsulting.Fonts;
 ///         </item>
 ///     </list>
 ///     <para>
-///         No other location is consulted: not the directories that a fontconfig configuration or the
+///         No other location is consulted: not the directories that a font configuration file or the
 ///         <c>XDG_DATA_HOME</c> and <c>XDG_DATA_DIRS</c> variables add, not fonts that an application ships, and not
 ///         fonts on network or removable media. A font that is installed elsewhere is not in <see cref="Faces"/>; add
 ///         it with <see cref="FontDirectoryScanner"/> or <see cref="FontFace.FromFile"/>. The scan keeps the default

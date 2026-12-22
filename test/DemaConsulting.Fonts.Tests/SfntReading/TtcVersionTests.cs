@@ -14,7 +14,7 @@ public class TtcVersionTests
     /// <summary>
     ///     The size in bytes of the digital-signature fields of a version 2.0 header.
     /// </summary>
-    private const int DsigFieldsSize = 12;
+    private const int SignatureFieldsSize = 12;
 
     /// <summary>
     ///     The unsupported (major, minor) versions that every path must reject: the pre-release versions, an unknown minor
@@ -57,24 +57,24 @@ public class TtcVersionTests
         var insertAt = 12 + (4 * faceCount);
 
         // The header up to the face offset table, the (empty) signature fields, and then the faces
-        var data = new byte[version1.Length + DsigFieldsSize];
+        var data = new byte[version1.Length + SignatureFieldsSize];
         Array.Copy(version1, 0, data, 0, insertAt);
-        Array.Copy(version1, insertAt, data, insertAt + DsigFieldsSize, version1.Length - insertAt);
+        Array.Copy(version1, insertAt, data, insertAt + SignatureFieldsSize, version1.Length - insertAt);
         SetVersion(data, 2, 0);
-        PutUInt32(data, insertAt, 0x44534947); // ulDsigTag 'DSIG'
-        PutUInt32(data, insertAt + 4, 0); // ulDsigLength
-        PutUInt32(data, insertAt + 8, 0); // ulDsigOffset
+        PutUInt32(data, insertAt, 0x44534947); // signature tag
+        PutUInt32(data, insertAt + 4, 0); // signature length
+        PutUInt32(data, insertAt + 8, 0); // signature offset
 
         // Every face offset and every table offset is absolute from the start of the file, so it moves with the faces
         for (var index = 0; index < faceCount; index++)
         {
-            var faceOffset = (int)SfntContainer.ReadUInt32(data, 12 + (4 * index)) + DsigFieldsSize;
+            var faceOffset = (int)SfntContainer.ReadUInt32(data, 12 + (4 * index)) + SignatureFieldsSize;
             PutUInt32(data, 12 + (4 * index), (uint)faceOffset);
             var tableCount = SfntContainer.ReadUInt16(data, faceOffset + 4);
             for (var table = 0; table < tableCount; table++)
             {
                 var field = faceOffset + 12 + (table * 16) + 8;
-                PutUInt32(data, field, SfntContainer.ReadUInt32(data, field) + DsigFieldsSize);
+                PutUInt32(data, field, SfntContainer.ReadUInt32(data, field) + SignatureFieldsSize);
             }
         }
 
@@ -164,7 +164,7 @@ public class TtcVersionTests
             () => Assert.True(isCollection1),
             () => Assert.True(isCollection2),
             () => Assert.Equal(2, offsets1.Count),
-            () => Assert.Equal(offsets1.Select(offset => offset + DsigFieldsSize), offsets2),
+            () => Assert.Equal(offsets1.Select(offset => offset + SignatureFieldsSize), offsets2),
             () => Assert.True(SfntContainer.Parse(version1, offsets1[1]).TryGetTable("head", out _)),
             () => Assert.True(SfntContainer.Parse(version2, offsets2[1]).TryGetTable("head", out _)));
     }

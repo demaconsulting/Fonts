@@ -73,12 +73,12 @@ sections:
                 title: >-
                   The FontDirectoryScanner unit shall skip, without opening it as a font and without stopping the scan,
                   a font file whose size is above the FontScanLimits file size bound (default 256 MiB, at least one),
-                  also when the file has grown since it was listed, and the ReadAllBytes of a face that it returns shall
-                  throw IOException and allocate nothing for a file that is larger than that bound.
+                  and the ReadAllBytes of a face that it returns shall throw IOException and allocate nothing when the
+                  file is larger than that bound, also when the file has grown since the scan.
                 justification: |
-                  A font file of unbounded size in an untrusted tree must not make a scan, or the later reading of a face
-                  that it found, read or allocate without limit; excluding one oversized file leaves the other fonts
-                  available, and no real font file approaches the default.
+                  A font file of unbounded size in an untrusted tree must not make a scan, or the later reading of a
+                  face that it found, read or allocate without limit; excluding one oversized file leaves the other
+                  fonts available, and no real font file approaches the default.
                 tests:
                   - FontScanLimits_MaxFileBytes_HasDocumentedDefaultAndRejectsLessThanOne
                   - FontDirectoryScanner_Scan_FileSizeBound_AcceptsTheBoundAndSkipsLargerFiles

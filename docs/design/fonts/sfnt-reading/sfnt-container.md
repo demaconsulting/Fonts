@@ -26,7 +26,7 @@ other units of the subsystem share, so that the byte-order logic exists once.
 | `OffsetTableSize` | `int` constant | 12, the size of the offset table |
 | `TableDirectoryEntrySize` | `int` constant | 16, the size of one directory entry |
 | `TtcHeaderPrefixSize` | `int` constant | 12, the fixed part of the collection header (tag, version, face count) |
-| `TtcDsigFieldsSize` | `int` constant | 12, the three signature fields that a version 2.0 collection header adds |
+| `TtcSignatureFieldsSize` | `int` constant | 12, the three signature fields that a version 2.0 collection header adds |
 | `TtcMajorVersion1`, `TtcMajorVersion2` | `ushort` constants | The `majorVersion` of the two defined header versions |
 
 Invariants: an instance exists only for a directory that passed validation; every range in `_tables` lies inside the
@@ -67,7 +67,7 @@ does not parse any face.
 
 Validates the collection header version and returns the length of the header in `long` arithmetic. The OpenType
 specification defines two versions of the `ttcf` header: 1.0 (the tag, the version, the face count, and the face offset
-table) and 2.0 (the same, followed by the three fields `ulDsigTag`, `ulDsigLength`, and `ulDsigOffset` of a digital
+table) and 2.0 (the same, followed by the three fields (tag, length, and offset) of a digital
 signature). Any other version (a major version other than 1 or 2, or a minor version other than 0) has a layout that is
 not known, so a reader cannot tell where its face offset table ends or what follows it: it is rejected with
 `InvalidDataException`, never guessed at. For version 2.0 the signature fields are required to be present (they are part

@@ -42,7 +42,7 @@ afterwards sees the same published list. The roots, per `RuntimeInformation.IsOS
 
 `~` is the user profile folder (`Environment.SpecialFolder.UserProfile`); a root that does not exist is skipped, every
 root is scanned with all of its subdirectories, and system roots come before per-user roots. No other location is
-consulted (not the directories that a fontconfig configuration, `XDG_DATA_HOME`, or `XDG_DATA_DIRS` add). The XML
+consulted (not the directories that a font configuration file, `XDG_DATA_HOME`, or `XDG_DATA_DIRS` add). The XML
 documentation of the class states this list, and it must be kept identical to `GetScanRoots`. The size bound of a font
 file is the default of `FontScanLimits` (256 MiB), which the catalog does not change. A font installed or removed while
 the process runs is not detected.

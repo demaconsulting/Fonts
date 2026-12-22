@@ -70,10 +70,10 @@ internal sealed class SfntContainer
     internal const int TtcHeaderPrefixSize = 12;
 
     /// <summary>
-    ///     The size in bytes of the three digital-signature fields (<c>ulDsigTag</c>, <c>ulDsigLength</c>,
-    ///     <c>ulDsigOffset</c>) that a version 2.0 <c>ttcf</c> header carries after its face offset table.
+    ///     The size in bytes of the three digital-signature fields (the tag, the length, and the
+    ///     offset) that a version 2.0 <c>ttcf</c> header carries after its face offset table.
     /// </summary>
-    internal const int TtcDsigFieldsSize = 12;
+    internal const int TtcSignatureFieldsSize = 12;
 
     /// <summary>
     ///     The <c>majorVersion</c> of a <c>ttcf</c> header that has no digital-signature fields (version 1.0).
@@ -218,7 +218,7 @@ internal sealed class SfntContainer
             throw new InvalidDataException($"Unsupported 'ttcf' header version {majorVersion}.{minorVersion}.");
         }
 
-        return TtcHeaderPrefixSize + ((long)numFonts * 4) + (majorVersion == TtcMajorVersion2 ? TtcDsigFieldsSize : 0);
+        return TtcHeaderPrefixSize + ((long)numFonts * 4) + (majorVersion == TtcMajorVersion2 ? TtcSignatureFieldsSize : 0);
     }
 
     /// <summary>

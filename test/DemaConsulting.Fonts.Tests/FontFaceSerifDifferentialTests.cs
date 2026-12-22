@@ -82,7 +82,7 @@ public class FontFaceSerifDifferentialTests
     [InlineData(0x0000, 2, 10, true)] // no class: PANOSE triangle serifs
     [InlineData(0x0000, 2, 11, false)] // no class: PANOSE normal sans
     [InlineData(0x0000, 2, 15, false)] // no class: PANOSE rounded sans
-    [InlineData(0x0900, 2, 6, true)] // ornamentals say nothing, PANOSE square serifs
+    [InlineData(0x0900, 2, 6, true)] // decorative says nothing, PANOSE square serifs
     [InlineData(0x0A00, 2, 13, false)] // scripts say nothing, PANOSE perpendicular sans
     [InlineData(0x0C00, 0, 0, null)] // symbolic says nothing and PANOSE says nothing
     [InlineData(0x0000, 0, 0, null)] // nothing at all

@@ -126,7 +126,7 @@ internal sealed class TrueTypeReader
     /// <remarks>
     ///     The IBM family class (the high byte of <c>sFamilyClass</c>, at offset 30) decides first: the classes
     ///     oldstyle, transitional, modern, clarendon, slab, and freeform serifs (1 to 5 and 7) are serif designs and the
-    ///     class sans serif (8) is a sans serif design. For every other class (no classification, ornamentals, scripts,
+    ///     class sans serif (8) is a sans serif design. For every other class (no classification, decorative, scripts,
     ///     symbolic) the PANOSE bytes (offset 32) decide, but only for the family type Latin text (2), whose serif style
     ///     byte is 2 to 10 for the serif styles (cove, obtuse cove, square cove, obtuse square cove, square, thin, oval,
     ///     exaggerated, triangle) and 11 to 15 for the sans serif styles (normal sans, obtuse sans, perpendicular sans,

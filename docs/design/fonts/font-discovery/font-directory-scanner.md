@@ -23,9 +23,9 @@ huge trees, vanishing files) that a single face never has.
 | `FontScanLimits.MaxEntries` | `int` | Directory entries examined in one scan (default 200,000) |
 | `FontScanLimits.MaxFontFiles` | `int` | Font files accepted in one scan (default 5,000) |
 | `FontScanLimits.MaxFaces` | `int` | Faces examined in one scan (default 20,000) |
-| `FontScanLimits.MaxFileBytes` | `long` | Size of one font file (default 256 MiB); a larger file is skipped, not a stop |
+| `FontScanLimits.MaxFileBytes` | `long` | Size of one file (default 256 MiB); larger is skipped |
 | `PathOrder` | `Comparer<string>` | Ordinal ignoring case, then case-sensitive ordinal |
-| `PathIdentity` | `StringComparer` | Ordinal ignoring case on Windows and macOS, ordinal elsewhere; decides "same file" |
+| `PathIdentity` | `StringComparer` | Ignores case on Windows and macOS, ordinal elsewhere; decides "same file" |
 | `ScanBudget` | private class | The counters of one scan and the two "stopped" flags |
 
 Invariants: `FontScanLimits` is immutable and every bound is at least one (the `init` accessors reject less, with
