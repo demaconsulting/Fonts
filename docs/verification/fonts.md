@@ -25,7 +25,9 @@ System tests reside in `FontsTests.cs` within the `DemaConsulting.Fonts.Tests` p
   assembly, and the readers of font files are also tested with synthetic fonts that the shared test support
   (`test/TestSupport/SyntheticFontBuilder.cs`) builds in memory, so no third-party font file is needed for the unit and
   system tests. The test project references the five font packages as a source of real fonts for one purpose only: the
-  robustness tests of the SfntReading subsystem damage the bundled fonts (see *SfntReading Verification Design*)
+  robustness tests of the SfntReading subsystem damage the bundled fonts (see *SfntReading Verification Design*); the
+  discovery tests use synthetic fonts in temporary directories and never depend on the fonts that are installed on the
+  machine (see *FontDiscovery Verification Design*)
 - **Isolation**: Each test method builds its own collection and faces; no shared state between tests
 - **Package assertion**: FileAssert (`.fileassert.yaml`, tag `package`) inspects the `.nupkg` archive after
   `dotnet pack`
@@ -143,6 +145,24 @@ whole collection file.
 
 Describes a font whose `OS/2` table sets the restricted-license embedding bit and one that sets no bit, and asserts the
 raw `FsType` and that only the restricted font is reported as not embeddable.
+
+### Integration: Font Discovery in a Folder
+
+**Test**: `Fonts_SystemIntegration_FontDiscovery_Folder_DescribesEveryFontDeterministically`
+
+Writes a font folder with a regular font, a damaged file, a bold font in a sub folder, and a collection of two faces,
+scans it twice with `FontDirectoryScanner.Scan`, and asserts that the four readable faces are found in the traversal
+order (the folder's files, then its sub folder's), each with its own file name, face index, family, and bold flag and
+with the coverage of the first, that the damaged file is skipped, and that the second scan gives the same paths.
+
+### Integration: System Fonts, Opt-In and Embeddable
+
+**Test**: `Fonts_SystemIntegration_SystemFonts_FoundByFamilyAndRespectEmbedding`
+
+Scans a folder with a bold face that forbids embedding and a regular face of the same family, and asserts that
+`SystemFontCatalog.FindInFamily` finds the restricted bold face for a bold request, finds the regular face when only
+embeddable faces are wanted, and that reading `SystemFontCatalog.Faces` (the opt-in to the fonts of the machine) returns
+a list. The real system fonts are verified by the catalog unit tests, which hold on every machine.
 
 ### Package: No Font Data
 

@@ -235,6 +235,57 @@ reviews:
       - "src/DemaConsulting.Fonts/SfntReading/SfntHeaderReader.cs"          # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntHeaderReaderTests.cs"  # unit tests
 
+  # Fonts-FontDiscovery Review (one per subsystem): the discovery of fonts in directories and on the operating system
+  - id: Fonts-FontDiscovery
+    title: Review that Fonts FontDiscovery Satisfies Subsystem Requirements
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-discovery.yaml"                          # subsystem requirements
+      - "docs/design/fonts/font-discovery.md"                               # subsystem design
+      - "docs/verification/fonts/font-discovery.md"                         # subsystem verification
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDiscoveryTests.cs"  # subsystem tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+
+  # Fonts-FontDiscovery-FontDirectoryScanner Review (one per unit)
+  - id: Fonts-FontDiscovery-FontDirectoryScanner
+    title: Review that Fonts FontDiscovery FontDirectoryScanner Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-discovery.md"
+      - "docs/reqstream/fonts/font-discovery.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-discovery/font-directory-scanner.yaml"   # unit requirements
+      - "docs/design/fonts/font-discovery/font-directory-scanner.md"        # unit design
+      - "docs/verification/fonts/font-discovery/font-directory-scanner.md"  # unit verification
+      - "src/DemaConsulting.Fonts/FontDiscovery/FontDirectoryScanner.cs"    # unit source
+      - "src/DemaConsulting.Fonts/FontDiscovery/FontScanLimits.cs"          # unit source: the bounds of a scan
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDirectoryScannerTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
+
+  # Fonts-FontDiscovery-SystemFontCatalog Review (one per unit)
+  - id: Fonts-FontDiscovery-SystemFontCatalog
+    title: Review that Fonts FontDiscovery SystemFontCatalog Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-discovery.md"
+      - "docs/reqstream/fonts/font-discovery.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-discovery/system-font-catalog.yaml"      # unit requirements
+      - "docs/design/fonts/font-discovery/system-font-catalog.md"           # unit design
+      - "docs/verification/fonts/font-discovery/system-font-catalog.md"     # unit verification
+      - "src/DemaConsulting.Fonts/FontDiscovery/SystemFontCatalog.cs"       # unit source
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogRealDiscoveryTests.cs"  # real file system tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
+      - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
+
   # Fonts-FuzzHarness Review (the fuzz harness is test code outside the solution, so it has its own review-set)
   - id: Fonts-FuzzHarness
     title: Review that the Fuzz Harness Drives the Real Code Paths and Treats Undocumented Exceptions as Crashes

@@ -10,7 +10,7 @@ This document provides the system-level design for Fonts, the core library of th
 The core library describes font faces and collections of them. It contains no font data: the font packages (see
 *Fonts Liberation System Design* and the other font systems) embed the fonts in their own assemblies and use this
 library to describe and expose them. Applications use the same `FontFace` type for fonts of their own (a font file on
-disk or the bytes of one). The system consists of two units and one subsystem:
+disk or the bytes of one). The system consists of two units and two subsystems:
 
 - **FontFace Unit**: one font face, embedded, from a file, or from bytes: family, style flags, file name, SPDX license
   identifier, the header metadata of the font (subfamily, weight class, fixed pitch, serif, embedding permission),
@@ -22,10 +22,16 @@ disk or the bytes of one). The system consists of two units and one subsystem:
   of every face of a TrueType Collection and reads the descriptive metadata and the character coverage of a face from
   them. It is the only code that knows the binary layout of a font file, and it treats every file as untrusted input:
   malformed data is reported as `InvalidDataException` and nothing else
+- **FontDiscovery Subsystem**: the discovery of fonts that are not part of a font package. `FontDirectoryScanner` (with
+  `FontScanLimits`) finds the fonts in directory trees that the caller names, in a deterministic order, within bounds,
+  tolerant of every failure and safe against links, and `SystemFontCatalog` is the **opt-in** discovery of the fonts
+  that are installed on the operating system (nothing reads them until the caller asks) with the matching of a family
+  name and style, optionally only among faces whose license allows embedding. Everything found is a `FontFace`
 
 `FontCollection` uses `FontFace` (it holds faces and reads its own text resources through the same resource-opening
-code); `FontFace` uses the SfntReading subsystem to read the header of a font. The SfntReading subsystem depends only on
-the .NET base class library. See *SfntReading Design* for the subsystem.
+code); `FontFace` uses the SfntReading subsystem to read the header of a font; the FontDiscovery subsystem uses
+`FontFace` and the SfntReading subsystem to describe the fonts that it finds. The SfntReading subsystem depends only on
+the .NET base class library. See *SfntReading Design* and *FontDiscovery Design* for the subsystems.
 
 ## External Interfaces
 
@@ -50,6 +56,20 @@ applications:
   (`IsSerif` is null when the font does not say); read at once for a face from a file or from bytes and on first use for
   an embedded face
 - **FontFace.Covers(int codePoint)**: Whether the font has a glyph for the code point; never throws
+- **FontDirectoryScanner.Scan(IEnumerable\<string\> directories, FontScanLimits? limits = null, bool trustLinkedFiles =
+  false, CancellationToken cancellationToken = default)**: The faces of the font files in the directory trees, in a
+  deterministic order and within the bounds; a missing, unreadable, or malformed directory, file, or collection member
+  is skipped, a subdirectory that is a link is never followed; `ArgumentNullException` for a null list and
+  `OperationCanceledException` for a canceled token
+- **FontScanLimits**: The bounds of one scan (`MaxDirectories`, `MaxEntries`, `MaxFontFiles`, `MaxFaces`); each is at
+  least one
+- **SystemFontCatalog.Faces**: The faces of the fonts that are installed on the operating system; the first read scans
+  the well-known font directories, once per process (this is the opt-in)
+- **SystemFontCatalog.FindBestMatch(string familyNameHint, bool bold, bool italic, bool serif, bool fixedPitch, bool
+  embeddableOnly = false)**: The face of the family in the closest style, else of the first present generic family;
+  `null` when there is none
+- **SystemFontCatalog.FindInFamily(IReadOnlyList\<FontFace\> faces, string family, bool bold, bool italic, bool
+  embeddableOnly = false)**: The face of exactly that family (ignoring case) in the closest style, or `null`
 - **FontFace.Length**: Length of the font file in bytes (computed once on first use)
 - **FontFace.Sha256**: SHA-256 checksum of the font file as 64 lowercase hexadecimal characters (computed once)
 - **FontFace.Open()**: A new, independent, seekable, read-only stream over the font file; throws
@@ -73,6 +93,9 @@ applications:
 | `FontFace.Length`, `FontFace.Sha256` | Outbound | `long`, lowercase hex `string` | Resource or file must exist |
 | `FontFace.SubfamilyName`, ... | Outbound | `string`, `int`, `bool`, `bool?` | Embedded face: a font |
 | `FontFace.Covers(...)` | Inbound/Outbound | `int` / `bool` | Any value; never throws |
+| `FontDirectoryScanner.Scan(...)` | Inbound/Outbound | Directories / faces | Roots in order; never fails on content |
+| `SystemFontCatalog.Faces` | Outbound | `IReadOnlyList<FontFace>` | Opt-in; scanned once per process |
+| `SystemFontCatalog.FindBestMatch` | Inbound/Outbound | Hint / `FontFace` or `null` | Two tiers; no bundled fonts |
 | `FontCollection(...)` | Inbound | Constructor call | At least one face; no duplicate family and style |
 | `FontCollection.Find(...)` | Inbound/Outbound | Method call / `FontFace` or `null` | Family non-null, non-empty |
 | `FontCollection.LicenseText`, `Provenance` | Outbound | UTF-8 `string` | Resource must exist |
@@ -122,9 +145,21 @@ first), so a malformed font fails at the factory method. For an embedded face it
 and for coverage on the first `Covers` call; the result is cached. A failure to read the character map is reported as
 "not covered", and only a failure that will repeat is cached.
 
+**Discovery path:** the roots that the caller names (or, when the caller opts in by using `SystemFontCatalog`, the
+well-known font directories of the platform) enter the FontDiscovery subsystem, which lists each directory once, in a
+deterministic order and within the bounds, skipping links to directories; for each font file it reads the headers of
+every face through the SfntReading subsystem and creates a `FontFace` that keeps only the path. A directory, file, or
+face that cannot be read is skipped. The faces leave in traversal order; the catalog keeps them for the life of the
+process and matches a family name and style against them.
+
 ## Design Constraints
 
-- **Small API**: only face description, data access, and lookup; text shaping stays in the consuming libraries
+- **Small API**: only face description, data access, lookup, and discovery of fonts; text shaping stays in the consuming
+  libraries
+- **System fonts are opt-in**: the library never reads the fonts of the machine unless the caller uses
+  `SystemFontCatalog`, so the result of every other API is the same on every machine
+- **Deterministic discovery**: the same directory tree always gives the same faces in the same order, and a scan is
+  bounded whatever the tree contains
 - **Unmodified data**: the library never changes font bytes; every request returns the embedded bytes exactly
 - **Untrusted input**: font files are parsed as untrusted binary data; every offset and count read from a file is
   checked against the length of the data before it is used, and a malformed file is reported as `InvalidDataException`

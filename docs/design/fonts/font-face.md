@@ -112,6 +112,14 @@ collection file.
 Shared by `FontCollection` for its text resources and by `ResourceFontSource`. Returns the resource stream, or throws
 `InvalidOperationException` whose message names the resource and the assembly.
 
+#### Create(IFontDataSource, int, SfntFaceInfo, string, string?) (internal, static)
+
+Creates the face of a font file whose header has already been read: the family is the name of the font, or the file name
+without its extension when the font has none, and the license is `NOASSERTION`. The factory methods and `ReadMembers`
+use it, and so does `FontDirectoryScanner` of the FontDiscovery subsystem, which reads the faces of a file through one
+open stream under a bound on the number of faces and so cannot call `ReadFaces` (whose cap and failure rules are
+different).
+
 ### Error Handling
 
 Argument errors are detected at the call and propagate uncaught (`ArgumentNullException` for null,
@@ -141,4 +149,5 @@ dependency.
 
 The font packages create one `FontFace` per embedded font (for example `LiberationFonts` in the Fonts Liberation
 system), and applications call its members, including the factory methods for fonts of their own. Within the core
-library, `FontCollection` holds faces and calls the internal `OpenResource` method.
+library, `FontCollection` holds faces and calls the internal `OpenResource` method, and `FontDirectoryScanner` creates
+faces through the internal `Create` method.

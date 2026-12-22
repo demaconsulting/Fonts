@@ -2,6 +2,7 @@ package Fonts {
     public import Fonts_FontFace::*;
     public import Fonts_FontCollection::*;
     public import Fonts_SfntReadingSubsystem::*;
+    public import Fonts_FontDiscoverySubsystem::*;
     private import SoftwareItemMetadata::*;
 
     doc
@@ -12,7 +13,7 @@ package Fonts {
      */
 
     part def FontsSystem {
-        doc /* The core font library as a whole: FontFace (embedded, from a file, or from bytes) and FontCollection, with no font data, and the internal SfntReading subsystem that reads font files. */
+        doc /* The core font library as a whole: FontFace (embedded, from a file, or from bytes) and FontCollection, with no font data, the internal SfntReading subsystem that reads font files, and the FontDiscovery subsystem that finds fonts in directories and, opt-in, on the operating system. */
 
         metadata info : SoftwareInfo {
             testFiles = ("test/DemaConsulting.Fonts.Tests/FontsTests.cs");
@@ -24,5 +25,6 @@ package Fonts {
         part fontFace : FontFace;
         part fontCollection : FontCollection;
         part sfntReading : SfntReadingSubsystem;
+        part fontDiscovery : FontDiscoverySubsystem;
     }
 }

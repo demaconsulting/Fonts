@@ -219,3 +219,35 @@ sections:
           - Fonts-FontFace-Embeddable
         tests:
           - Fonts_SystemIntegration_Embeddable_RestrictedLicenseFont_IsNotEmbeddable
+
+      - id: Fonts-Core-FontDiscovery
+        title: >-
+          The library shall discover the fonts in directory trees that the caller names and describe every well-formed
+          face as a face, in a deterministic order and within bounds, skipping what cannot be read and never following
+          links to directories.
+        tags: [system]
+        justification: |
+          Applications offer the fonts that a user keeps in a folder; the folder is untrusted and can be large, linked
+          back to itself, or full of damaged files, and the same folder must always give the same fonts in the same
+          order.
+        children:
+          - Fonts-FontDiscovery-Directories
+        tests:
+          - Fonts_SystemIntegration_FontDiscovery_Folder_DescribesEveryFontDeterministically
+
+      - id: Fonts-Core-SystemFonts
+        title: >-
+          The library shall make the fonts that are installed on the operating system available as faces only when the
+          caller asks for them, shall find the face for a family name and style among them, and shall, when asked, leave
+          out the faces whose license forbids embedding.
+        tags: [system]
+        justification: |
+          System fonts make a document depend on the machine, so they are opt-in; a caller that asks for them needs the
+          closest installed font for the family that a document names, and a document writer that embeds fonts must
+          not be given a font that forbids it.
+        children:
+          - Fonts-FontDiscovery-SystemFonts
+          - Fonts-FontDiscovery-Matching
+          - Fonts-FontDiscovery-EmbeddableOnly
+        tests:
+          - Fonts_SystemIntegration_SystemFonts_FoundByFamilyAndRespectEmbedding

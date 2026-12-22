@@ -1,0 +1,82 @@
+---
+# Software Subsystem Requirements for FontDiscovery
+#
+# The FontDiscovery subsystem finds fonts that are not part of a font package: the font files of directory trees that
+# the caller names, and, only when the caller asks for them, the fonts that are installed on the operating system. These
+# requirements decompose the system requirements Fonts-Core-FontDiscovery and Fonts-Core-SystemFonts into what this
+# subsystem is responsible for. Both parts describe what they find as FontFace objects, reading only the headers of the
+# fonts through the SfntReading subsystem.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontDiscovery Requirements
+        requirements:
+          - id: Fonts-FontDiscovery-Directories
+            title: >-
+              The FontDiscovery subsystem shall describe every well-formed face of the font files in the directory trees
+              that the caller names as a face, in a deterministic order, within bounds on the directories, entries, font
+              files, and faces that one scan examines, without following links to directories, and shall skip a missing,
+              unreadable, or malformed directory, file, or collection member without failing.
+            justification: |
+              An application offers the fonts that the user keeps in a folder (a brand font folder, a theme, a
+              downloads folder); that folder is untrusted and can be large, deeply nested, linked back to itself, or
+              full of damaged files, and the same folder must always give the same answer in the same order.
+            children:
+              - Fonts-FontDirectoryScanner-Faces
+              - Fonts-FontDirectoryScanner-Order
+              - Fonts-FontDirectoryScanner-Limits
+              - Fonts-FontDirectoryScanner-Tolerance
+              - Fonts-FontDirectoryScanner-Links
+              - Fonts-FontDirectoryScanner-Cancellation
+            tests:
+              - FontDiscovery_Directories_ScanThenFindInFamily_ChoosesTheClosestStyleOfTheScannedFaces
+              - FontDiscovery_Directories_HostileTree_IsBoundedAndNeverFails
+
+          - id: Fonts-FontDiscovery-SystemFonts
+            title: >-
+              The FontDiscovery subsystem shall make the fonts that are installed on the operating system available as
+              faces only when the caller asks for them, by scanning the well-known font directories of the platform once
+              per process, safely from several threads, and shall treat a missing directory, an unreadable font, and an
+              empty result as ordinary outcomes and not as errors.
+            justification: |
+              A document that must look the same on every machine must not depend on what is installed, so system fonts
+              are an explicit choice of the caller; a scan of the machine must cost nothing for a program that never
+              asks, must happen once however many threads ask at the same moment, and must not fail on a minimal
+              container image or on a damaged font.
+            children:
+              - Fonts-SystemFontCatalog-Discovery
+              - Fonts-SystemFontCatalog-RealDiscovery
+            tests:
+              - FontDiscovery_SystemFonts_CatalogBuildThenMatch_UsesTheScannerAndBothTiers
+
+          - id: Fonts-FontDiscovery-Matching
+            title: >-
+              The FontDiscovery subsystem shall find, among discovered faces, the face of a requested family in the
+              closest style, and, for a family that is not installed, the first installed face of a well-known generic
+              sans-serif, serif, or monospace family, without ever substituting a face for another family in the exact
+              family search.
+            justification: |
+              Documents name fonts that the machine may not have; a deterministic, documented substitution gives a
+              predictable result, and an exact family search that never substitutes lets the caller apply its own
+              policy.
+            children:
+              - Fonts-SystemFontCatalog-Matching
+              - Fonts-SystemFontCatalog-FindInFamily
+            tests:
+              - FontDiscovery_Directories_ScanThenFindInFamily_ChoosesTheClosestStyleOfTheScannedFaces
+              - FontDiscovery_SystemFonts_CatalogBuildThenMatch_UsesTheScannerAndBothTiers
+
+          - id: Fonts-FontDiscovery-EmbeddableOnly
+            title: >-
+              The FontDiscovery subsystem shall, when the caller asks for embeddable faces only, treat a discovered face
+              whose license forbids embedding as not found by the face matching, and shall otherwise list such a face
+              and report that it forbids embedding.
+            justification: |
+              A document writer that embeds the fonts it uses must never choose a font whose license forbids embedding,
+              and a program that only lists fonts must still see them; the decision therefore belongs to the caller's
+              request and not to the scan.
+            children:
+              - Fonts-SystemFontCatalog-EmbeddableOnly
+            tests:
+              - FontDiscovery_SystemFonts_EmbeddableOnly_ScannedFacesThatForbidEmbeddingAreSkipped

@@ -37,6 +37,11 @@ system is delivered as one NuGet package:
     - **CmapTable (Unit)** — The mapping of Unicode code points to glyphs, and so the character coverage of a face
     - **SfntHeaderReader (Unit)** — The face count, names, style, and `cmap` of a face, read from a stream by reading
       only header data
+  - **FontDiscovery (Subsystem)** — The discovery of fonts in directories and, opt-in, on the operating system
+    - **FontDirectoryScanner (Unit)** — The bounded, deterministic, link-safe scan of directory trees for fonts, with
+      the scan bounds
+    - **SystemFontCatalog (Unit)** — The opt-in discovery of the fonts installed on the operating system and the
+      matching of a family name and style against discovered faces
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
@@ -102,10 +107,12 @@ units and its runtime OTS items. The OTS tools listed in Scope never ship, so th
 
 ![Software Structure](SoftwareStructureView.svg)
 
-Only the core system has a subsystem: `SfntReading`, the internal reader of font files, which lives inside the Fonts
-system and is reached through the public face API. Every other system has no subsystems; its units sit directly under
-the system level. The font systems depend on the core system: every font package references `DemaConsulting.Fonts` of
-the same version and uses its `FontFace` and `FontCollection` types to describe the embedded fonts.
+Only the core system has subsystems: `SfntReading`, the internal reader of font files, and `FontDiscovery`, the
+discovery of fonts in directories and (opt-in) on the operating system; both live inside the Fonts system and are
+reached through the public API (`SfntReading` only through `FontFace`). Every other system has no subsystems; its units
+sit directly under the system level. The font systems depend on the core system: every font package references
+`DemaConsulting.Fonts` of the same version and uses its `FontFace` and `FontCollection` types to describe the embedded
+fonts.
 
 The diagram below complements the structure view by showing the packages in their run-time context: how a consuming
 application uses the core types and the font packages, and where the font files, the license text, and the provenance
@@ -146,6 +153,10 @@ src/DemaConsulting.Fonts/
 │   ├── StyleTable.cs                           — Bold, italic, fixed pitch, weight, embedding, serif class
 │   ├── CmapTable.cs                            — Unicode code point to glyph mapping and character coverage
 │   └── SfntHeaderReader.cs                     — Face count, names, style, and cmap read from a stream
+├── FontDiscovery/                              — Discovery of fonts in directories and on the system (subsystem)
+│   ├── FontScanLimits.cs                       — The bounds of one directory scan
+│   ├── FontDirectoryScanner.cs                 — Bounded, deterministic, link-safe scan of directory trees for fonts
+│   └── SystemFontCatalog.cs                    — Opt-in discovery of the installed fonts and family and style matching
 ├── NamespaceDoc.cs                             — Namespace documentation that ApiMark turns into the API reference landing page
 ├── README.md                                   — Package README
 └── sbom-decoration.yaml                        — SBOM credits for the source-only Polyfill package
