@@ -331,26 +331,43 @@ public class StyleTableTests
     }
 
     /// <summary>
-    ///     Proves which fsType values permit embedding.
+    ///     Proves which fsType values permit embedding: of the usage permissions (bits 1 to 3) the least restrictive one
+    ///     that is set applies, so restricted license (bit 1) forbids embedding only without preview and print (bit 2) and
+    ///     editable (bit 3); bitmap-only (bit 9) always forbids it; the reserved bits and no subsetting (bit 8) do not
+    ///     change the result.
     /// </summary>
     /// <param name="fsType">The fsType bits.</param>
     /// <param name="expected">Whether embedding is permitted.</param>
     [Theory]
     [InlineData(0x0000, true)]
-    [InlineData(0x0004, true)]
-    [InlineData(0x0008, true)]
-    [InlineData(0x0100, true)]
+    [InlineData(0x0001, true)]
     [InlineData(0x0002, false)]
+    [InlineData(0x0003, false)]
+    [InlineData(0x0004, true)]
+    [InlineData(0x0006, true)]
+    [InlineData(0x0008, true)]
+    [InlineData(0x000A, true)]
+    [InlineData(0x000C, true)]
+    [InlineData(0x000E, true)]
+    [InlineData(0x0010, true)]
+    [InlineData(0x0100, true)]
+    [InlineData(0x0102, false)]
+    [InlineData(0x0106, true)]
+    [InlineData(0x010E, true)]
+    [InlineData(0xFC00, true)]
     [InlineData(0x0200, false)]
     [InlineData(0x0202, false)]
+    [InlineData(0x0204, false)]
+    [InlineData(0x0208, false)]
+    [InlineData(0x020E, false)]
     [InlineData(0x030C, false)]
     [InlineData(0xFFFF, false)]
-    public void StyleTable_AllowsEmbedding_FsTypeBits_RestrictedAndBitmapOnlyForbid(int fsType, bool expected)
+    public void StyleTable_AllowsEmbedding_FsTypeBits_LeastRestrictiveUsagePermissionApplies(int fsType, bool expected)
     {
         // Arrange/Act: apply the embedding rule
         var result = StyleTable.AllowsEmbedding(fsType);
 
-        // Assert: restricted license (bit 1) and bitmap-only (bit 9) forbid embedding, everything else permits it
+        // Assert: restricted license alone and bitmap-only forbid embedding, everything else permits it
         Assert.Equal(expected, result);
     }
 

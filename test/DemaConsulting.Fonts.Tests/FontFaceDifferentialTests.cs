@@ -120,7 +120,7 @@ public class FontFaceDifferentialTests
         Check(mismatches, name, "SubfamilyName", oracle.StyleName ?? string.Empty, face.SubfamilyName);
         Check(mismatches, name, "WeightClass", oracle.WeightClass, face.WeightClass);
         Check(mismatches, name, "FsType", oracle.EmbeddingFlags, (int)face.FsType);
-        Check(mismatches, name, "IsEmbeddable", (oracle.EmbeddingFlags & 0x0202) == 0, face.IsEmbeddable);
+        Check(mismatches, name, "IsEmbeddable", (oracle.EmbeddingFlags & 0x0200) == 0 && !((oracle.EmbeddingFlags & 0x0002) != 0 && (oracle.EmbeddingFlags & 0x000C) == 0), face.IsEmbeddable);
         Check(mismatches, name, "IsFixedPitch", oracle.IsFixedPitch, face.IsFixedPitch);
         Check(mismatches, name, "IsBold", declared.IsBold, face.IsBold);
         Check(mismatches, name, "IsItalic", declared.IsItalic, face.IsItalic);

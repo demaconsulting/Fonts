@@ -143,9 +143,15 @@ internal sealed class StyleTable
 
     /// <summary>
     ///     The <c>fsType</c> bit that marks restricted license embedding (bit 1, <c>0x0002</c>): the font must not be
-    ///     embedded.
+    ///     embedded, unless a less restrictive usage permission is set too.
     /// </summary>
     private const int FsTypeRestrictedLicense = 0x0002;
+
+    /// <summary>
+    ///     The <c>fsType</c> bits of the usage permissions that are less restrictive than restricted license embedding:
+    ///     preview and print (bit 2, <c>0x0004</c>) and editable (bit 3, <c>0x0008</c>).
+    /// </summary>
+    private const int FsTypeLessRestrictive = 0x000C;
 
     /// <summary>
     ///     The <c>fsType</c> bit that marks bitmap-only embedding (bit 9, <c>0x0200</c>): only bitmaps may be embedded.
@@ -224,14 +230,19 @@ internal sealed class StyleTable
     ///     Reports whether an <c>fsType</c> value permits embedding the font.
     /// </summary>
     /// <remarks>
-    ///     Restricted license embedding (bit 1) and bitmap-only embedding (bit 9) forbid embedding the outlines. The other
-    ///     values (installable, preview and print, editable, no subsetting) permit it, so a font without any restriction
-    ///     is embeddable. Shared so that every reader of <c>fsType</c> applies the same rule.
+    ///     Of the usage permissions (bits 1 to 3: restricted license, preview and print, editable) the least restrictive
+    ///     one that is set applies, as the OpenType specification says for fonts that set several of them (some fonts set
+    ///     bits 2 and 3 together, or 1, 2, and 3). Restricted license embedding (bit 1) therefore forbids embedding only
+    ///     when neither preview and print (bit 2) nor editable (bit 3) is set; bitmap-only embedding (bit 9) always
+    ///     forbids it, because no outline may be embedded. The reserved bit 0, the no-subsetting bit (bit 8), and the
+    ///     reserved bits do not change the result, so a font without any restriction is embeddable. Shared so that every
+    ///     reader of <c>fsType</c> applies the same rule.
     /// </remarks>
     /// <param name="fsType">The raw <c>fsType</c> bits.</param>
     /// <returns><see langword="true"/> when embedding is permitted; otherwise <see langword="false"/>.</returns>
     public static bool AllowsEmbedding(int fsType) =>
-        (fsType & FsTypeRestrictedLicense) == 0 && (fsType & FsTypeBitmapOnly) == 0;
+        (fsType & FsTypeBitmapOnly) == 0
+        && !((fsType & FsTypeRestrictedLicense) != 0 && (fsType & FsTypeLessRestrictive) == 0);
 
     /// <summary>
     ///     Derives the style metadata from the given tables.
