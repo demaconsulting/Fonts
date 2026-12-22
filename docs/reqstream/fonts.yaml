@@ -1,0 +1,139 @@
+---
+# Software System Requirements for Fonts (the core library, package DemaConsulting.Fonts)
+#
+# These requirements describe the externally visible behavior of the core library from the perspective of the font
+# packages and of the applications that use them, without specifying implementation details. The core library contains
+# no font data; the font packages are separate systems (docs/reqstream/fonts-*.yaml).
+
+sections:
+  - title: Fonts Requirements
+    requirements:
+      - id: Fonts-Core-FaceModel
+        title: >-
+          The library shall describe an embedded font face by its family, bold flag, italic flag, original file name,
+          and SPDX license identifier.
+        tags: [system]
+        justification: |
+          Consumers choose a face by family and style and must be able to tell which file and which license it
+          carries; these five properties are the observable description of a face that every font package fills in.
+        children:
+          - Fonts-FontFace-Properties
+        tests:
+          - Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata
+
+      - id: Fonts-Core-Open
+        title: >-
+          The library shall provide the bytes of a font face as a new, independent, seekable, read-only stream of the
+          unmodified embedded font file on every request.
+        tags: [system]
+        justification: |
+          Consumers parse, subset, or embed the font file with their own code; independent read-only streams let
+          several readers use one face at the same time and make it impossible to corrupt the shipped font data.
+        children:
+          - Fonts-FontFace-Open
+          - Fonts-FontFace-ReadAllBytes
+        tests:
+          - Fonts_SystemIntegration_OpenFace_ReturnsReadOnlyStreamOfEmbeddedBytes
+
+      - id: Fonts-Core-Digest
+        title: >-
+          The library shall report the length of a font file in bytes and its SHA-256 checksum as 64 lowercase
+          hexadecimal characters.
+        tags: [system]
+        justification: |
+          The checksum is the proof that a font is the unmodified upstream file: it is compared with the checksum in
+          the provenance document, and a consumer can use it as a cache key.
+        children:
+          - Fonts-FontFace-Length
+          - Fonts-FontFace-Digest
+        tests:
+          - Fonts_SystemIntegration_FaceDigest_DescribesEmbeddedBytes
+
+      - id: Fonts-Core-Find
+        title: >-
+          The library shall find the face of a collection by family (ignoring case) and exact style, and shall report
+          that no face exists, without synthesizing one, when the family or the style is not in the collection.
+        tags: [system]
+        justification: |
+          Consumers build their own fallback chains; they need an exact answer to "is this style available" so that
+          they never draw bold text with a regular face by accident or the reverse.
+        children:
+          - Fonts-FontCollection-Faces
+          - Fonts-FontCollection-Find
+        tests:
+          - Fonts_SystemIntegration_FindFace_ReturnsExactStyleMatch
+
+      - id: Fonts-Core-LicenseText
+        title: The library shall provide the license text that covers the fonts of a collection.
+        tags: [system]
+        justification: |
+          The SIL Open Font License requires the license text to accompany redistributed fonts; applications that
+          embed the fonts read it from the collection to show or bundle it.
+        children:
+          - Fonts-FontCollection-LicenseText
+        tests:
+          - Fonts_SystemIntegration_LicenseAndProvenance_ReturnEmbeddedText
+
+      - id: Fonts-Core-Provenance
+        title: >-
+          The library shall provide the provenance document of the fonts of a collection: the source, version, and
+          SHA-256 checksum of every font file.
+        tags: [system]
+        justification: |
+          Auditors and consumers need to trace each shipped font to its upstream source and to verify that it is
+          unmodified, without leaving the package.
+        children:
+          - Fonts-FontCollection-Provenance
+        tests:
+          - Fonts_SystemIntegration_LicenseAndProvenance_ReturnEmbeddedText
+
+      - id: Fonts-Core-ThreadSafe
+        title: >-
+          The library shall be safe to use from several threads at once: lazily computed values (length, checksum,
+          license text, provenance) are computed once and every thread sees the same result.
+        tags: [system]
+        justification: |
+          Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
+          locking, and a value must not be computed twice or observed half-built.
+        children:
+          - Fonts-FontFace-ThreadSafe
+          - Fonts-FontCollection-ThreadSafe
+        tests:
+          - Fonts_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults
+
+      - id: Fonts-Core-MissingResource
+        title: >-
+          The library shall report an embedded resource that does not exist with an InvalidOperationException that
+          names the resource.
+        tags: [system]
+        justification: |
+          A missing resource is a packaging defect, not a caller error; a distinct, descriptive failure lets a
+          consumer or maintainer find the broken package at once instead of working with an empty font.
+        children:
+          - Fonts-FontFace-MissingResource
+          - Fonts-FontCollection-MissingResource
+        tests:
+          - Fonts_SystemIntegration_MissingResource_ThrowsInvalidOperationException
+
+      - id: Fonts-Core-Validation
+        title: >-
+          The library shall reject null and empty arguments of its public API with ArgumentNullException and
+          ArgumentException, and shall reject a collection with no faces or with two faces of the same family and style.
+        tags: [system]
+        justification: |
+          Invalid arguments are programming errors; refusing them at the boundary surfaces the mistake at once and keeps
+          an invalid face or collection from ever being created.
+        children:
+          - Fonts-FontFace-Validation
+          - Fonts-FontCollection-Validation
+        tests:
+          - Fonts_SystemValidation_NullArguments_AreRejected
+
+      - id: Fonts-Core-NoFontData
+        title: The library package shall contain no font data and no third-party license obligations beyond its code.
+        tags: [system]
+        justification: |
+          The core library is a dependency of every font package and is used on its own by consumers that bring their
+          own fonts; keeping the font data out of it keeps it small and keeps the font licenses with the font packages.
+        tests:
+          - FontsPackage_NuGetPackageContents

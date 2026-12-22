@@ -1,0 +1,126 @@
+# System Design
+
+This document provides the system-level design for Fonts, the core library of the DEMA Consulting font packages
+(NuGet package `DemaConsulting.Fonts`).
+
+![Fonts Structure](FontsView.svg)
+
+## Architecture
+
+The core library describes embedded font faces and collections of them. It contains no font data: the font packages (see
+*Fonts Liberation System Design* and the other font systems) embed the fonts in their own assemblies and use this
+library to describe and expose them. The system consists of two units:
+
+- **FontFace Unit**: one embedded font face: family, bold and italic flags, file name, SPDX license identifier, and
+  read-only access to the font file with its length and SHA-256 checksum
+- **FontCollection Unit**: a named, immutable set of faces that finds a face by family and style and carries the license
+  text and the provenance document
+
+There are no subsystems. `FontCollection` uses `FontFace` (it holds faces and reads its own text resources through the
+same resource-opening code); `FontFace` depends on no other unit.
+
+## External Interfaces
+
+The system exposes the following public API, in the namespace `DemaConsulting.Fonts`, to the font packages and to
+applications:
+
+- **FontFace(Assembly assembly, string resourceName, string family, bool isBold, bool isItalic, string fileName, string
+  license)**: Constructor; describes a font file embedded as a manifest resource of `assembly`. Throws
+  `ArgumentNullException` for a null argument and `ArgumentException` for an empty string.
+- **FontFace.Family, IsBold, IsItalic, FileName, License**: Read-only description of the face
+- **FontFace.Length**: Length of the font file in bytes (computed once on first use)
+- **FontFace.Sha256**: SHA-256 checksum of the font file as 64 lowercase hexadecimal characters (computed once)
+- **FontFace.Open()**: A new, independent, seekable, read-only stream over the font file; throws
+  `InvalidOperationException` when the resource does not exist
+- **FontFace.ReadAllBytes()**: The font file as a new byte array
+- **FontCollection(string name, IEnumerable\<FontFace\> faces, Assembly assembly, string licenseResourceName, string
+  provenanceResourceName)**: Constructor; rejects null arguments, empty strings, an empty or null-containing face list,
+  and two faces of the same family and style
+- **FontCollection.Name, Faces**: The display name and the faces in their supplied order
+- **FontCollection.Find(string family, bool bold, bool italic)**: The face with the family (ignoring case) and exact
+  style, or `null`
+- **FontCollection.LicenseText, Provenance**: The text of the embedded license and provenance resources
+
+| Interface | Direction | Format | Constraints |
+| --- | --- | --- | --- |
+| `FontFace(...)` | Inbound | Constructor call | Non-null arguments; non-empty strings |
+| `FontFace.Open()` | Outbound | `Stream` (read-only, seekable) | Resource must exist |
+| `FontFace.ReadAllBytes()` | Outbound | `byte[]` | Resource must exist |
+| `FontFace.Length`, `FontFace.Sha256` | Outbound | `long`, lowercase hexadecimal `string` | Resource must exist |
+| `FontCollection(...)` | Inbound | Constructor call | At least one face; no duplicate family and style |
+| `FontCollection.Find(...)` | Inbound/Outbound | Method call / `FontFace` or `null` | Family non-null, non-empty |
+| `FontCollection.LicenseText`, `Provenance` | Outbound | UTF-8 `string` | Resource must exist |
+
+## Dependencies
+
+The core library has no runtime OTS items and no Shared Packages: it is implemented exclusively against the .NET Base
+Class Library (assembly resources, `System.IO`, `System.Security.Cryptography`, `System.Text`). Its package references
+(analyzers, SourceLink, SbomMark, Polyfill, and ApiMark) are private build-time assets that do not flow to consumers.
+Polyfill is source-only (compiled into the assembly) and supplies newer .NET APIs on `netstandard2.0`. ApiMark generates
+the Markdown API reference shipped in the package's `api/` folder from the XML documentation comments; the namespace
+page comes from the internal `NamespaceDoc` class in `NamespaceDoc.cs`. The OTS tools that build, test, and document the
+library never ship; they are the parts of the `Toolchain` described in *OTS Integration Design*.
+
+## Risk Control Measures
+
+N/A - the core library is a passive data-access library with no safety-critical functionality requiring risk control
+measures (IEC 62304 §5.3.3).
+
+## Data Flow
+
+**Construction path:**
+
+1. **Input**: A font package passes the assembly, the resource name, and the description of each font to `FontFace`,
+   then the faces and the names of the license and provenance resources to `FontCollection`
+2. **Validation**: Both constructors reject null arguments and empty strings; `FontCollection` also rejects an empty
+   face list, a null face, and two faces of the same family and style
+3. **Storage**: The arguments are stored; no resource is read
+
+**Data path:**
+
+1. **Input**: A request for the stream, bytes, length, checksum, license text, or provenance
+2. **Lookup**: The manifest resource is opened from the assembly; a missing resource is reported as
+   `InvalidOperationException` naming the resource
+3. **Processing**: Length and checksum are computed once and cached (`Lazy<T>`, thread-safe); the text resources are
+   decoded as UTF-8 once and cached
+4. **Output**: A new read-only stream or byte array per request; the cached values otherwise
+
+**Find path:** `Find` compares the family (ignoring case) and both style flags with each face and returns the match or
+`null`; it never synthesizes or substitutes a face.
+
+## Design Constraints
+
+- **Small API**: only face description, data access, and lookup; fallback chains and text shaping stay in the consuming
+  libraries
+- **Unmodified data**: the library never changes font bytes; every request returns the embedded bytes exactly
+- **Immutability and thread safety**: all types are immutable after construction; lazily computed values are computed
+  once, also under concurrent first access
+- **Compliance**: All functionality must be traceable to requirements
+- **Quality**: Zero warnings, full test coverage, complete documentation
+- **Portability**: Only Base Class Library APIs available on every target framework are used
+
+### Platform Support
+
+The library targets the following frameworks, enabling broad compatibility across modern .NET runtimes and legacy
+environments. The font packages target `netstandard2.0` only, so that each font is embedded once; this library is
+what they all depend on.
+
+| Target Framework | Runtime / Environment |
+| --- | --- |
+| `netstandard2.0` | .NET Standard 2.0 (implemented by .NET FX 4.8.1+) |
+| `net8.0` | .NET 8 LTS |
+| `net9.0` | .NET 9 |
+| `net10.0` | .NET 10 LTS |
+| `net11.0` | .NET 11 |
+
+The library is supported on Windows (primary developer and CI platform), Linux (CI/CD and containerized environments),
+and macOS (developer workstations using Apple platforms). Portability is achieved by restricting the implementation
+exclusively to Base Class Library APIs; no platform-specific native interop or OS-specific APIs are used.
+
+### Integration Patterns
+
+- **NuGet Packaging**: One package per `src/` project, all released together with one shared version; every font package
+  has a package dependency on this package of the same version
+- **CI/CD Integration**: Automated build, test, and quality validation
+- **Requirements Traceability**: All features linked to passing tests
+- **Review Management**: Systematic file review using ReviewMark patterns

@@ -1,5 +1,5 @@
 ---
-# Root requirements file - includes all system, unit, platform, and OTS requirements
+# Root requirements file - includes all system, unit, platform, and OTS requirements (runtime OTS: the fonts; OTS tools)
 # root-tags: any requirement not (transitively) linked as a child of a requirement
 # tagged with one of these tags is reported as an orphan by
 # `dotnet reqstream --requirements requirements.yaml --enforce`. This catches
@@ -8,9 +8,10 @@
 root-tags: [system, quality]
 includes:
   - docs/reqstream/quality.yaml
-  - docs/reqstream/template-dot-net-library.yaml
-  - docs/reqstream/template-dot-net-library/demo.yaml
-  - docs/reqstream/template-dot-net-library/platform-requirements.yaml
+  - docs/reqstream/fonts.yaml
+  - docs/reqstream/fonts/font-face.yaml
+  - docs/reqstream/fonts/font-collection.yaml
+  - docs/reqstream/fonts/platform-requirements.yaml
   - docs/reqstream/ots/tools/xunit.yaml
   - docs/reqstream/ots/tools/reqstream.yaml
   - docs/reqstream/ots/tools/apimark.yaml

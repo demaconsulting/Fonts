@@ -1,0 +1,165 @@
+using System.Text;
+
+namespace DemaConsulting.Fonts.Tests;
+
+/// <summary>
+///     System-level tests of the core library: they use the public API the way a font package and its consumers do,
+///     with a sample collection built over embedded resources of the test assembly.
+/// </summary>
+public class FontsTests
+{
+    /// <summary>
+    ///     Validates that a collection built over embedded resources exposes its faces with their metadata.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata()
+    {
+        // Arrange / Act
+        var collection = SampleFonts.CreateCollection();
+
+        // Assert: the three faces with family, style flags, file names, and license identifiers
+        Assert.Multiple(
+            () => Assert.Equal("Sample Fonts", collection.Name),
+            () => Assert.Equal(3, collection.Faces.Count),
+            () => Assert.All(collection.Faces, face => Assert.Equal(SampleFonts.Family, face.Family)),
+            () => Assert.All(collection.Faces, face => Assert.Equal("OFL-1.1", face.License)),
+            () => Assert.Equal(
+                new[] { "Sample-Regular.bin", "Sample-Bold.bin", "Sample-BoldItalic.bin" },
+                collection.Faces.Select(face => face.FileName)),
+            () => Assert.Equal(
+                new[] { (false, false), (true, false), (true, true) },
+                collection.Faces.Select(face => (face.IsBold, face.IsItalic))));
+    }
+
+    /// <summary>
+    ///     Validates that opening a face gives a read-only stream of exactly the embedded bytes, a new one per call.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_OpenFace_ReturnsReadOnlyStreamOfEmbeddedBytes()
+    {
+        // Arrange
+        var face = SampleFonts.CreateCollection().Faces[0];
+
+        // Act: read the whole stream
+        using var first = face.Open();
+        using var second = face.Open();
+        using var buffer = new MemoryStream();
+        first.CopyTo(buffer);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.False(first.CanWrite),
+            () => Assert.NotSame(first, second),
+            () => Assert.Equal(Encoding.ASCII.GetBytes(SampleFonts.RegularContent), buffer.ToArray()));
+    }
+
+    /// <summary>
+    ///     Validates that the length and the SHA-256 checksum describe the embedded bytes.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FaceDigest_DescribesEmbeddedBytes()
+    {
+        // Arrange
+        var face = SampleFonts.CreateCollection().Faces[0];
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Equal(15L, face.Length),
+            () => Assert.Equal(SampleFonts.RegularSha256, face.Sha256),
+            () => Assert.Equal(face.ReadAllBytes().LongLength, face.Length));
+    }
+
+    /// <summary>
+    ///     Validates that Find returns the face of the requested family and exact style, and null otherwise.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FindFace_ReturnsExactStyleMatch()
+    {
+        // Arrange
+        var collection = SampleFonts.CreateCollection();
+
+        // Act / Assert: exact style found, family case ignored, no synthesis of a missing style
+        Assert.Multiple(
+            () => Assert.Same(collection.Faces[1], collection.Find("sample sans", true, false)),
+            () => Assert.Null(collection.Find("Sample Sans", false, true)),
+            () => Assert.Null(collection.Find("Unknown", false, false)));
+    }
+
+    /// <summary>
+    ///     Validates that the license text and the provenance document of a collection can be read.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_LicenseAndProvenance_ReturnEmbeddedText()
+    {
+        // Arrange
+        var collection = SampleFonts.CreateCollection();
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.StartsWith(SampleFonts.LicenseStart, collection.LicenseText, StringComparison.Ordinal),
+            () => Assert.StartsWith(SampleFonts.ProvenanceStart, collection.Provenance, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Validates that many threads can use one collection at the same time and see the same results.
+    /// </summary>
+    [Fact]
+    public async Task Fonts_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults()
+    {
+        // Arrange
+        var collection = SampleFonts.CreateCollection();
+
+        // Act: each task finds a face, reads its digest, and reads the texts
+        var results = await Task.WhenAll(Enumerable.Range(0, 16)
+            .Select(_ => Task.Run(
+                () =>
+                {
+                    var face = collection.Find(SampleFonts.Family, false, false);
+                    return (Face: face, face!.Sha256, collection.LicenseText);
+                },
+                TestContext.Current.CancellationToken)));
+
+        // Assert: every task saw the same face, checksum, and license text instance
+        Assert.All(results, result =>
+        {
+            Assert.Same(collection.Faces[0], result.Face);
+            Assert.Equal(SampleFonts.RegularSha256, result.Sha256);
+            Assert.Same(results[0].LicenseText, result.LicenseText);
+        });
+    }
+
+    /// <summary>
+    ///     Validates that a missing embedded resource is reported as an invalid operation naming the resource.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_MissingResource_ThrowsInvalidOperationException()
+    {
+        // Arrange: a face and a collection that name resources that do not exist
+        var face = new FontFace(SampleFonts.Assembly, "No.Such.Font", "Sample Sans", false, false, "x.ttf", "OFL-1.1");
+        var collection = new FontCollection("Sample", new[] { face }, SampleFonts.Assembly, "No.License", "No.Provenance");
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Throws<InvalidOperationException>(() => face.Open()),
+            () => Assert.Throws<InvalidOperationException>(() => collection.LicenseText),
+            () => Assert.Throws<InvalidOperationException>(() => collection.Provenance));
+    }
+
+    /// <summary>
+    ///     Validates that the public API rejects null arguments.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemValidation_NullArguments_AreRejected()
+    {
+        // Arrange
+        var collection = SampleFonts.CreateCollection();
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Throws<ArgumentNullException>(
+                () => new FontFace(null!, "r", "f", false, false, "n", "l")),
+            () => Assert.Throws<ArgumentNullException>(
+                () => new FontCollection("n", null!, SampleFonts.Assembly, "l", "p")),
+            () => Assert.Throws<ArgumentNullException>(() => collection.Find(null!, false, false)));
+    }
+}
