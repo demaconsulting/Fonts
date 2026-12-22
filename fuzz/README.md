@@ -269,43 +269,63 @@ reported `Done 1828358 runs in 151 second(s)`, exit code 0, no artifact). The re
 
 The smoke run and the campaign show that fuzzing runs; they do not show that a crash or a hang would be found, saved,
 and reproduced, or that the instrumentation is what drives the coverage. `pwsh ./fuzz/run.ps1 -Mode SelfTest` shows
-exactly that, in about a minute, under the same guardrails (the workflow runs it with `-Unthrottled`). It builds and
-instruments the harness like a fuzz run and then makes ten checks on four short libFuzzer runs and one replay:
+exactly that, in about three minutes, under the same guardrails (the workflow runs it with `-Unthrottled`). It builds
+and instruments the harness like a fuzz run and then makes fifteen checks on five short libFuzzer runs and three
+replays:
 
 | Step | What runs | Asserted |
 | :--- | :-------- | :------- |
-| (a) instrumentation | `face`, instrumented, 15 s | exit 0; no artifact; `cov:` and `ft:` in the driver log above 0 |
-| (a) control | `face`, **not** instrumented, 5 s | its `ft:` is lower than the instrumented one (check can fail) |
+| (a) instrumentation | `face`, instrumented, 15 s | exit 0; no artifact; `cov:` and `ft:` above 0 |
+| (a) control | `face`, **not** instrumented, 5 s | its `ft:` is lower than the instrumented one |
 | (b) crash | `selftest-crash`, instrumented, armed | exit not 0; a `crash-*` file is saved |
-| (b) replay | the saved file, plain harness | armed: the replay fails with the message; not armed: it passes |
-| (c) hang | `selftest-timeout`, instrumented, armed | exit not 0; a `timeout-*` file is saved (limit 10 s) |
+| (b) replay | the saved file, plain harness | armed: it fails with the message; not armed: it passes |
+| (c) hang | `selftest-timeout`, instrumented, armed | exit not 0; a `timeout-*` file (limit 10 s) |
+| (d) out of memory | `selftest-oom`, instrumented, armed | exit not 0; `oom-*` or `crash-*`; log has the exception |
+| (d) replay | the saved file, plain harness, heap limit | armed: `Out of memory.` abort; not armed: it passes |
 
 The probes (`fuzz/DemaConsulting.Fonts.Fuzz/SelfTest/SelfTestTargets.cs`) are not fuzz targets of the library: they
 exercise no library code, have no corpus folder, are not listed by `-Mode List`, and are outside `Targets/`, so the
 replay tests do not compile them. A probe does nothing unless the environment variable `FONTS_FUZZ_SELFTEST` is `1`,
 which only `-Mode SelfTest` sets, so no normal fuzz run, replay, or test can reach the failure. Each check prints `PASS`
 or `FAIL`; the table is written to `fuzz/work/selftest/summary.md` and to the step summary; the exit code is 1 when a
-check fails. The artifacts and logs are under `fuzz/work/selftest/{instrumented-face,plain-face,crash,timeout}/`.
+check fails. The artifacts and logs are under `fuzz/work/selftest/{instrumented-face,plain-face,crash,timeout,oom}/`.
+
+**How memory exhaustion is detected.** The libFuzzer driver is a native program and the .NET target is its child
+process, so the 2 GiB `-rss_limit_mb` of the driver does not see the memory of the target and no `oom-*` artifact
+appears for a .NET heap. What `run.ps1` sets is the .NET heap limit of the target (`DOTNET_GCHeapHardLimit`, 1.5 GiB).
+The `selftest-oom` probe allocates one array of 1.75 GiB for any input that is not empty (the empty input that the
+driver tries first is clean); the runtime refuses it with a `System.OutOfMemoryException`, which ends the child process,
+the driver exits with `ERROR: libFuzzer: deadly signal`, and the input is saved as a `crash-*` file. The replay needs
+the same limit (the plain harness does not set it, the self-test does) and then the process aborts with `Out of memory.`
+(exit code 134 on Linux): the replay reporter deliberately does not catch `OutOfMemoryException`. Without the limit the
+replay would simply allocate 1.75 GiB. Native memory of the target is not capped.
 
 Result of the run that is recorded here (WSL, Ubuntu on WSL2, .NET SDK 10.0.116, driver `v2025.05.02.0904`, one core;
-the output is a table of ten checks, all `PASS`):
+the output is a table of fifteen checks, all `PASS`, exit code 0):
 
 | Check | Detail |
 | :---- | :----- |
 | instrumented run exits 0 | libFuzzer exit code 0 |
 | instrumented run saves no artifact | 0 artifacts |
-| instrumented run reports coverage | `cov: 3 ft: 2753` after 37,012 runs |
-| uninstrumented control reports less coverage | plain `ft: 2`, instrumented `ft: 2753` |
+| instrumented run reports coverage | `cov: 2 ft: 3615` |
+| uninstrumented control reports less coverage | plain `ft: 2`, instrumented `ft: 3615` |
 | crash probe exits nonzero | libFuzzer exit code 1 (`ERROR: libFuzzer: deadly signal`) |
 | crash probe saves a crash-* file | `crash-da39a3ee5e6b4b0d3255bfef95601890afd80709` (the empty input) |
 | replay of the crash file reproduces the failure | plain harness exit code 1, with the exception text |
 | the probe is inert unless armed | plain harness exit code 0 on the same file |
 | hang probe exits nonzero | libFuzzer exit code 1 (`ERROR: libFuzzer: timeout after 12 seconds`) |
 | hang probe saves a timeout-* file | `timeout-da39a3ee5e6b4b0d3255bfef95601890afd80709` |
+| oom probe exits nonzero | libFuzzer exit code 1 (`ERROR: libFuzzer: deadly signal`) |
+| oom probe saves an oom-* or crash-* file | `crash-adc83b19e793491b1c6ea0fd8b46cd9f32e592fc` (a one-byte input) |
+| oom probe log names the out-of-memory failure | `System.OutOfMemoryException` at `SelfTestTargets.Exhaust` |
+| replay of the oom file reproduces the failure | plain harness under the heap limit, exit code 134 (`Out of memory.`) |
+| the oom probe is inert unless armed | plain harness exit code 0 on the same file |
 
-What the self-test does **not** show: an out-of-memory artifact (the 2 GiB `-rss_limit_mb` of the driver measures the
-native driver only; the managed heap of the target is capped at 1.5 GiB, which turns a runaway allocation into an
-exception and so into a crash artifact like the one in step (b)); and a crash that only coverage-guided mutation can
-reach (the campaign covers that). The scheduled workflow (`.github/workflows/fuzz.yaml`) runs the self-test as its own
+The replay of all committed corpora with the plain harness (`-Mode Replay -Target All -NoBuild`) in the same session
+passed: 98, 86, 29, and 70 inputs for `collection`, `face`, `families`, and `file`, no failure.
+
+What the self-test does **not** show: a crash that only coverage-guided mutation can reach (the campaign covers that),
+and an `oom-*` artifact of the driver itself (the heap limit above is the mechanism that works for a .NET target). The
+scheduled workflow (`.github/workflows/fuzz.yaml`) runs the self-test as its own
 job on every scheduled and on-demand run and uploads its logs and artifacts as `fuzz-selftest`; a result of the job is
 CI evidence, not a ReqStream test result (see `docs/verification/ots/tools/sharpfuzz.md` and `libfuzzer.md`).

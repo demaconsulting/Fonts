@@ -38,6 +38,9 @@ the requirement links to them).
 A hang and memory exhaustion are found by the limits of the libFuzzer driver (`-timeout=10`, `-rss_limit_mb=2048`) and
 the .NET heap limit that `fuzz/run.ps1` sets for the target process (`DOTNET_GCHeapHardLimit`, 1.5 GiB), because
 libFuzzer runs the .NET target as a child process and its `-rss_limit_mb` option measures only the native driver. The
+heap limit is demonstrated by the self-test probe `selftest-oom` (an allocation of 1.75 GiB: the driver exits nonzero,
+saves a `crash-*` file, and logs the `System.OutOfMemoryException`; the plain harness replayed under the same limit
+aborts with `Out of memory.`; see *LibFuzzer Verification*). The
 replay enforces no time limit, because tests never depend on the clock.
 
 **Limitation**: the self-test and the campaign run in a workflow that does not run in a pull request, so their result is

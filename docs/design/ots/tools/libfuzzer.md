@@ -38,10 +38,14 @@ artifacts, and fails the job when an artifact exists. It does not run on pull re
 the replay mode of the harness (`replay {target} {file}`), which needs no driver and runs on any platform, and is then
 minimized and committed as `fuzz/corpus/{target}/regression-{id}.seed`, which the unit tests replay on every build.
 
-The same workflow also runs the self-test (`fuzz/run.ps1 -Mode SelfTest`, job `Fuzz self-test`): two deliberate-failure
-probes of the harness, armed only by the environment variable `FONTS_FUZZ_SELFTEST=1`, make the driver save a `crash-*`
-and a `timeout-*` file, the crash file is replayed with the plain harness, and an instrumented and an uninstrumented run
-of the `face` target are compared for coverage. It is the evidence that the driver detects, saves, and reproduces a
-failure; see *LibFuzzer Verification*.
+The same workflow also runs the self-test (`fuzz/run.ps1 -Mode SelfTest`, job `Fuzz self-test`): three
+deliberate-failure probes of the harness, armed only by the environment variable `FONTS_FUZZ_SELFTEST=1`, make the
+driver save a `crash-*` file, a `timeout-*` file, and (for an allocation past the .NET heap limit) a `crash-*` file with
+an `OutOfMemoryException` in the log; the crash and the memory files are replayed with the plain harness, and an
+instrumented and an uninstrumented run of the `face` target are compared for coverage. It is the evidence that the
+driver detects, saves, and reproduces a failure; see *LibFuzzer Verification*. The `oom-*` artifact of the driver is not
+what a .NET target produces: the `-rss_limit_mb` of the driver measures the native driver and not its child process, so
+memory exhaustion of a target reaches the driver as the death of the child process, through the heap limit of the
+guardrails.
 
 LibFuzzer is a tool of the repository only; it is never part of a package.

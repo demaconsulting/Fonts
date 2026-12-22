@@ -96,7 +96,8 @@ run.ps1 - build, instrument, and run ONE DemaConsulting.Fonts fuzz target (Sharp
   -Mode <mode>          Fuzz (default): fuzz with libFuzzer, then report crash artifacts.
                         Replay: run the committed seeds and any saved crashes once, with no fuzzer (any OS).
                         Build: only build and instrument the harness.   List: print the target names.
-                        SelfTest: prove that instrumentation, driver, and crash/hang artifacts work (about 2 minutes;
+                        SelfTest: prove that instrumentation, driver, and crash/hang/out-of-memory artifacts work (about
+                        3 minutes;
                         no -Target; see the SelfTest section of fuzz/README.md).
   -MaxTotalTime <sec>   Fuzzing time (libFuzzer -max_total_time), default 180. Alias: -Duration.
   -MaxLen <bytes>       Override the longest input (default 128 KiB for the font readers, 4 KiB for families).
@@ -387,7 +388,7 @@ function Invoke-LibFuzzerProbe {
 
 function Invoke-SelfTest {
     # Proves, with a few short libFuzzer runs, that the instrumentation reports coverage to the driver and that the driver
-    # detects, saves, and reproduces a crash and a hang. Returns 0 when every check passes, 1 otherwise.
+    # detects, saves, and reproduces a crash, a hang, and an out-of-memory failure. Returns 0 when every check passes, 1 otherwise.
     param([string]$LibFuzzer)
 
     $checks = [System.Collections.Generic.List[object]]::new()

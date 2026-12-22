@@ -72,6 +72,10 @@ face never allocates for more than the bound); a count that a font declares neve
 reader checks it against the file); and every failure of a file or of a font skips that file, directory, or face only.
 The checks cannot make the scan safe against a hostile writer of the scanned directory (links can be swapped in after a
 check; see *Security acceptance criteria* of the FontDirectoryScanner design): the scan is not a security boundary.
+Two weaknesses are **accepted residual risks**, with this rationale: discovery is opt-in, read-only (it never writes,
+executes, or follows font data to code), size-capped (`MaxFileBytes` and the count bounds), and fuzz-hardened, so a link
+race can at worst make a scan read another font file that the process can read, and a hard link or a bind mount that
+reaches one file by two paths only offers the same font twice, within the same scan bounds.
 
 **Faces are cheap and honest.** The scan reads only the headers, through one stream per file that is closed afterwards,
 and each face keeps just the path; `Open` and `ReadAllBytes` read the file again on every call, while `Covers` (the

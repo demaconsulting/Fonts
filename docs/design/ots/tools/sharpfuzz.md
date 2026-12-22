@@ -41,7 +41,8 @@ copies the published folder, and instruments the copy:
 The libFuzzer driver runs the instrumented harness as a child process (`--target_path=dotnet`), so its memory is not the
 memory that the driver's `-rss_limit_mb` measures. `fuzz/run.ps1` therefore caps the managed memory of the target with
 `DOTNET_GCHeapHardLimit` (1.5 GiB): a runaway allocation becomes an `OutOfMemoryException` that escapes the target and
-is the crash signal. Native memory of the target is not capped. The script also runs one target per call, on one core
+is the crash signal. Native memory of the target is not capped. The self-test demonstrates this chain (probe
+`selftest-oom`; see *LibFuzzer Verification*). The script also runs one target per call, on one core
 and at the lowest priority, because the machine is usually shared (see *Running one target, with the guardrails* in
 `fuzz/README.md`).
 

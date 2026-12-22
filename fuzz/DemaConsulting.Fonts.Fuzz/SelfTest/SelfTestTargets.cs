@@ -4,7 +4,7 @@ namespace DemaConsulting.Fonts.Fuzz.SelfTest;
 
 /// <summary>
 ///     The deliberate-failure probes that <c>fuzz/run.ps1 -Mode SelfTest</c> uses to prove that the fuzzing tool chain
-///     really detects a crash and a hang and saves the input that caused it.
+///     really detects a crash, a hang, and memory exhaustion and saves the input that caused it.
 /// </summary>
 /// <remarks>
 ///     <para>

@@ -118,6 +118,21 @@ The scan walks a file system that it does not control, so what it guarantees, an
   write to (the system font directories are normally writable only by administrators), or treat every face as untrusted
   input, as the font readers do; an application that must be safe against a hostile writer of a font directory should
   read the files itself from a directory that it owns.
+- **Accepted residual risks (decision of the owner).** Two weaknesses are accepted, with the reasons recorded here so
+  that a later review does not have to rediscover them:
+  1. *The link race (check, then use).* A writer of a scanned directory can swap a checked file or directory for a link
+     before the scan uses it. This is accepted because discovery is **opt-in** (the system fonts and the additional
+     directories are consulted only when the caller asks for them), **read-only** (a scan only lists names, reads
+     headers, and later reads font bytes; it never writes, deletes, executes, or loads anything as code, and it never
+     follows font data to code), **size-capped** (`MaxFileBytes`, and the count bounds, hold whatever file is reached),
+     and **fuzz-hardened** (every file is parsed as untrusted data by readers that the fuzz harness exercises). At worst
+     a won race makes the scan read another font file that the process can read, and the result is a face that is then
+     parsed as untrusted input like any other. Closing the race needs platform calls that .NET Standard 2.0 does not
+     offer, which is a poor trade for this risk.
+  2. *Hard links and bind mounts.* One file that is reachable by two paths that are not spellings of each other is
+     reported once for each path (there is no portable file identity). This is accepted because the duplicate is
+     harmless: the same font is offered twice, the first of two equal faces still wins, and the scan bounds
+     (`FontScanLimits`) count every path, so the scan stays bounded however many links there are.
 
 #### Error Handling
 

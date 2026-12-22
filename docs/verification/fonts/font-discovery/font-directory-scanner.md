@@ -141,6 +141,12 @@ which lists what is guaranteed, what is only narrowed, and what is not guarantee
 would be non-deterministic and would prove nothing about the cases where it loses, so there is none; acceptance of the
 residual risk is by this criterion and by the review of the design.
 
+**Accepted residual risks.** Two weaknesses are accepted by the owner and are not covered by a test: the link race above
+(discovery is opt-in, read-only, size-capped by `MaxFileBytes`, and fuzz-hardened, so a won race can at worst make a
+scan read another readable font file; the scan never writes, executes, or follows data to code), and hard links and bind
+mounts (the same font is offered twice within the bounds of the scan, which is harmless; the scenario above records that
+it is not recognized). The justification is in *Accepted residual risks* of the design of this unit.
+
 ##### Fonts-FontDirectoryScanner-Cancellation: Cancellation And Null
 
 **Test**: `FontDirectoryScanner_Scan_CanceledTokenAndNullDirectories_Throw`

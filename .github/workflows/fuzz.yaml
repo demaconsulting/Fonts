@@ -5,8 +5,8 @@
 # crashes, hangs, or runs out of memory; the saved input is uploaded as an artifact and replayed locally with the
 # command that fuzz/run.ps1 prints. Each target is fuzzed on a runner of its own (one libFuzzer job and one worker per
 # runner), so -Unthrottled lifts the priority and one-core limits that protect a shared developer machine. The
-# self-test job proves, with a deliberate crash and hang, that the instrumentation and the driver detect, save, and
-# reproduce failures.
+# self-test job proves, with a deliberate crash, hang, and memory exhaustion, that the instrumentation and the driver
+# detect, save, and reproduce failures.
 name: Fuzz
 
 on:
@@ -69,9 +69,10 @@ jobs:
           "timeout_minutes=$($minutes + 20)" | Add-Content $env:GITHUB_OUTPUT
           Write-Host "Fuzzing $json for $minutes minutes each"
 
-  # Proves that the tool chain itself works, with a deliberate crash and hang (see fuzz/README.md, "Self-test"): the
-  # SharpFuzz instrumentation reports coverage to the libFuzzer driver, and the driver saves and reproduces a crash and
-  # a hang. The deliberate failures are caught by the script's own checks; the job fails only when a check fails.
+  # Proves that the tool chain itself works, with a deliberate crash, hang, and memory exhaustion (see fuzz/README.md,
+  # "Self-test"): the SharpFuzz instrumentation reports coverage to the libFuzzer driver, and the driver saves and
+  # reproduces a crash, a hang, and an out-of-memory failure of the target. The deliberate failures are caught by the
+  # script's own checks; the job fails only when a check fails.
   # The summary, the logs, and the saved artifacts are uploaded as evidence for the SharpFuzz and LibFuzzer OTS items.
   selftest:
     name: Fuzz self-test
