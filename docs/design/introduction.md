@@ -31,6 +31,8 @@ system is delivered as one NuGet package:
   - **SfntReading (Subsystem)** — The internal reader of font files (TrueType and OpenType, with collections)
     - **SfntContainer (Unit)** — The table directory, the TrueType Collection header, and the big-endian primitive
       readers
+    - **NameTable (Unit)** — The family, subfamily, full, and PostScript names of a face
+    - **StyleTable (Unit)** — Bold, italic, fixed pitch, weight class, embedding permission, and serif class of a face
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
@@ -132,7 +134,9 @@ src/DemaConsulting.Fonts/
 ├── FontFace.cs                                 — One embedded font face with read-only access to its font file
 ├── FontCollection.cs                           — A set of faces with exact lookup, license text, and provenance
 ├── SfntReading/                                — The internal reader of font files (subsystem)
-│   └── SfntContainer.cs                        — Table directory, TrueType Collection header, big-endian readers
+│   ├── SfntContainer.cs                        — Table directory, TrueType Collection header, big-endian readers
+│   ├── NameTable.cs                            — Family, subfamily, full, and PostScript names
+│   └── StyleTable.cs                           — Bold, italic, fixed pitch, weight, embedding, serif class
 ├── NamespaceDoc.cs                             — Namespace documentation that ApiMark turns into the API reference landing page
 ├── README.md                                   — Package README
 └── sbom-decoration.yaml                        — SBOM credits for the source-only Polyfill package

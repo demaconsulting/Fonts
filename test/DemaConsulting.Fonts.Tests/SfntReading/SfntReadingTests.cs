@@ -72,6 +72,120 @@ public class SfntReadingTests
     }
 
     /// <summary>
+    ///     Validates that the names and the style of every face of a collection are resolved from that face's own tables.
+    /// </summary>
+    [Fact]
+    public void SfntReading_Identity_CollectionFaces_NamesAndStyleAreResolved()
+    {
+        // Arrange: a collection of a regular sans face, a bold serif face with a typographic family, and an italic
+        // fixed-pitch face that must not be embedded
+        var sans = SyntheticFontBuilder.MinimalValid()
+            .AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "Sample Sans"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 2, "Regular"),
+            }))
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(400, 0, sFamilyClass: 0x0805))
+            .AddTable("post", SyntheticFontBuilder.Post(0))
+            .Build();
+        var serif = SyntheticFontBuilder.MinimalValid(macStyle: 1)
+            .AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "Sample Serif Bold"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 2, "Bold"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 16, "Sample Serif"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 17, "Bold"),
+            }))
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(700, 0x20, sFamilyClass: 0x0105))
+            .AddTable("post", SyntheticFontBuilder.Post(0))
+            .Build();
+        var mono = SyntheticFontBuilder.MinimalValid()
+            .AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(1, 0, 0, 1, "Sample Mono"),
+                new SyntheticFontBuilder.NameRecord(1, 0, 0, 2, "Italic"),
+            }))
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(400, 0x1, fsType: 0x0002))
+            .AddTable("post", SyntheticFontBuilder.Post(1, italicAngle: -11))
+            .Build();
+        var collection = SyntheticFontBuilder.Ttc(new[] { sans, serif, mono });
+
+        // Act: read every face through its own offset
+        Assert.True(SfntContainer.TryReadTtcHeader(collection, out var faceOffsets));
+        var faces = faceOffsets.Select(offset => ReadFace(collection, offset)).ToList();
+
+        // Assert: each face has its own names and style
+        Assert.Equal(3, faces.Count);
+        Assert.Multiple(
+            () => Assert.Equal("Sample Sans", faces[0].Name.FamilyName),
+            () => Assert.Equal("Regular", faces[0].Name.SubfamilyName),
+            () => Assert.False(faces[0].Style.IsBold),
+            () => Assert.Equal(false, faces[0].Style.IsSerif),
+            () => Assert.Equal("Sample Serif", faces[1].Name.FamilyName),
+            () => Assert.Equal("Bold", faces[1].Name.SubfamilyName),
+            () => Assert.True(faces[1].Style.IsBold),
+            () => Assert.Equal(700, faces[1].Style.WeightClass),
+            () => Assert.Equal(true, faces[1].Style.IsSerif),
+            () => Assert.Equal("Sample Mono", faces[2].Name.FamilyName),
+            () => Assert.True(faces[2].Style.IsItalic),
+            () => Assert.True(faces[2].Style.IsFixedPitch),
+            () => Assert.False(faces[2].Style.IsEmbeddable),
+            () => Assert.Null(faces[2].Style.IsSerif));
+    }
+
+    /// <summary>
+    ///     Validates that missing or damaged optional tables are absent information and not an error.
+    /// </summary>
+    [Fact]
+    public void SfntReading_Identity_MissingOptionalTables_AreAbsentInformation()
+    {
+        // Arrange: a face with no optional table at all, and a face whose name, OS/2, and post tables are too short
+        var bare = SyntheticFontBuilder.MinimalValid(macStyle: 3).Build();
+        var damaged = SyntheticFontBuilder.MinimalValid()
+            .AddTable("name", new byte[] { 0, 0, 0, 1 })
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(900, 0x21).Take(5).ToArray())
+            .AddTable("post", SyntheticFontBuilder.Post(1).Take(9).ToArray())
+            .Build();
+
+        // Act: read both faces
+        var bareFace = ReadFace(bare, 0);
+        var damagedFace = ReadFace(damaged, 0);
+
+        // Assert: the bare face takes its style from head.macStyle and has no names, and the damaged face is
+        // accepted with only the information that its short tables can hold
+        Assert.Multiple(
+            () => Assert.Null(bareFace.Name.FamilyName),
+            () => Assert.True(bareFace.Style.IsBold),
+            () => Assert.True(bareFace.Style.IsItalic),
+            () => Assert.Equal(700, bareFace.Style.WeightClass),
+            () => Assert.Equal(0, bareFace.Style.FsType),
+            () => Assert.Null(bareFace.Style.IsSerif),
+            () => Assert.Null(damagedFace.Name.FamilyName),
+            () => Assert.False(damagedFace.Style.IsBold),
+            () => Assert.False(damagedFace.Style.IsFixedPitch),
+            () => Assert.Equal(400, damagedFace.Style.WeightClass));
+    }
+
+    /// <summary>
+    ///     Reads the names and the style of one face from its tables, the way the header reader of the subsystem does.
+    /// </summary>
+    /// <param name="data">The font data (the whole collection for a face of a collection).</param>
+    /// <param name="offsetTableStart">The offset of the offset table of the face.</param>
+    /// <returns>The name table and the style table of the face.</returns>
+    private static (NameTable Name, StyleTable Style) ReadFace(byte[] data, int offsetTableStart)
+    {
+        var container = SfntContainer.Parse(data, offsetTableStart);
+        var name = container.TryGetTable("name", out var nameRange)
+            ? NameTable.Parse(data, nameRange.Offset, nameRange.Length)
+            : NameTable.Empty;
+        Assert.True(container.TryGetTable("head", out var head));
+        var macStyle = SfntContainer.ReadUInt16(data, head.Offset + 44);
+        (int Offset, int Length)? os2 = container.TryGetTable("OS/2", out var os2Range) ? os2Range : null;
+        (int Offset, int Length)? post = container.TryGetTable("post", out var postRange) ? postRange : null;
+        return (name, StyleTable.Parse(data, macStyle, os2, post));
+    }
+
+    /// <summary>
     ///     Parses the container, or every face of the collection, of font data.
     /// </summary>
     /// <param name="data">The font data.</param>

@@ -73,6 +73,19 @@ sections:
                   - SfntContainer_TryReadTtcHeader_FaceCountFarBeyondData_ThrowsInvalidDataException
                   - SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_ThrowsInvalidDataException
 
+              - id: Fonts-SfntContainer-RangeCheck
+                title: >-
+                  The SfntContainer unit shall reject a null array with ArgumentNullException, and a table range that is
+                  negative or not inside the data (also when its offset and length would overflow 32-bit arithmetic)
+                  with ArgumentOutOfRangeException, for the use of the table readers.
+                justification: |
+                  The table readers trust the range that they are given; a range that did not come from a validated
+                  table directory is a programming error that must be reported at once instead of being read.
+                tests:
+                  - SfntContainer_RequireRange_RangeInsideData_DoesNotThrow
+                  - SfntContainer_RequireRange_RangeOutsideData_ThrowsArgumentOutOfRangeException
+                  - SfntContainer_RequireRange_NullData_ThrowsArgumentNullException
+
               - id: Fonts-SfntContainer-BigEndian
                 title: >-
                   The SfntContainer unit shall read 16-bit and 32-bit signed and unsigned integers as big-endian values

@@ -25,7 +25,32 @@ sections:
               - Fonts-SfntContainer-Directory
               - Fonts-SfntContainer-Validation
               - Fonts-SfntContainer-Collections
+              - Fonts-SfntContainer-RangeCheck
               - Fonts-SfntContainer-BigEndian
             tests:
               - SfntReading_Structure_CollectionFaces_AreLocatedIndependently
               - SfntReading_Structure_MalformedStructure_IsReportedAsInvalidData
+
+          - id: Fonts-SfntReading-Identity
+            title: >-
+              The SfntReading subsystem shall resolve the family name, subfamily name, full name, and PostScript name of
+              each face of a font file from its name table, and its bold, italic, fixed-pitch, weight class, embedding
+              permission, and serif class information from its head, OS/2, and post tables, and shall treat an optional
+              table that is missing or too short as absent information and not as an error.
+            justification: |
+              These are the properties by which a face is chosen and matched; they must come from the font itself, for
+              every face of a collection, and a font that lacks an optional table is still a usable font.
+            children:
+              - Fonts-NameTable-Resolve
+              - Fonts-NameTable-Preference
+              - Fonts-NameTable-Decoding
+              - Fonts-NameTable-Tolerance
+              - Fonts-StyleTable-BoldItalic
+              - Fonts-StyleTable-FixedPitch
+              - Fonts-StyleTable-Weight
+              - Fonts-StyleTable-Embedding
+              - Fonts-StyleTable-SerifClass
+              - Fonts-StyleTable-Tolerance
+            tests:
+              - SfntReading_Identity_CollectionFaces_NamesAndStyleAreResolved
+              - SfntReading_Identity_MissingOptionalTables_AreAbsentInformation

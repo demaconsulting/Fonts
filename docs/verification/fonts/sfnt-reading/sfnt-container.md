@@ -76,6 +76,15 @@ absolute in the file); an ordinary font and data shorter than the tag report fal
 declares zero faces, that declares two faces without an offset table, that declares `uint.MaxValue` faces (rejected
 before any allocation), and whose face offset lies beyond the data all throw `InvalidDataException`.
 
+##### Fonts-SfntContainer-RangeCheck: Range Check
+
+**Tests**: `SfntContainer_RequireRange_RangeInsideData_DoesNotThrow`,
+`SfntContainer_RequireRange_RangeOutsideData_ThrowsArgumentOutOfRangeException`,
+`SfntContainer_RequireRange_NullData_ThrowsArgumentNullException`
+
+The whole data, a middle range, and an empty range at the end pass; a negative offset, a negative length, a range one
+byte too long, and `int.MaxValue` for both values are rejected; a null array is rejected.
+
 ##### Fonts-SfntContainer-BigEndian: Primitive Readers
 
 **Tests**: `SfntContainer_ReadUInt16_BigEndianRegardlessOfHostEndianness_ReturnsExpectedValue`,
@@ -90,5 +99,5 @@ bytes and read them back.
 
 The tests of the dropped members (`RequireTable`, `ReadF2Dot14`) are not ported. New tests cover the null argument, the
 negative and the near-`int.MaxValue` start, the boundary of a table that ends exactly at the data end and one byte
-beyond it, the duplicate tag, an absurd face count and a face offset beyond the data, `IsRecognizedVersion`, and
-`ReadInt32`. The synthetic fonts come from the shared `SyntheticFontBuilder` of this repository.
+beyond it, the duplicate tag, an absurd face count and a face offset beyond the data, `IsRecognizedVersion`,
+`RequireRange`, and `ReadInt32`. The synthetic fonts come from the shared `SyntheticFontBuilder` of this repository.

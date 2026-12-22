@@ -160,6 +160,38 @@ reviews:
       - "docs/verification/fonts/sfnt-reading/sfnt-container.md"            # unit verification
       - "src/DemaConsulting.Fonts/SfntReading/SfntContainer.cs"             # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntContainerTests.cs"  # unit tests
+
+  # Fonts-SfntReading-NameTable Review (one per unit)
+  - id: Fonts-SfntReading-NameTable
+    title: Review that Fonts SfntReading NameTable Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/name-table.yaml"                 # unit requirements
+      - "docs/design/fonts/sfnt-reading/name-table.md"                      # unit design
+      - "docs/verification/fonts/sfnt-reading/name-table.md"                # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/NameTable.cs"                 # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/NameTableTests.cs"     # unit tests
+
+  # Fonts-SfntReading-StyleTable Review (one per unit)
+  - id: Fonts-SfntReading-StyleTable
+    title: Review that Fonts SfntReading StyleTable Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/style-table.yaml"                # unit requirements
+      - "docs/design/fonts/sfnt-reading/style-table.md"                     # unit design
+      - "docs/verification/fonts/sfnt-reading/style-table.md"               # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/StyleTable.cs"                # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/StyleTableTests.cs"    # unit tests
   - id: FontsLiberation-Architecture
     title: Review that FontsLiberation Architecture Satisfies Requirements
     context:

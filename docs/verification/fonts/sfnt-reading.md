@@ -38,6 +38,23 @@ Wraps three synthetic faces (one with a `name` table, one with CFF outlines) in 
 header, parses every face through its own offset, and asserts that each face reports its own tables and that every table
 range lies inside the file.
 
+#### Fonts-SfntReading-Identity: Names And Style Of Collection Faces
+
+**Test**: `SfntReading_Identity_CollectionFaces_NamesAndStyleAreResolved`
+
+Builds three faces (a regular sans face, a bold serif face with a typographic family, and an italic fixed-pitch face
+that must not be embedded and that has Macintosh-only names), wraps them in a collection, reads every face through its
+offset with the container, the name table, and the style table, and asserts the names, the bold, italic, and fixed-pitch
+flags, the weight class, the serif class (serif, sans serif, unknown), and the embedding permission of each.
+
+#### Fonts-SfntReading-Identity: Missing Optional Tables Are Absent Information
+
+**Test**: `SfntReading_Identity_MissingOptionalTables_AreAbsentInformation`
+
+Reads a face with no `name`, `OS/2`, or `post` table (its style comes from `head.macStyle` only, with weight 700, no
+embedding restriction, and an unknown serif class) and a face whose three tables are too short (it is accepted and
+yields no names and the default style).
+
 #### Fonts-SfntReading-Structure: Malformed Structure Is Reported As Invalid Data
 
 **Test**: `SfntReading_Structure_MalformedStructure_IsReportedAsInvalidData`

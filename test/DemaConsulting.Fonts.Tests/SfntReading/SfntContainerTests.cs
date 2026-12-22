@@ -345,6 +345,49 @@ public class SfntContainerTests
     }
 
     /// <summary>
+    ///     Proves that RequireRange accepts a range that is inside the data, including the whole data and an empty range at
+    ///     its end.
+    /// </summary>
+    [Fact]
+    public void SfntContainer_RequireRange_RangeInsideData_DoesNotThrow()
+    {
+        // Arrange: ten bytes of data
+        var data = new byte[10];
+
+        // Act / Assert: the whole data, a middle range, and an empty range at the end are all inside
+        Assert.Null(Record.Exception(() => SfntContainer.RequireRange(data, 0, 10)));
+        Assert.Null(Record.Exception(() => SfntContainer.RequireRange(data, 3, 4)));
+        Assert.Null(Record.Exception(() => SfntContainer.RequireRange(data, 10, 0)));
+    }
+
+    /// <summary>
+    ///     Proves that RequireRange rejects a range that is not inside the data.
+    /// </summary>
+    [Fact]
+    public void SfntContainer_RequireRange_RangeOutsideData_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange: ten bytes of data
+        var data = new byte[10];
+
+        // Act / Assert: a negative offset, a negative length, a range one byte too long, and an offset plus length that
+        // would overflow 32-bit arithmetic are all rejected
+        Assert.Throws<ArgumentOutOfRangeException>(() => SfntContainer.RequireRange(data, -1, 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SfntContainer.RequireRange(data, 0, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SfntContainer.RequireRange(data, 5, 6));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SfntContainer.RequireRange(data, int.MaxValue, int.MaxValue));
+    }
+
+    /// <summary>
+    ///     Proves that RequireRange rejects a null data argument.
+    /// </summary>
+    [Fact]
+    public void SfntContainer_RequireRange_NullData_ThrowsArgumentNullException()
+    {
+        // Arrange/Act/Assert: a null array is a programming error
+        Assert.Throws<ArgumentNullException>(() => SfntContainer.RequireRange(null!, 0, 0));
+    }
+
+    /// <summary>
     ///     Proves that ReadUInt16 reads big-endian values.
     /// </summary>
     /// <param name="value">The value to round-trip.</param>

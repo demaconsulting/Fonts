@@ -229,4 +229,46 @@ public class FontsTests
         Assert.True(container.TryGetTable("head", out _));
         Assert.Multiple(failures.Select<Exception?, Action>(failure => () => Assert.IsType<InvalidDataException>(failure)).ToArray());
     }
+
+    /// <summary>
+    ///     Validates that the names and the style of a font file are read from its header tables.
+    /// </summary>
+    /// <remarks>
+    ///     The font readers are internal until the public face API exposes them, so this system test drives the internal
+    ///     table readers through the internal visibility of the library to this test assembly, with a synthetic bold
+    ///     serif face.
+    /// </remarks>
+    [Fact]
+    public void Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle()
+    {
+        // Arrange: a synthetic face with names, a bold serif OS/2 table that may be embedded, and a post table
+        var font = SyntheticFontBuilder.MinimalValid(macStyle: 1)
+            .AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "System Serif"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 2, "Bold"),
+            }))
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(700, 0x20, fsType: 0, sFamilyClass: 0x0105))
+            .AddTable("post", SyntheticFontBuilder.Post(0))
+            .Build();
+
+        // Act: find the tables and read the names and the style
+        var container = SfntContainer.Parse(font);
+        Assert.True(container.TryGetTable("name", out var nameRange));
+        Assert.True(container.TryGetTable("OS/2", out var os2Range));
+        Assert.True(container.TryGetTable("post", out var postRange));
+        var name = NameTable.Parse(font, nameRange.Offset, nameRange.Length);
+        var style = StyleTable.Parse(font, 1, os2Range, postRange);
+
+        // Assert: the identity and the style of the face
+        Assert.Multiple(
+            () => Assert.Equal("System Serif", name.FamilyName),
+            () => Assert.Equal("Bold", name.SubfamilyName),
+            () => Assert.True(style.IsBold),
+            () => Assert.False(style.IsItalic),
+            () => Assert.False(style.IsFixedPitch),
+            () => Assert.Equal(700, style.WeightClass),
+            () => Assert.True(style.IsEmbeddable),
+            () => Assert.Equal(true, style.IsSerif));
+    }
 }

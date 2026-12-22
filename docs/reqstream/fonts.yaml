@@ -154,3 +154,17 @@ sections:
           - Fonts-SfntReading-Structure
         tests:
           - Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData
+
+      - id: Fonts-Core-FontIdentity
+        title: >-
+          The library shall read, from the header tables of a TrueType or OpenType font file, the family name and the
+          subfamily name of a face, whether it is bold, italic, or fixed pitch, its weight class, whether its license
+          permits embedding it, and whether it is a serif design, without reading the glyph data.
+        tags: [system]
+        justification: |
+          Choosing a face for a document needs its identity and its style, and offering a font that the user brings (a
+          file, a folder, or the fonts of the system) needs them without loading megabytes of outlines for every file.
+        children:
+          - Fonts-SfntReading-Identity
+        tests:
+          - Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle

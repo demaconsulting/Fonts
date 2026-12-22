@@ -65,6 +65,13 @@ Looks the tag up in the directory; returns false when the face has no such table
 True for the three accepted `sfntVersion` values. Exists so that the in-memory parser and the stream reader accept
 exactly the same versions.
 
+##### RequireRange(byte[] data, int offset, int length)
+
+The shared precondition check of the table readers: throws `ArgumentNullException` for a null array and
+`ArgumentOutOfRangeException` for a negative offset or length, or a range that is not inside the data (in `long`
+arithmetic, so that `int.MaxValue` values cannot overflow). A range that comes from `Parse` always passes; the check
+exists so that a range that did not come from a validated directory is reported at once and never read.
+
 ##### ReadUInt16, ReadInt16, ReadUInt32, ReadInt32, ReadTag
 
 Compose the value from single bytes, big-endian, so that the result is independent of the host byte order and no
@@ -99,7 +106,7 @@ The unit is a port of the table directory reader of the font code of the CanvasN
 - Members that serve rendering or PDF embedding and have no caller in this library are not ported: `LooksLikeSfnt`,
   `RequireTable`, and `ReadF2Dot14`.
 - The format constants are `internal` members of this class and are shared with the stream reader, instead of being
-  declared twice, and `IsRecognizedVersion` is new for the same reason.
+  declared twice, and `IsRecognizedVersion` and `RequireRange` are new for the same sharing.
 - `Parse` and `TryReadTtcHeader` now throw `ArgumentNullException` for a null array (the source threw
   `NullReferenceException`), so that a null is a documented programming error.
 - `ReadTag` builds the tag with a character array because `string.Create` does not exist on .NET Standard 2.0, and the

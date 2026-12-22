@@ -290,6 +290,26 @@ internal sealed class SfntContainer
     public static int ReadInt32(byte[] data, int offset) => (int)ReadUInt32(data, offset);
 
     /// <summary>
+    ///     Checks that a table range lies inside the data it is read from; the table readers call it first, so that a
+    ///     range that was not validated by the table directory is a reported programming error and never an index error.
+    /// </summary>
+    /// <param name="data">The data. Must not be null.</param>
+    /// <param name="offset">The offset of the table.</param>
+    /// <param name="length">The length of the table.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when the offset or the length is negative or the range is not inside <paramref name="data"/>.
+    /// </exception>
+    internal static void RequireRange(byte[] data, int offset, int length)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (offset < 0 || length < 0 || (long)offset + length > data.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(length), "The table range is not inside the font data.");
+        }
+    }
+
+    /// <summary>
     ///     Reads a four-character table tag, one character per byte (Latin-1).
     /// </summary>
     /// <param name="data">The data to read from.</param>

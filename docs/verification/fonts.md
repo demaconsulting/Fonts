@@ -111,6 +111,15 @@ table and table directory; asserts that the valid font has its tables and that e
 them, so this test drives the internal table directory reader through the internal visibility of the library to the test
 assembly.
 
+### Integration: Font Identity
+
+**Test**: `Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle`
+
+Builds a synthetic bold serif face with names, an `OS/2` table, and a `post` table, finds its tables, and asserts that
+the family and subfamily names, the bold, italic, and fixed-pitch flags, the weight class, the embedding permission, and
+the serif class are read from them. Like the malformed font data scenario it drives the internal readers until the
+public face API exposes them.
+
 ### Package: No Font Data
 
 **Test**: `FontsPackage_NuGetPackageContents` (FileAssert)
