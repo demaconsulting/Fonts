@@ -170,9 +170,11 @@ no consumer code is part of this library.
   read separately from the same file, or two copies of the same bytes, are one key when they have the same family and
   style (make the faces the same way each time: the same `WithFamily` and `WithStyle`), so a consumer need not take care
   to read a file once. A file face and a bytes face of equal content are two keys.
-- **Runs.** `GlyphFallback.SplitRuns(primary, text, chain)` gives the runs of a text that each have one face, with white
-  space, invisible characters, and combining marks kept with the previous run, so a renderer need not rewrite that
-  handling; it hands each run to its shaper with the font object of `run.Face`.
+- **Runs.** `GlyphFallback.SplitRuns(primary, text, chain)` gives the runs of a text that each have one face: white
+  space goes to the primary face when it maps it (the space after a fallback glyph is not measured with the fallback
+  font), and combining marks, joiners, variation selectors, emoji modifiers, tag characters, and the other default
+  ignorable characters stay with the glyph before them, so a renderer need not rewrite that handling; it hands each run
+  to its shaper with the font object of `run.Face`.
 - **Theme fonts.** A consumer that reads a theme through a sandbox (bytes, not paths) builds faces with
   `FontFace.FromBytes`, names them as the theme does with `WithFamily` and gives them the style of the slot with
   `WithStyle`, and registers them in `FontResolverOptions.AdditionalFaces`; the standard chain stays the fallback and

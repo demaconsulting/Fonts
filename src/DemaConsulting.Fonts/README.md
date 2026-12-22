@@ -126,7 +126,8 @@ foreach (int codePoint in GlyphFallback.FindMissing(primary.Face, "a \u4E2D", ch
     Console.WriteLine($"No font has U+{codePoint:X4}");
 }
 
-// The runs of a text that are each drawn with one face (white space and combining marks stay with the run before)
+// The runs of a text that are each drawn with one face (white space the primary face maps belongs to the primary face;
+// marks, joiners, and variation selectors stay with the glyph before them)
 foreach (GlyphRun run in GlyphFallback.SplitRuns(primary.Face, "a \u221D b", chain))
 {
     Console.WriteLine($"{run.Face.Family}: {run.Start}+{run.Length}, covered: {run.IsCovered}");

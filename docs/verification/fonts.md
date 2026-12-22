@@ -202,17 +202,20 @@ absent. The two tests are the evidence of `Fonts-Core-FallbackChain` (the order)
 ### Integration: Fallback Candidates for a Design and Style, and Runs of a Text
 
 **Tests**: `Fonts_SystemIntegration_FallbackCandidates_DesignAndStyle_AreTheBestFacesOfTheStages`,
-`Fonts_SystemIntegration_GlyphRuns_ThemeFontAndBundledFonts_AreSplitIntoRunsOfOneFace`
+`Fonts_SystemIntegration_GlyphRuns_ThemeFontAndBundledFonts_AreSplitIntoRunsOfOneFace`,
+`Fonts_SystemIntegration_GlyphRuns_SpaceAfterEmoji_BelongsToThePrimaryFace`
 
 The candidates test asks the real chain for the fallback of a bold serif font and of an italic monospace font by flags
 only: six faces, the first the Liberation Serif Bold and Liberation Mono Italic faces, the same list that a face with
 those traits gets, and the five stages of the Noto fonts after it
 (`Fonts-Core-FallbackCandidatesByTraits`). The runs test is the flow of a renderer with a theme font read as bytes: the
-text `x ✓ ❌ 中 x` is split with the theme face (named `Brand`) as the primary face and the real chain into runs of the
-theme font (where it covers the character), Noto Sans Math (✓), Noto Emoji (❌), and the theme font again with the
-coverage flag false for the ideograph that no font has; the white space stays with the run before it; the same split for
+text `x ✓ ❌ 中 x` is split with the theme face (named `Brand`, which covers `x` and the space) as the primary face and
+the real chain into runs of the theme font (where it covers the character, with every space), Noto Sans Math (✓), Noto
+Emoji (❌), and the theme font again with the coverage flag false for the ideograph that no font has; the same split for
 a second face that was made from a copy of the same bytes is equal run by run, and a cache that is keyed by the face has
-three entries (`Fonts-Core-GlyphRuns`).
+three entries (`Fonts-Core-GlyphRuns`). The space test splits `❌ ` and `ok ❌ done` with Liberation Sans Regular as
+the primary face and the real chain and asserts that the space is in the run of Liberation Sans, never in the run of
+Noto Emoji (whose space is much wider).
 
 ### Integration: Glyph Fallback with the Real Fonts
 

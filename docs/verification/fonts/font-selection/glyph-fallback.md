@@ -84,45 +84,64 @@ has nothing missing.
 **Tests**: `GlyphFallback_SplitRuns_BmpText_SplitsWhereTheFaceChanges`,
 `GlyphFallback_SplitRuns_UnresolvedCjk_IsAnUncoveredRunOfThePrimaryFace`,
 `GlyphFallback_SplitRuns_EveryCharacter_IsResolvedLikeResolve`,
-`GlyphFallback_SplitRuns_WhiteSpace_StaysWithThePreviousRun`,
+`GlyphFallback_SplitRuns_WhiteSpace_BelongsToThePrimaryFaceWhenItCoversIt`,
+`GlyphFallback_SplitRuns_SpaceAroundFallbackGlyphs_GoesToThePrimaryFace`,
+`GlyphFallback_SplitRuns_WhiteSpaceThePrimaryLacks_FollowsThePreviousRun`,
+`GlyphFallback_SplitRuns_LeadingTrailingAndOnlyWhiteSpace_UsesThePrimaryFace`,
 `GlyphFallback_SplitRuns_CombiningMarksAndInvisibleCharacters_AttachToThePreviousRun`,
+`GlyphFallback_SplitRuns_VariationSelector_StaysWithTheGlyphBefore`,
+`GlyphFallback_SplitRuns_MarksModifiersAndTags_StayWithTheGlyphBefore`,
+`GlyphFallback_SplitRuns_CharacterAfterAJoiner_IsResolvedOnItsOwn`,
 `GlyphFallback_SplitRuns_AttachedCharacterAtTheStart_UsesThePrimaryFace`,
 `GlyphFallback_SplitRuns_LoneSurrogates_AreReplacementCharacters`,
 `GlyphFallback_SplitRuns_LoneSurrogate_ResolvesAsTheReplacementCharacter`,
 `GlyphFallback_SplitRuns_SurrogatePairs_AreNeverSplit`,
 `GlyphFallback_SplitRuns_EmojiAfterText_AndJoinerSequences_FormRuns`,
 `GlyphFallback_SplitRuns_SymbolsAndCjkOverBundledFonts_UseTheFontsOfTheChain`,
+`GlyphFallback_SplitRuns_BundledFonts_SpaceBelongsToThePrimaryAndEmojiSequencesStayTogether`,
 `GlyphFallback_SplitRuns_FacesOfEqualPrimaries_AreEqualAndKeyACache`,
 `GlyphFallback_SplitRuns_EmptyTextAndNullArguments_GiveEmptyListAndExceptions`,
 `GlyphFallback_SplitRuns_EveryCharacter_NeverThrowsAndIsWellFormed`
 
 These tests live in `GlyphFallbackSplitRunsTests.cs`, over a synthetic primary face (it covers `a`, `b`, the space, and
 the combining acute accent), the synthetic standard chain, and, for characters outside the Basic Multilingual Plane (the
-synthetic cmap is BMP only), the real bundled fonts. A text of the primary face, Liberation Sans, and Noto Sans Math
-characters is split where the face changes and adjacent characters of one face are one run (with the `GlyphRun` value
-checked field by field); two ideographs between letters are one uncovered run of the primary face; every character of a
-run has the face and the flag that `Resolve` gives, and with the empty chain there is one uncovered run for the
-characters that nobody covers; white space (a space, a tab, a line break) stays with the previous run; a combining mark,
-a zero width joiner, a variation selector, and a control character attach to the previous run, also when it is another
-face's and when the primary face covers the mark, and a joiner after an uncovered character joins that uncovered run; a
-leading mark, joiner, or space starts a run of the primary face whose flag says whether the primary maps it, and the
-next character joins it only for the same face and flag; a lone high or low surrogate, alone, doubled, reversed, or at
-the end, is one UTF-16 character judged as U+FFFD (a face that covers U+FFFD draws it); an emoji pair is one code point
-of two characters in a run of Noto Emoji after a text (with the space that follows it), a pair of emoji with a joiner
-and a variation selector is one run, and the status text of the consumer example (a check mark, a cross mark, a warning
-sign, a summation sign, and an ideograph) gives the faces of the spike (Noto Sans Math, Noto Emoji, Noto Sans Symbols 2,
-the primary, and the primary uncovered); the runs for a face and for an equal copy of it are equal and a dictionary
-keyed by the face has one entry for each face; an empty text gives an empty list and a null argument is refused with its
-name; and a text of all 65,536 UTF-16 characters in order and in reverse, of 1,536 astral characters, and of broken
-pairs gives well-formed runs (contiguous, none empty, none starting inside a pair, lengths adding up) without an
-exception.
+synthetic cmap is BMP only), the real bundled fonts. The rule under test **refines the earlier rule** that kept all
+white space with the previous run (the tests that encoded it were replaced): white space goes to the primary face when
+the primary face maps it, and the characters that are part of the glyph before them stay with it. A text of the primary
+face, Liberation Sans, and Noto Sans Math characters is split where the face changes and adjacent characters of one face
+are one run (with the `GlyphRun` value checked field by field); two ideographs between letters are one uncovered run of
+the primary face; every character of a run has the face and the flag that `Resolve` gives, and with the empty chain
+there is one uncovered run for the characters that nobody covers; a space that the primary face maps is a run of the
+primary face on both sides of a fallback glyph (`a ❌ b` is `a `, the cross mark, ` b`; `✓ ✓` is the mark, a space of
+the primary face, the mark; a cross mark and a space at the end gives the space to the primary face), while a tab and a
+line break, which the primary face lacks, follow the previous run; over a primary face without a space, and over one
+that maps only the no-break space and the em space, every kind of white space follows the rule (the primary face when it
+maps it, else the previous run, also an uncovered run, with the flag unchanged); leading, trailing, and only white space
+give runs of the primary face (an uncovered run when the primary face has no space); a combining mark (also after a
+fallback glyph that the primary face could draw the mark of), a zero width joiner, a variation selector (also after the
+cross mark and after a Liberation character), an emoji modifier, tag characters, and a control character attach to the
+previous run, also when it is another face's and when the primary face covers the mark, and a joiner after an uncovered
+character joins that uncovered run; a glyph after a joiner is resolved on its own, so a joiner between two glyphs of
+different faces splits the run there (and, with the real fonts, so does a woman with a laptop, whose laptop is in Noto
+Sans Symbols 2), while a family sequence and a cross mark with the emoji variation selector stay in one run of Noto
+Emoji; a leading mark, joiner, or space starts a run of the primary face whose flag says whether the primary maps it,
+and the next character joins it only for the same face and flag; a lone high or low surrogate, alone, doubled, reversed,
+or at the end, is one UTF-16 character judged as U+FFFD (a face that covers U+FFFD draws it); an emoji pair is one code
+point of two characters in a run of Noto Emoji after a text (the spaces around it belong to Liberation Sans), a pair of
+emoji with a joiner and a variation selector is one run, and the status text of the consumer example (a check mark, a
+cross mark, a warning sign, a summation sign, and an ideograph) gives the faces of the spike (Noto Sans Math, Noto
+Emoji, Noto Sans Symbols 2, the primary, and the primary uncovered, with the spaces in runs of the primary); the runs
+for a face and for an equal copy of it are equal and a dictionary keyed by the face has one entry for each face; an
+empty text gives an empty list and a null argument is refused with its name; and a text of all 65,536 UTF-16 characters
+in order and in reverse, of 1,536 astral characters, and of broken pairs gives well-formed runs (contiguous, none empty,
+none starting inside a pair, lengths adding up) without an exception.
 
 #### Requirements Coverage
 
 - **`Fonts-GlyphFallback-Classification`**: five tests above
 - **`Fonts-GlyphFallback-Resolve`**: ten tests above
 - **`Fonts-GlyphFallback-FindMissing`**: three tests above
-- **`Fonts-GlyphFallback-SplitRuns`**: fourteen tests above
+- **`Fonts-GlyphFallback-SplitRuns`**: twenty-one tests above
 
 #### Intentional Differences From The Source
 

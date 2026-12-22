@@ -90,8 +90,9 @@ With the aliases on, a Segoe UI among the additional faces and a Verdana appende
 **Test**: `FontSelection_SplitRuns_TextIsSplitByTheFacesOfTheChain`
 
 Splits a text with a letter, a math symbol with a combining mark, a dingbat, an emoji, and an ideograph, with spaces
-between, over the primary face that the resolver chose for `Arial` and the chain: one run for each face, the spaces and
-the mark with the run before them, and the ideograph as a run of the primary face that is not covered.
+between, over the primary face that the resolver chose for `Arial` (a synthetic Liberation face that has no space) and
+the chain: one run for each face, the spaces (which the primary face does not map) and the mark with the run before
+them, and the ideograph as a run of the primary face that is not covered.
 
 #### Evidence Of The Decomposed Resolver And Chain Requirements
 

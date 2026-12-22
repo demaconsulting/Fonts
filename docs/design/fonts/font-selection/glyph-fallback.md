@@ -62,24 +62,41 @@ UTF-16 characters, a lone surrogate is U+FFFD of one) and builds `GlyphRun` valu
 `IsCovered`; a `readonly record struct`, so two runs are equal by `FontFace.Equals` of the faces and the numbers). For
 each code point:
 
-1. A code point that is *attached* (it does not need a glyph, that is white space, a control, a joiner, a variation
-   selector, or a format character, or it is a combining mark of the general category `Mn`, `Me`, or `Mc` by
-   `CharUnicodeInfo`) is added to the length of the last run when there is one. It decides nothing: not the face and not
-   the coverage flag, so a mark follows the face of its base character even when the primary face covers the mark and
-   the base is drawn by another face, and a joiner sequence is not split.
-2. Otherwise (and for an attached code point at the very start, where there is no run) the code point is resolved with
-   `Resolve(primary, codePoint, chain)`. When there is a last run with the same face (`Equals`) and the same flag, the
-   run is extended; otherwise a new run starts. For an attached code point at the start the resolution is that of the
-   primary face (`Resolve` returns the primary, covered when it maps the character), so the run is a run of the primary
-   face whose flag says whether the primary face maps that first character; the next character joins it only when it
-   resolves to the same face with the same flag.
+1. A code point that is *joined* (visually part of the character before it: a combining mark of the general category
+   `Mn`, `Me`, or `Mc` by `CharUnicodeInfo`, an emoji modifier U+1F3FB to U+1F3FF, an ignorable character by
+   `IsIgnorable` (joiners, variation selectors, tag characters and other format characters, controls that are not white
+   space, non-characters), or a Unicode `Default_Ignorable_Code_Point` from the table in the code) is added to the
+   length of the last run when there is one. It decides nothing: not the face and not the coverage flag, so a mark
+   follows the face of its base character even when the primary face covers the mark and the base is drawn by another
+   face, and a joiner or a variation selector never splits a glyph.
+2. Otherwise a code point of *white space* (`codePoint <= 0xFFFF && char.IsWhiteSpace((char)codePoint)`, the Unicode
+   `White_Space` property: U+0009 to U+000D, the space, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029,
+   U+202F, U+205F, U+3000) belongs to the *primary* face, covered, when `primary.Covers(codePoint)`; the
+   chain is not consulted. Only when the primary face does not map it does it follow the last run (the flag unchanged).
+3. Otherwise the code point is resolved with `Resolve(primary, codePoint, chain)`.
+4. For a joined code point or a white space code point the primary face does not map at the very start, where there is
+   no run, the face is the primary face, covered when it maps the character. The face and the flag of steps 2 to 4 are
+   then merged: when there is a last run with the same face (`Equals`) and the same flag, the run is extended; otherwise
+   a new run starts. The next character joins a run that started at the text start only when it resolves to the same
+   face with the same flag.
+
+This **refines the earlier rule** of the unit, under which all white space, joined characters, and marks stayed with the
+previous run. That rule put the space of `"❌ "` into the Noto Emoji run, where it was measured with the 1.27 em space
+of Noto Emoji (35.6 pt where the primary face's space gave 21.6 pt in the observed case). The refined rule keeps the
+characters that cannot be separated from the glyph before them with it, and gives the spaces back to the primary face:
+`"a ❌ b"` is `"a "` (primary), `"❌"` (Noto Emoji), and `" b"` (primary). The rule is per code point and deterministic,
+not a sequence shaper: the glyph after a zero width joiner is resolved on its own, so a joiner sequence whose parts lie
+in different faces of the chain (a woman and a laptop: U+1F4BB is in Noto Sans Symbols 2, which precedes Noto Emoji)
+splits at the joiner, and sequence-aware shaping is the consumer's job.
 
 The runs are contiguous and cover the text (the lengths add up to the length of the text), no run is empty, and none
 starts inside a surrogate pair; an empty text gives an empty list. The function allocates one list and does one
-`Resolve` for each non-attached code point (the best faces of the chain are cached by design and style), so it is linear
-in the text. Alternatives that were weighed: returning the text of a run (`GlyphRun(Face, Text, IsCovered)` in the first
-sketch) was rejected for `Start` and `Length`, which cost no allocation and let the caller keep the original string;
-attaching a combining mark to the face that covers it was rejected because shaping needs base and mark in one font.
+`Resolve` for each code point that is neither joined nor white space (the best faces of the chain are cached by design
+and style), so it is linear in the text. Alternatives that were weighed: returning the text of a run
+(`GlyphRun(Face, Text, IsCovered)` in the first sketch) was rejected for `Start` and `Length`, which cost no allocation
+and let the caller keep the original string; attaching a combining mark to the face that covers it was rejected because
+shaping needs base and mark in one font; attaching all white space to the previous run was rejected (see above) because
+it gives a space the width of the fallback font.
 
 #### Error Handling
 

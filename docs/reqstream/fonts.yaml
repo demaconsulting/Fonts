@@ -393,17 +393,19 @@ sections:
       - id: Fonts-Core-GlyphRuns
         title: >-
           The library shall split a text into runs that are each drawn with one face, resolving each character as the
-          glyph fallback does, keeping white space, invisible characters, and combining marks with the run before them,
+          glyph fallback does, giving white space to the primary face when it maps it, keeping the characters that are
+          part of the glyph before them (marks, joiners, variation selectors) with the run before them,
           never splitting a surrogate pair, and reporting the run that no face covers.
         tags: [system]
         justification: |
           Every renderer that draws a text with fallback fonts needs the runs of one font; the rules for joiners, marks,
           white space, and surrogates are subtle and belong with the selection of the faces, so that the renderers do
-          not each rewrite them.
+          not each rewrite them; a space after a fallback glyph must keep the width of the primary face.
         children:
           - Fonts-FontSelection-GlyphFallback
         tests:
           - Fonts_SystemIntegration_GlyphRuns_ThemeFontAndBundledFonts_AreSplitIntoRunsOfOneFace
+          - Fonts_SystemIntegration_GlyphRuns_SpaceAfterEmoji_BelongsToThePrimaryFace
 
       - id: Fonts-Core-FontResolve
         title: >-

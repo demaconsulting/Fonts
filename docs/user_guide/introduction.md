@@ -313,10 +313,19 @@ faces; reading glyph outlines and shaping are yours.
 
 `SplitRuns` resolves each code point as `Resolve` does and merges adjacent code points with the same face and coverage
 into one run. `Start` and `Length` count UTF-16 characters; a surrogate pair is never split and a lone surrogate counts
-as U+FFFD. White space, invisible characters (a joiner, a variation selector, a control character), and combining marks
-stay with the run before them, whatever its face, and do not change its `IsCovered` flag (at the very start of the text
-they begin a run of the primary face). An empty text gives an empty list, and no text throws. The faces of the runs are
-compared with `Equals`, so a dictionary keyed by the face is a cache of your renderer fonts.
+as U+FFFD. White space belongs to the primary face whenever the primary face maps it (so the space after a fallback
+glyph is not measured with the fallback font's space: U+274C, a space, and `x` give the cross mark from Noto Emoji and
+then `" x"` in the primary face); only white space that the primary face lacks follows the run before it, with its
+`IsCovered` flag unchanged. White space is a code point of the Basic Multilingual Plane for which `char.IsWhiteSpace` is
+true: the tab and the line breaks, the space, U+0085, the no-break space U+00A0, and the Unicode space characters such
+as U+2003. A character that is visually part of the glyph before it always stays with the run before it, whatever its
+face, and does not change its `IsCovered` flag: a combining mark, a zero width joiner or non-joiner, a variation
+selector, an emoji modifier (U+1F3FB-U+1F3FF), a tag character, and the other default-ignorable format characters
+(`IsIgnorable` and the Unicode `Default_Ignorable_Code_Point` ranges); at the very start of the text they begin a run of
+the primary face. The rule is per code point and not sequence-aware: the glyph after a zero width joiner is resolved on
+its own, so an emoji sequence whose parts are in different faces of the chain is split there, and the shaping of a
+sequence is yours. An empty text gives an empty list, and no text throws. The faces of the runs are compared with
+`Equals`, so a dictionary keyed by the face is a cache of your renderer fonts.
 
 ### FontResolver, FontResolverOptions, ResolvedFont, and FontSource
 

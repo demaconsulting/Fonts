@@ -69,26 +69,40 @@ sections:
                   The GlyphFallback unit shall split a text into runs, in text order and without a gap, of adjacent code
                   points that resolve to the same face (compared by Equals) with the same coverage as the resolution of
                   each code point, counting a surrogate pair as one code point that is never split, a lone surrogate as
-                  U+FFFD, and the start and the length in UTF-16 characters; shall attach white space, invisible
-                  characters, and combining marks to the previous run (to a run of the chosen face at the start of the
-                  text) without changing its coverage flag; shall return an empty list for an empty text; shall not
+                  U+FFFD, and the start and the length in UTF-16 characters; shall give white space (a code point of
+                  the Basic Multilingual Plane for which char.IsWhiteSpace is true) to the primary face when the
+                  primary face maps it, and to the previous run, without changing its coverage flag, only when the
+                  primary face does not map it; shall keep a character that is visually part of the glyph before it (a
+                  combining mark, a joiner or non-joiner, a variation selector, an emoji modifier, a tag character, and
+                  another default-ignorable character) in the previous run without changing its coverage flag (a run of
+                  the chosen face at the start of the text); shall return an empty list for an empty text; shall not
                   throw for any text; and shall reject a null face, text, or chain.
                 justification: |
                   Every consumer that draws a text with fallback fonts needs the runs of one font, and each one would
                   otherwise rewrite the handling of joiners, marks, white space, and surrogates; a mark must be drawn by
-                  the font of its base character, and a joiner sequence must not be split.
+                  the font of its base character, a joiner sequence must not be split by a character that is part of a
+                  glyph, and a space must not take the width of the fallback font of the glyph before it (the space
+                  after a cross mark is measured with the face of the text, not with Noto Emoji). This refines the
+                  earlier rule that kept all white space with the previous run.
                 tests:
                   - GlyphFallback_SplitRuns_BmpText_SplitsWhereTheFaceChanges
                   - GlyphFallback_SplitRuns_UnresolvedCjk_IsAnUncoveredRunOfThePrimaryFace
                   - GlyphFallback_SplitRuns_EveryCharacter_IsResolvedLikeResolve
-                  - GlyphFallback_SplitRuns_WhiteSpace_StaysWithThePreviousRun
+                  - GlyphFallback_SplitRuns_WhiteSpace_BelongsToThePrimaryFaceWhenItCoversIt
+                  - GlyphFallback_SplitRuns_SpaceAroundFallbackGlyphs_GoesToThePrimaryFace
+                  - GlyphFallback_SplitRuns_WhiteSpaceThePrimaryLacks_FollowsThePreviousRun
+                  - GlyphFallback_SplitRuns_LeadingTrailingAndOnlyWhiteSpace_UsesThePrimaryFace
                   - GlyphFallback_SplitRuns_CombiningMarksAndInvisibleCharacters_AttachToThePreviousRun
+                  - GlyphFallback_SplitRuns_VariationSelector_StaysWithTheGlyphBefore
+                  - GlyphFallback_SplitRuns_MarksModifiersAndTags_StayWithTheGlyphBefore
+                  - GlyphFallback_SplitRuns_CharacterAfterAJoiner_IsResolvedOnItsOwn
                   - GlyphFallback_SplitRuns_AttachedCharacterAtTheStart_UsesThePrimaryFace
                   - GlyphFallback_SplitRuns_LoneSurrogates_AreReplacementCharacters
                   - GlyphFallback_SplitRuns_LoneSurrogate_ResolvesAsTheReplacementCharacter
                   - GlyphFallback_SplitRuns_SurrogatePairs_AreNeverSplit
                   - GlyphFallback_SplitRuns_EmojiAfterText_AndJoinerSequences_FormRuns
                   - GlyphFallback_SplitRuns_SymbolsAndCjkOverBundledFonts_UseTheFontsOfTheChain
+                  - GlyphFallback_SplitRuns_BundledFonts_SpaceBelongsToThePrimaryAndEmojiSequencesStayTogether
                   - GlyphFallback_SplitRuns_FacesOfEqualPrimaries_AreEqualAndKeyACache
                   - GlyphFallback_SplitRuns_EmptyTextAndNullArguments_GiveEmptyListAndExceptions
                   - GlyphFallback_SplitRuns_EveryCharacter_NeverThrowsAndIsWellFormed
