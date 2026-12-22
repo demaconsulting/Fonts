@@ -1,0 +1,77 @@
+---
+# Software Unit Requirements for FontResolver
+#
+# These requirements describe the design-level behavior of the FontResolver unit (with FontResolverOptions,
+# ResolvedFont, and FontSource): the order of the sources, the style, the options, and the failure report.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontSelection Requirements
+        sections:
+          - title: FontResolver Requirements
+            requirements:
+              - id: Fonts-FontResolver-Order
+                title: >-
+                  The FontResolver unit shall read a family list from left to right and use the first family that
+                  resolves: a generic keyword (or, when asked, a common alias) to the default face of its design in the
+                  chain, otherwise the additional directories, then, only when enabled, the installed fonts, then the
+                  families of the chain; shall resolve an empty list or an exhausted list to the default sans-serif face
+                  of the chain; and shall scan the additional directories once, with the bounds of the options, honoring
+                  cancellation.
+                justification: |
+                  The order makes the result deterministic and lets a caller predict it; a keyword is reserved by CSS
+                  and
+                  must not be hijacked by a font of that name, and a bounded one-time scan keeps a hostile folder from
+                  costing more than once.
+                tests:
+                  - FontResolver_Resolve_DefaultAndGenericKeywords_UseTheChain
+                  - FontResolver_Resolve_CommonAliases_AreMappedBeforeDirectoriesOnlyWhenRequested
+                  - FontResolver_Resolve_NamedFamily_SearchesDirectoriesThenSystemThenTheChain
+                  - FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle
+                  - FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput
+                  - FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo
+                  - FontResolver_Resolve_PrependedFace_BecomesTheDefault
+
+              - id: Fonts-FontResolver-Style
+                title: >-
+                  The FontResolver unit shall choose, within a family, the face whose bold and italic flags differ least
+                  from the request, the first found winning a tie, shall report the style of the face that it chose, and
+                  shall return the same result object for the same request.
+                justification: |
+                  A family rarely has every style; the closest face is the best that can be done without synthesizing
+                  one, and the consumer needs to know what it got to decide whether to synthesize.
+                tests:
+                  - FontResolver_Resolve_BoldAndItalic_SelectTheStyleVariant
+                  - FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle
+                  - ResolvedFont_Equality_ComparesAllMembers
+
+              - id: Fonts-FontResolver-Options
+                title: >-
+                  The FontResolver unit shall consult the installed fonts only when the options enable them (and never
+                  read them otherwise), shall treat a directory or installed face that forbids embedding as not found
+                  when the options ask for embeddable faces only, shall copy the options it is given, and shall refuse
+                  a null chain, a chain without a face, and options with a null member.
+                justification: |
+                  System fonts are the one source that depends on the machine, so they are an explicit choice; a
+                  document
+                  writer that embeds fonts must not be given one that forbids it; invalid arguments are refused at
+                  construction and not at the first request.
+                tests:
+                  - FontResolver_Resolve_SystemFontsDisabled_NeverAsksForTheInstalledFaces
+                  - FontResolver_Resolve_EmbeddableOnly_SkipsFacesThatForbidEmbedding
+                  - FontResolver_Constructor_CopiesDirectoriesAndRejectsInvalidArguments
+                  - FontResolver_Resolve_DirectoryFaces_AreScannedPerResolver
+                  - FontResolver_Resolve_ConcurrentRequests_ShareOneResultFace
+
+              - id: Fonts-FontResolver-Failure
+                title: >-
+                  The FontResolver unit shall report, through the failure output, that no such font family was found
+                  when the default face was used because no family of the list was met, and shall report nothing when a
+                  family of the list was met or the list named none.
+                justification: |
+                  The resolver never fails, so a caller that wants to warn the user about a missing font needs to be
+                  told
+                  that the default was substituted.
+                tests:
+                  - FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet

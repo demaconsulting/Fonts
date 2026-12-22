@@ -72,6 +72,7 @@ reviews:
       - "docs/verification/introduction.md"                                 # verification introduction
       - "docs/verification/fonts.md"                                        # system verification
       - "test/DemaConsulting.Fonts.Tests/FontsTests.cs"                     # integration tests
+      - "test/DemaConsulting.Fonts.Tests/FontsFallbackChainTests.cs"        # integration tests with the font packages
       - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
 
   # Fonts-Design Review (one per system)
@@ -285,6 +286,93 @@ reviews:
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogRealDiscoveryTests.cs"  # real file system tests
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
       - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
+
+  # Fonts-FontSelection Review (one per subsystem): the choice of fonts
+  - id: Fonts-FontSelection
+    title: Review that Fonts FontSelection Satisfies Subsystem Requirements
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection.yaml"                          # subsystem requirements
+      - "docs/design/fonts/font-selection.md"                               # subsystem design
+      - "docs/verification/fonts/font-selection.md"                         # subsystem verification
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/FontSelectionTests.cs"  # subsystem tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+      - "test/DemaConsulting.Fonts.Tests/FontsFallbackChainTests.cs"        # system tests with the real font packages
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+
+  # Fonts-FontSelection-GenericFontFamilies Review (one per unit)
+  - id: Fonts-FontSelection-GenericFontFamilies
+    title: Review that Fonts FontSelection GenericFontFamilies Implementation is Correct
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/generic-font-families.yaml"    # unit requirements
+      - "docs/design/fonts/font-selection/generic-font-families.md"         # unit design
+      - "docs/verification/fonts/font-selection/generic-font-families.md"   # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/GenericFontFamilies.cs"     # unit source
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/GenericFontFamiliesTests.cs"  # unit tests
+
+  # Fonts-FontSelection-FontFallbackChain Review (one per unit)
+  - id: Fonts-FontSelection-FontFallbackChain
+    title: Review that Fonts FontSelection FontFallbackChain Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/font-fallback-chain.yaml"      # unit requirements
+      - "docs/design/fonts/font-selection/font-fallback-chain.md"           # unit design
+      - "docs/verification/fonts/font-selection/font-fallback-chain.md"     # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/FontFallbackChain.cs"       # unit source
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/FontFallbackChainTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # temp directories
+
+  # Fonts-FontSelection-GlyphFallback Review (one per unit)
+  - id: Fonts-FontSelection-GlyphFallback
+    title: Review that Fonts FontSelection GlyphFallback Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/glyph-fallback.yaml"           # unit requirements
+      - "docs/design/fonts/font-selection/glyph-fallback.md"                # unit design
+      - "docs/verification/fonts/font-selection/glyph-fallback.md"          # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/GlyphFallback.cs"           # unit source
+      - "src/DemaConsulting.Fonts/FontSelection/GlyphResolution.cs"         # unit source: the result
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/GlyphFallbackTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+
+  # Fonts-FontSelection-FontResolver Review (one per unit)
+  - id: Fonts-FontSelection-FontResolver
+    title: Review that Fonts FontSelection FontResolver Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/font-resolver.yaml"            # unit requirements
+      - "docs/design/fonts/font-selection/font-resolver.md"                 # unit design
+      - "docs/verification/fonts/font-selection/font-resolver.md"           # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/FontResolver.cs"            # unit source
+      - "src/DemaConsulting.Fonts/FontSelection/FontResolverOptions.cs"     # unit source: the options
+      - "src/DemaConsulting.Fonts/FontSelection/ResolvedFont.cs"            # unit source: the result
+      - "src/DemaConsulting.Fonts/FontSelection/FontSource.cs"              # unit source: where a face came from
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/FontResolverTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # temp directories
 
   # Fonts-FuzzHarness Review (the fuzz harness is test code outside the solution, so it has its own review-set)
   - id: Fonts-FuzzHarness

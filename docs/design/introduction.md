@@ -42,6 +42,16 @@ system is delivered as one NuGet package:
       the scan bounds
     - **SystemFontCatalog (Unit)** — The opt-in discovery of the fonts installed on the operating system and the
       matching of a family name and style against discovered faces
+  - **FontSelection (Subsystem)** — The choice of fonts: CSS family lists, the fallback chain, glyph fallback, and the
+    resolution of a family list to a face
+    - **GenericFontFamilies (Unit)** — The reading of a CSS font-family list and the classification of the generic
+      keywords and common aliases
+    - **FontFallbackChain (Unit)** — The ordered stages of faces for a character that a face lacks: the standard chain
+      from the font collections, a chain of the caller's order, and faces that the caller adds
+    - **GlyphFallback (Unit)** — Which characters need a glyph, the face that draws a character, and the characters that
+      no face covers
+    - **FontResolver (Unit)** — The resolution of a family list, a weight, and a style to a face, with the options for
+      system fonts and embeddable faces
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
@@ -107,8 +117,9 @@ units and its runtime OTS items. The OTS tools listed in Scope never ship, so th
 
 ![Software Structure](SoftwareStructureView.svg)
 
-Only the core system has subsystems: `SfntReading`, the internal reader of font files, and `FontDiscovery`, the
-discovery of fonts in directories and (opt-in) on the operating system; both live inside the Fonts system and are
+Only the core system has subsystems: `SfntReading`, the internal reader of font files, `FontDiscovery`, the
+discovery of fonts in directories and (opt-in) on the operating system, and `FontSelection`, the choice of fonts (family
+lists, the fallback chain, glyph fallback, and the resolver); all live inside the Fonts system and are
 reached through the public API (`SfntReading` only through `FontFace`). Every other system has no subsystems; its units
 sit directly under the system level. The font systems depend on the core system: every font package references
 `DemaConsulting.Fonts` of the same version and uses its `FontFace` and `FontCollection` types to describe the embedded
@@ -157,6 +168,15 @@ src/DemaConsulting.Fonts/
 │   ├── FontScanLimits.cs                       — The bounds of one directory scan
 │   ├── FontDirectoryScanner.cs                 — Bounded, deterministic, link-safe scan of directory trees for fonts
 │   └── SystemFontCatalog.cs                    — Opt-in discovery of the installed fonts and family and style matching
+├── FontSelection/                              — The choice of fonts (subsystem)
+│   ├── GenericFontFamilies.cs                  — CSS font-family list splitter and generic family classifier
+│   ├── FontFallbackChain.cs                    — The ordered stages of faces: standard chain, caller order, added faces
+│   ├── GlyphResolution.cs                      — The face for a character and whether it covers it
+│   ├── GlyphFallback.cs                        — Which characters need a glyph; the face for a character; the missing ones
+│   ├── FontSource.cs                           — Where a resolved font came from
+│   ├── ResolvedFont.cs                         — The face that a request resolved to
+│   ├── FontResolverOptions.cs                  — Directories, system fonts (opt-in), aliases, scan bounds, embeddable only
+│   └── FontResolver.cs                         — A family list, a weight, and a style resolved to a face
 ├── NamespaceDoc.cs                             — Namespace documentation that ApiMark turns into the API reference landing page
 ├── README.md                                   — Package README
 └── sbom-decoration.yaml                        — SBOM credits for the source-only Polyfill package

@@ -1,0 +1,103 @@
+### FontResolver Unit Verification Design
+
+This document describes the unit-level verification strategy for the `FontResolver` class (with `FontResolverOptions`,
+`ResolvedFont`, and `FontSource`).
+
+#### Verification Approach
+
+`FontResolver` is verified through its public API over the synthetic standard chain of `SelectionTestFonts` (the three
+Liberation designs in four styles and one face for each other family) with fonts that are written to temporary
+directories for the additional-directory step. The installed-font step is exercised through the internal constructor
+that takes the installed faces as an argument, so no test depends on the machine: the tests give it synthetic faces, and
+one test gives it a function that fails if it is ever called (the proof that the installed fonts are not read unless the
+options enable them). The real chain is verified by the system tests (see *System Verification Design*).
+
+Unit tests reside in `FontResolverTests.cs` within the `DemaConsulting.Fonts.Tests` project, in the folder
+`FontSelection/`. The internal constructor is reached through the internal visibility of the library to the test
+assembly.
+
+#### Test Environment
+
+- **Framework**: xUnit v3 running under the .NET SDK
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
+  to 11
+- **Dependencies**: the file system, for a temporary directory in each test that needs one, deleted with its content
+- **Mocking**: None; the installed fonts are replaced by a list that the test passes in
+- **Isolation**: Each test creates its own directories and resolvers
+
+#### Acceptance Criteria
+
+A unit test run passes when all scenarios below pass without an unexpected exception.
+
+#### Test Scenarios
+
+##### Fonts-FontResolver-Order: The Order Of The Sources
+
+**Tests**: `FontResolver_Resolve_DefaultAndGenericKeywords_UseTheChain`,
+`FontResolver_Resolve_CommonAliases_AreMappedBeforeDirectoriesOnlyWhenRequested`,
+`FontResolver_Resolve_NamedFamily_SearchesDirectoriesThenSystemThenTheChain`,
+`FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle`,
+`FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput`,
+`FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo`,
+`FontResolver_Resolve_PrependedFace_BecomesTheDefault`
+
+No list, an empty list, a blank list, and the sans-serif keywords give the default Liberation Sans face without a
+failure; `ui-serif` and a missing family followed by `'monospace'` give the serif and monospace faces; with the aliases
+enabled `Liberation Serif` and `Times New Roman` give the chain's face before a directory holding a font of that name is
+looked at, and without them the directory's face is used; with a directory, the installed faces, and the chain, a family
+is found in the directories first (in the order given), then among the installed faces, then in the chain, a family that
+only the chain has is found there, and the family of a later stage (Noto Sans Math) is found in the chain with its own
+style; a missing directory and a file that is not a font are skipped and a bound of one font file keeps only the first
+file; a canceled token throws `OperationCanceledException` from a lookup that needs the scan (every time: the canceled
+scan is not kept) and not from a keyword or from a resolver without directories; a face prepended to the chain becomes
+the default face, and a chain of one face is enough.
+
+##### Fonts-FontResolver-Style: The Closest Style
+
+**Tests**: `FontResolver_Resolve_BoldAndItalic_SelectTheStyleVariant`,
+`FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle`,
+`ResolvedFont_Equality_ComparesAllMembers`
+
+The bold and italic requests select the style variant and the result reports it; the same request returns the same
+result object; a family that lacks the style is used with the style it has, and the result says so; and the result
+record compares by all members.
+
+##### Fonts-FontResolver-Options: Opt-In, Embeddable Only, Arguments
+
+**Tests**: `FontResolver_Resolve_SystemFontsDisabled_NeverAsksForTheInstalledFaces`,
+`FontResolver_Resolve_EmbeddableOnly_SkipsFacesThatForbidEmbedding`,
+`FontResolver_Constructor_CopiesDirectoriesAndRejectsInvalidArguments`,
+`FontResolver_Resolve_DirectoryFaces_AreScannedPerResolver`,
+`FontResolver_Resolve_ConcurrentRequests_ShareOneResultFace`
+
+With the installed fonts disabled, or for a keyword, the function that supplies them is never called; with
+`EmbeddableOnly` a directory face with the restricted-license bit, an installed face with it, and one with the
+bitmap-only bit are skipped, the next family of the list that may be embedded is used, and a list of only restricted
+faces gives the default with the reason, while without the option the restricted directory face is used; a directory
+list that is changed after the resolver was made does not change it; a null chain, a chain without a face, and options
+with a null list or a null limit are refused (the first two with the name of the argument), and the options have the
+documented defaults; the requests of one resolver share the faces of one scan and another resolver has its own;
+sixty-four concurrent requests share one face.
+
+##### Fonts-FontResolver-Failure: The Reason
+
+**Test**: `FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet`
+
+A family that is found nowhere gives the default face and the reason `no such font family was found`; a later family in
+the list that is met clears the reason; a common alias is an ordinary unknown name unless the aliases are mapped.
+
+#### Requirements Coverage
+
+- **`Fonts-FontResolver-Order`**: seven tests above
+- **`Fonts-FontResolver-Style`**: three tests above
+- **`Fonts-FontResolver-Options`**: five tests above
+- **`Fonts-FontResolver-Failure`**: one test above
+
+#### Intentional Differences From The Source
+
+The tests of the source are ported with their scenarios, with the bundled Liberation faces replaced by the synthetic
+chain and the copies of the bundled fonts in the directories replaced by synthetic font files. The test of a face that
+is found but whose file cannot be loaded is not ported: the resolver selects and never opens a file. The test of the
+cache of loaded fonts by path is replaced by the test that the faces of a scan are shared by the requests of one
+resolver and not by two. New tests cover the embeddable-only option, the lookup of a family of a later stage of the
+chain, the default face of a chain with a prepended face, a chain of one face, and the refusal of a null or empty chain.

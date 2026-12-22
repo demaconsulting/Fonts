@@ -1,0 +1,80 @@
+---
+# Software Subsystem Requirements for FontSelection
+#
+# The FontSelection subsystem chooses fonts: it reads a CSS font-family list, assembles the fonts that a program ships
+# into a deterministic fallback chain, resolves a family list to a face, and finds the face that draws a character that
+# the chosen face lacks. It selects faces and shapes nothing: what to do with a face (embed it, build a renderer's font
+# from it) is the consumer's. These requirements decompose the system requirements Fonts-Core-FallbackChain,
+# Fonts-Core-GlyphFallback, and Fonts-Core-FontResolve.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontSelection Requirements
+        requirements:
+          - id: Fonts-FontSelection-FamilyList
+            title: >-
+              The FontSelection subsystem shall split a CSS font-family list into family names, decoding quotes and
+              backslash escapes, and shall classify a family name as the sans-serif, serif, or monospace design that a
+              CSS generic keyword (or, when asked, a common alias) stands for, without failing for any text.
+            justification: |
+              Family lists come from style sheets and SVG files that the program does not control; a list that is
+              misread selects the wrong font, and a list that makes the parser fail takes the document with it.
+            children:
+              - Fonts-GenericFontFamilies-Classify
+              - Fonts-GenericFontFamilies-Split
+            tests:
+              - FontSelection_HostileFamilyList_ResolvesToTheDefault
+              - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
+
+          - id: Fonts-FontSelection-FallbackChain
+            title: >-
+              The FontSelection subsystem shall assemble font collections into a fallback chain in the documented
+              standard order or in an order that the caller defines, shall offer for a face the best face of each stage
+              for its design and style, and shall let the caller add faces before or after the stages without changing
+              the chain.
+            justification: |
+              The order of the fallback is the contract that makes the same text give the same fonts everywhere, so it
+              is defined once, in the library, and tested; a caller with fonts of its own extends the chain and does not
+              replace it.
+            children:
+              - Fonts-FontFallbackChain-Standard
+              - Fonts-FontFallbackChain-Custom
+              - Fonts-FontFallbackChain-Candidates
+            tests:
+              - FontSelection_AppendedFace_ExtendsTheFallbackAfterTheStandardStages
+              - FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike
+
+          - id: Fonts-FontSelection-GlyphFallback
+            title: >-
+              The FontSelection subsystem shall resolve a character that the chosen face lacks to the first face of the
+              chain that covers it, shall leave an invisible character alone, and shall list the characters that no
+              face covers.
+            justification: |
+              A missing glyph that is drawn as a box without a diagnostic is the failure that the chain exists to
+              prevent; reporting what stays unresolved lets the caller warn the user.
+            children:
+              - Fonts-GlyphFallback-Classification
+              - Fonts-GlyphFallback-Resolve
+              - Fonts-GlyphFallback-FindMissing
+            tests:
+              - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
+              - FontSelection_AppendedFace_ExtendsTheFallbackAfterTheStandardStages
+
+          - id: Fonts-FontSelection-Resolve
+            title: >-
+              The FontSelection subsystem shall resolve a family list, a weight, and a style to a face without failing,
+              in the documented order of sources, with the system fonts only when the caller opts in and with faces that
+              forbid embedding left out when the caller asks.
+            justification: |
+              Resolution must be deterministic and never fail, whatever the list says; what the machine has installed
+              must not change the result unless the caller chose that.
+            children:
+              - Fonts-FontResolver-Order
+              - Fonts-FontResolver-Style
+              - Fonts-FontResolver-Options
+              - Fonts-FontResolver-Failure
+            tests:
+              - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
+              - FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike
+              - FontSelection_HostileFamilyList_ResolvesToTheDefault

@@ -13,8 +13,8 @@ outputs, without relying on knowledge of internal implementation details. No moc
 system level. The package-level requirement (no font data) is verified by a FileAssert assertion on the `.nupkg`
 archive.
 
-System tests reside in `FontsTests.cs` within the `DemaConsulting.Fonts.Tests` project; the sample data is in the
-`TestData/` folder of that project.
+System tests reside in `FontsTests.cs` and `FontsFallbackChainTests.cs` within the `DemaConsulting.Fonts.Tests` project;
+the sample data is in the `TestData/` folder of that project.
 
 ## Test Environment
 
@@ -25,9 +25,11 @@ System tests reside in `FontsTests.cs` within the `DemaConsulting.Fonts.Tests` p
   assembly, and the readers of font files are also tested with synthetic fonts that the shared test support
   (`test/TestSupport/SyntheticFontBuilder.cs`) builds in memory, so no third-party font file is needed for the unit and
   system tests. The test project references the five font packages as a source of real fonts for one purpose only: the
-  robustness tests of the SfntReading subsystem damage the bundled fonts (see *SfntReading Verification Design*); the
-  discovery tests use synthetic fonts in temporary directories and never depend on the fonts that are installed on the
-  machine (see *FontDiscovery Verification Design*)
+  robustness tests of the SfntReading subsystem damage the bundled fonts (see *SfntReading Verification Design*), and
+  the system tests of the font selection use the real fonts of all five packages (the standard fallback chain, the glyph
+  fallback, and the resolver); the discovery tests use synthetic fonts in temporary directories and never depend on the
+  fonts that are installed on the machine (see *FontDiscovery Verification Design*), and the unit tests of the
+  FontSelection subsystem use synthetic fonts (see *FontSelection Verification Design*)
 - **Isolation**: Each test method builds its own collection and faces; no shared state between tests
 - **Package assertion**: FileAssert (`.fileassert.yaml`, tag `package`) inspects the `.nupkg` archive after
   `dotnet pack`
@@ -163,6 +165,71 @@ Scans a folder with a bold face that forbids embedding and a regular face of the
 `SystemFontCatalog.FindInFamily` finds the restricted bold face for a bold request, finds the regular face when only
 embeddable faces are wanted, and that reading `SystemFontCatalog.Faces` (the opt-in to the fonts of the machine) returns
 a list. The real system fonts are verified by the catalog unit tests, which hold on every machine.
+
+### Integration: Standard Fallback Chain with the Real Font Packages
+
+**Tests**: `Fonts_SystemIntegration_StandardChain_FamilyNamesMatchTheStandardOrder`,
+`Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages`
+
+Builds the standard chain from the collections of all five font packages and asserts that it has six stages and 17 faces
+and that the family names of the packages are exactly the names of `FontFallbackChain.StandardFamilyOrder` (so a rename
+in a data package fails here); then builds it in the reverse order and without the math package, and from two packages
+only, and asserts that the order of the arguments does not change the chain and that a package that is not given is
+absent.
+
+### Integration: Glyph Fallback with the Real Fonts
+
+**Tests**: `Fonts_SystemIntegration_GlyphFallback_Character_ResolvesToTheDocumentedFace`,
+`Fonts_SystemIntegration_GlyphFallback_Coverage_OfTheRealFonts_IsAsDocumented`,
+`Fonts_SystemIntegration_GlyphFallback_CjkCharacter_IsUnresolvedWithTheBundledChain`,
+`Fonts_SystemIntegration_GlyphFallback_NonCoveringPrimary_GetsLiberationOfItsDesignAndStyle`,
+`Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate`,
+`Fonts_SystemIntegration_FallbackChain_AppendedFontFile_ResolvesWhatTheBundledFontsLack`
+
+With the Liberation Sans Regular face as the primary face and the standard chain, asserts which face draws each
+character of the ordering table and, separately, which families of the 17 real fonts cover it. The expectations were
+verified against the fonts themselves, and they differ from what one might expect, so the observations are recorded
+here:
+
+| Character | Covered by (in chain order) | Drawn by |
+| --- | --- | --- |
+| `A` U+0041 | Liberation, Noto Sans, Math, Symbols, Symbols 2 | Liberation Sans (primary) |
+| U+2211 summation | Liberation, Math | Liberation Sans (primary) |
+| U+2011 non-breaking hyphen | Noto Sans | Noto Sans |
+| U+221D, U+226B (proportional, much greater) | Math | Noto Sans Math |
+| U+2713 check mark | Math, Symbols 2 | Noto Sans Math (first) |
+| U+2160 Roman numeral one | Symbols | Noto Sans Symbols |
+| U+2717 ballot X | Symbols 2 | Noto Sans Symbols 2 |
+| U+2603 snowman | Symbols 2, Emoji | Noto Sans Symbols 2 (first) |
+| U+274C cross mark, U+1F600 grinning face | Emoji | Noto Emoji |
+| U+4E2D a CJK ideograph | none | unresolved, listed as missing |
+
+In the table, Liberation means all three Liberation families, and Math, Symbols, Symbols 2, and Emoji are the Noto Sans
+Math, Noto Sans Symbols, Noto Sans Symbols 2, and Noto Emoji families.
+
+The original examples assumed U+2211 resolves to Noto Sans Math and U+2713 to Noto Sans Symbols 2; the data contradicts
+both (Liberation covers U+2211 and precedes Math; Math covers U+2713 and precedes Symbols 2), so the tests use U+221D
+and U+2717 for those two stages and assert U+2211 and U+2713 as ordering examples. The other scenarios assert that a
+primary face that is not a Liberation face and lacks `A` gets the Liberation face of its design and style (a bold serif
+face gets Liberation Serif Bold, a monospace face gets Liberation Mono, an italic face gets Liberation Sans Italic),
+that a Liberation face used as the primary face leaves its own stage out (five candidates, the first one Noto Sans), and
+that a font file of the caller that is appended to the chain resolves the ideograph while the characters of the standard
+stages still resolve to the standard stages.
+
+### Integration: Font Resolver with the Real Font Packages
+
+**Tests**: `Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists`,
+`Fonts_SystemIntegration_FontResolver_RealChain_TextIsDrawnWithTheCoveringFaces`,
+`Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly`
+
+Resolves family lists with the real chain: a list of aliases and a generic keyword resolves to Liberation Sans Regular,
+`Courier New, monospace` in bold to Liberation Mono Bold, `Georgia` in bold italic to Liberation Serif Bold Italic, a
+family of another package (`Noto Sans Math`) to that package's face with the source `Bundled`, and an unknown family to
+the default face with the reason; then resolves a text character by character with the face that the resolver chose as
+the primary face and lists the characters that no face covers. The options test checks that a font file of a user
+directory that forbids embedding is used by default and skipped with `EmbeddableOnly`, and that the installed fonts,
+which are only consulted with the opt-in, are used only when they may be embedded (the installed fonts themselves are
+not under the control of the test, so only the properties that hold on every machine are asserted).
 
 ### Package: No Font Data
 

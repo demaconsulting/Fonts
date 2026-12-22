@@ -26,6 +26,11 @@ parts:
       - fonts/font-discovery.md
       - fonts/font-discovery/font-directory-scanner.md
       - fonts/font-discovery/system-font-catalog.md
+      - fonts/font-selection.md
+      - fonts/font-selection/generic-font-families.md
+      - fonts/font-selection/font-fallback-chain.md
+      - fonts/font-selection/glyph-fallback.md
+      - fonts/font-selection/font-resolver.md
       - fonts-liberation.md
       - fonts-liberation/liberation-fonts.md
       - fonts-noto-emoji.md

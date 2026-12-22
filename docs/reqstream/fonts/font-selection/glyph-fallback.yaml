@@ -1,0 +1,62 @@
+---
+# Software Unit Requirements for GlyphFallback
+#
+# These requirements describe the design-level behavior of the GlyphFallback unit (with GlyphResolution): which
+# characters need a glyph, the face that draws a character, and the characters that no face covers.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontSelection Requirements
+        sections:
+          - title: GlyphFallback Requirements
+            requirements:
+              - id: Fonts-GlyphFallback-Classification
+                title: >-
+                  The GlyphFallback unit shall treat as ignorable an out-of-range value, a surrogate, a non-character, a
+                  variation selector, a format character, and a control character that is not white space, shall not
+                  call white space ignorable, and shall say that a character needs a glyph when it is not ignorable and
+                  not white space, using the Unicode data of the runtime and no type that .NET Standard 2.0 lacks.
+                justification: |
+                  A joiner, a bidirectional mark, or a variation selector has no glyph and must neither be replaced nor
+                  reported as missing; the one definition is shared with the text layouts of the consumers.
+                tests:
+                  - GlyphFallback_NeedsGlyph_InvisibleCharacter_ReturnsFalse
+                  - GlyphFallback_NeedsGlyph_VisibleAndPrivateUse_ReturnsTrueAndInvalidReturnsFalse
+                  - GlyphFallback_IsIgnorable_InvisibleOrInvalidCharacter_ReturnsTrue
+                  - GlyphFallback_IsIgnorable_VisibleCharacterOrWhiteSpace_ReturnsFalse
+                  - GlyphFallback_NeedsGlyph_EveryCodePoint_MatchesUnicodeCategoryDefinition
+
+              - id: Fonts-GlyphFallback-Resolve
+                title: >-
+                  The GlyphFallback unit shall return the chosen face, covered, when it covers the character; otherwise,
+                  for a character that needs a glyph, the first candidate of the chain (never the chosen face itself)
+                  that covers it, covered; otherwise the chosen face, not covered, and shall reject a null face or
+                  chain.
+                justification: |
+                  The consumer draws with the face that the resolution names and shows the missing-glyph box only for a
+                  character that no face has; the order of the chain therefore decides what is drawn.
+                tests:
+                  - GlyphFallback_Resolve_CharacterMissingInPrimary_UsesTheFirstCoveringFaceOfTheChain
+                  - GlyphFallback_Resolve_CharacterCoveredByPrimary_ReturnsPrimary
+                  - GlyphFallback_Resolve_CharacterCoveredByNoFace_ReturnsPrimaryNotCovered
+                  - GlyphFallback_Resolve_PrimaryIsChainMember_SkipsItselfAndFindsNextFace
+                  - GlyphFallback_Resolve_FirstStage_MatchesDesignAndStyleOfPrimary
+                  - GlyphFallback_Resolve_EmptyChain_OffersNoFallback
+                  - GlyphFallback_Resolve_InvisibleCharacterMissingInPrimary_ReturnsPrimaryNotCovered
+                  - GlyphFallback_Resolve_ConcurrentCalls_AreDeterministic
+                  - GlyphFallback_NullArguments_ThrowArgumentNullException
+                  - GlyphResolution_Equality_ComparesFaceAndFlag
+
+              - id: Fonts-GlyphFallback-FindMissing
+                title: >-
+                  The GlyphFallback unit shall list the distinct code points of a text that neither the chosen face nor
+                  the chain covers and that need a glyph, in ascending order, reading a surrogate pair as one code point
+                  and a lone surrogate as U+FFFD.
+                justification: |
+                  A consumer that warns the user about characters it cannot draw needs the exact list, once per
+                  character, without the invisible characters and without a half character.
+                tests:
+                  - GlyphFallback_FindMissing_ReportsOnlyUncoveredCharactersDistinctAndAscending
+                  - GlyphFallback_FindMissing_LoneSurrogate_IsTreatedAsReplacementCharacter
+                  - GlyphFallback_FindMissing_EmptyText_IsEmpty

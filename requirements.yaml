@@ -20,6 +20,11 @@ includes:
   - docs/reqstream/fonts/font-discovery.yaml
   - docs/reqstream/fonts/font-discovery/font-directory-scanner.yaml
   - docs/reqstream/fonts/font-discovery/system-font-catalog.yaml
+  - docs/reqstream/fonts/font-selection.yaml
+  - docs/reqstream/fonts/font-selection/generic-font-families.yaml
+  - docs/reqstream/fonts/font-selection/font-fallback-chain.yaml
+  - docs/reqstream/fonts/font-selection/glyph-fallback.yaml
+  - docs/reqstream/fonts/font-selection/font-resolver.yaml
   - docs/reqstream/fonts/platform-requirements.yaml
   - docs/reqstream/fonts-liberation.yaml
   - docs/reqstream/fonts-liberation/liberation-fonts.yaml

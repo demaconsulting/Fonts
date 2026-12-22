@@ -251,3 +251,63 @@ sections:
           - Fonts-FontDiscovery-EmbeddableOnly
         tests:
           - Fonts_SystemIntegration_SystemFonts_FoundByFamilyAndRespectEmbedding
+
+      - id: Fonts-Core-FallbackChain
+        title: >-
+          The library shall assemble the fonts that a program ships into one deterministic fallback chain, in the
+          documented order of Liberation, Noto Sans, Noto Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, and Noto
+          Emoji whatever the order in which the font collections are given, with a font package that is not referenced
+          simply absent, and shall let the caller add faces of its own (a theme or brand font, or system fonts that the
+          caller chose) before or after those stages without changing the chain.
+        tags: [system]
+        justification: |
+          A consumer such as a PDF writer draws a character with the first font that has it. The same text must give the
+          same fonts on every machine and in every program, so the order is fixed by this library and not by the
+          consumer, and the consumer must not need every package. System fonts, which depend on the machine, are never
+          part of the chain unless the caller adds them.
+        children:
+          - Fonts-FontSelection-FallbackChain
+        tests:
+          - Fonts_SystemIntegration_StandardChain_FamilyNamesMatchTheStandardOrder
+          - Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages
+          - Fonts_SystemIntegration_FallbackChain_AppendedFontFile_ResolvesWhatTheBundledFontsLack
+
+      - id: Fonts-Core-GlyphFallback
+        title: >-
+          The library shall resolve each character that the chosen face lacks to the first face of the fallback chain
+          that covers it, matched to the design and the style of the chosen face, shall never replace or report an
+          invisible character, and shall list the characters that no face covers.
+        tags: [system]
+        justification: |
+          A character that is drawn as the missing-glyph box without any diagnostic is a defect that the reader of a
+          document cannot see coming. The real fonts decide which characters are covered, so the order of the chain
+          is verified against the character maps of the 17 shipped fonts.
+        children:
+          - Fonts-FontSelection-GlyphFallback
+        tests:
+          - Fonts_SystemIntegration_GlyphFallback_Character_ResolvesToTheDocumentedFace
+          - Fonts_SystemIntegration_GlyphFallback_Coverage_OfTheRealFonts_IsAsDocumented
+          - Fonts_SystemIntegration_GlyphFallback_CjkCharacter_IsUnresolvedWithTheBundledChain
+          - Fonts_SystemIntegration_GlyphFallback_NonCoveringPrimary_GetsLiberationOfItsDesignAndStyle
+          - Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate
+
+      - id: Fonts-Core-FontResolve
+        title: >-
+          The library shall resolve a CSS font-family list, a weight, and a style to a font face deterministically and
+          without failing, looking first at the bundled fonts for the generic keywords (and, when asked, the common
+          aliases), then in the directories that the caller names, then, only when the caller opts in, among the
+          installed fonts, then among the families of the fallback chain, shall skip a face that forbids embedding when
+          the caller asks for embeddable faces only, and shall report why the default face was used.
+        tags: [system]
+        justification: |
+          A renderer reads a family list from untrusted input and must always get a face. The result must not depend on
+          the machine unless the caller chooses that, and a document that embeds its fonts must not be given a font that
+          forbids it. Selecting a face is the job of this library; building a font object of a renderer from it is the
+          consumer's.
+        children:
+          - Fonts-FontSelection-FamilyList
+          - Fonts-FontSelection-Resolve
+        tests:
+          - Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists
+          - Fonts_SystemIntegration_FontResolver_RealChain_TextIsDrawnWithTheCoveringFaces
+          - Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly

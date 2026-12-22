@@ -27,11 +27,58 @@ disk or the bytes of one). The system consists of two units and two subsystems:
   tolerant of every failure and safe against links, and `SystemFontCatalog` is the **opt-in** discovery of the fonts
   that are installed on the operating system (nothing reads them until the caller asks) with the matching of a family
   name and style, optionally only among faces whose license allows embedding. Everything found is a `FontFace`
+- **FontSelection Subsystem**: the choice of fonts. `GenericFontFamilies` reads a CSS font-family list and classifies
+  the generic keywords, `FontFallbackChain` assembles the fonts that a program ships into one deterministic chain
+  (Liberation, Noto Sans, Noto Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, Noto Emoji), `GlyphFallback` finds the
+  face that draws a character that the chosen face lacks, and `FontResolver` resolves a family list, a weight, and a
+  style to a face. It selects faces and shapes no text
 
 `FontCollection` uses `FontFace` (it holds faces and reads its own text resources through the same resource-opening
 code); `FontFace` uses the SfntReading subsystem to read the header of a font; the FontDiscovery subsystem uses
-`FontFace` and the SfntReading subsystem to describe the fonts that it finds. The SfntReading subsystem depends only on
-the .NET base class library. See *SfntReading Design* and *FontDiscovery Design* for the subsystems.
+`FontFace` and the SfntReading subsystem to describe the fonts that it finds; the FontSelection subsystem uses
+`FontFace`, `FontCollection`, and the FontDiscovery subsystem. The SfntReading subsystem depends only on
+the .NET base class library. See *SfntReading Design*, *FontDiscovery Design*, and *FontSelection Design* for the
+subsystems.
+
+### Chain Assembly Decision
+
+The data packages reference the core library, so the core library cannot reference them (that would be a cycle) and has
+no font data. Something outside the core must therefore name the fonts of the chain. Three ways were considered; the
+first was chosen.
+
+| Option | Advantages | Disadvantages | Decision |
+| --- | --- | --- | --- |
+| A. The caller passes the collections | No new package; one order | One line names the packages | Chosen |
+| B. A seventh package with a ready chain | One reference | A new system; all fonts forced | Deferred |
+| C. Self-registration by the packages | No wiring | Order depends on loading | Rejected |
+
+**Option A** (chosen): the caller passes the font collections to `FontFallbackChain.CreateStandard`, and the core
+defines the standard order once. No new package is needed; one place defines the order, so every consumer chooses
+identically; the consumer references only the packages it ships; the result is deterministic and easy to test; theme and
+system faces join through `Append` and `Prepend`. The cost is that the consumer writes one line that names the
+collections (five package references for the full chain).
+
+**Option B** (deferred): a seventh package, `DemaConsulting.Fonts.Standard`, with a ready-made chain would give the
+consumer one reference. It would be a new system to maintain (requirements, design, verification, SysML2, review sets,
+SBOM and package assertions) and would force all five font packages (about 6.7 MB of fonts) on every user. It would be
+about 30 lines that call `CreateStandard`, so nothing is lost by waiting.
+
+**Option C** (rejected): self-registration by the data packages (a module initializer or an assembly scan) needs no
+wiring, but the order and the members of the chain would depend on which assemblies are loaded and when, it is fragile
+under trimming and ahead-of-time compilation, it needs global mutable state, and it cannot be tested in isolation.
+
+Consequences of the chosen option: the order of the chain is part of the contract of the library and is verified against
+the real fonts by the system tests (see *System Verification*); a collection that the program does not ship is simply
+absent from the chain; the family names of the data packages are part of that contract (a rename fails a system test);
+and the system fonts are never part of a chain unless the caller adds them.
+
+The character coverage of the real fonts decides the order in practice, and it differs from what one might assume. Where
+several families cover a character, the earliest stage draws it: U+2211 (summation) is covered by all three Liberation
+families and so is drawn by Liberation, not by Noto Sans Math; U+2713 (check mark) is covered by Noto Sans Math and Noto
+Sans Symbols 2, so Noto Sans Math draws it; U+221D and U+226B (proportional to, much greater than) only by Noto Sans
+Math; U+2717 (ballot X) only by Noto Sans Symbols 2; U+2603 (snowman) by Noto Sans Symbols 2 and Noto Emoji, so Symbols
+2 draws it; U+274C (cross mark) only by Noto Emoji; U+4E2D (a CJK ideograph) by none of the 17 fonts, so it stays
+unresolved. The system tests assert exactly this table.
 
 ## External Interfaces
 
@@ -70,6 +117,30 @@ applications:
   `null` when there is none
 - **SystemFontCatalog.FindInFamily(IReadOnlyList\<FontFace\> faces, string family, bool bold, bool italic, bool
   embeddableOnly = false)**: The face of exactly that family (ignoring case) in the closest style, or `null`
+- **GenericFontFamilies.SplitFamilyList(string? cssFontFamily)**, **GenericFontFamilies.TryClassify(string? familyName,
+  bool includeCommonAliases, out bool serif, out bool fixedPitch)**: The names of a CSS font-family list (quotes and
+  backslash escapes decoded) and the design that a generic keyword or common alias stands for; no input throws
+- **FontFallbackChain.CreateStandard(params FontCollection[] collections)**,
+  **CreateStandard(IEnumerable\<FontCollection\>)**: The standard chain (Liberation, Noto Sans, Noto Sans Math, Noto
+  Sans Symbols, Noto Sans Symbols 2, Noto Emoji) from the collections that the program ships, in any order; a missing
+  collection is skipped
+- **new FontFallbackChain(IEnumerable\<FontCollection\> stagesInOrder)**, **FontFallbackChain.Empty**,
+  **StandardFamilyOrder**, **StageCount**, **Faces**: A chain in the order that the caller defines, the empty chain, and
+  the description of a chain
+- **FontFallbackChain.Append(IEnumerable\<FontFace\>)**, **Prepend(IEnumerable\<FontFace\>)**: A new chain with the
+  faces of a caller (one stage for each family) after or before the stages
+- **FontFallbackChain.FindDefault(bool serif, bool fixedPitch, bool bold, bool italic)**, **GetCandidates(FontFace
+  primary)**: The default face of the first stage; the best face of each stage for the design and style of a face
+- **GlyphFallback.NeedsGlyph(int)**, **IsIgnorable(int)**: Whether a code point is expected to have a visible glyph;
+  whether it is invisible and zero width
+- **GlyphFallback.Resolve(FontFace primary, int codePoint, FontFallbackChain chain)**: A `GlyphResolution` (the face and
+  whether it covers the character); **GlyphFallback.FindMissing(FontFace primary, string text, FontFallbackChain
+  chain)**: The distinct code points that no face covers, ascending
+- **FontResolver(FontFallbackChain bundled, FontResolverOptions? options = null, CancellationToken cancellationToken =
+  default)**, **Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)**: A `ResolvedFont` (face,
+  family, `FontSource`, style) for a family list; never fails
+- **FontResolverOptions**: `AdditionalDirectories`, `UseSystemFonts` (the opt-in, false by default),
+  `MapCommonAliasesToBundled`, `ScanLimits`, `EmbeddableOnly`
 - **FontFace.Length**: Length of the font file in bytes (computed once on first use)
 - **FontFace.Sha256**: SHA-256 checksum of the font file as 64 lowercase hexadecimal characters (computed once)
 - **FontFace.Open()**: A new, independent, seekable, read-only stream over the font file; throws
@@ -96,6 +167,10 @@ applications:
 | `FontDirectoryScanner.Scan(...)` | Inbound/Outbound | Directories / faces | Roots in order; never fails on content |
 | `SystemFontCatalog.Faces` | Outbound | `IReadOnlyList<FontFace>` | Opt-in; scanned once per process |
 | `SystemFontCatalog.FindBestMatch` | Inbound/Outbound | Hint / `FontFace` or `null` | Two tiers; no bundled fonts |
+| `FontFallbackChain.CreateStandard`, `Append` | In and out | Collections or faces / chain | Fixed order; immutable |
+| `GlyphFallback.Resolve`, `FindMissing` | In and out | Face, character or text, chain | No input throws |
+| `FontResolver.Resolve` | In and out | Family list, style / `ResolvedFont` | Never fails |
+| `GenericFontFamilies.SplitFamilyList` | In and out | CSS text / names | Any text |
 | `FontCollection(...)` | Inbound | Constructor call | At least one face; no duplicate family and style |
 | `FontCollection.Find(...)` | Inbound/Outbound | Method call / `FontFace` or `null` | Family non-null, non-empty |
 | `FontCollection.LicenseText`, `Provenance` | Outbound | UTF-8 `string` | Resource must exist |
@@ -152,12 +227,23 @@ every face through the SfntReading subsystem and creates a `FontFace` that keeps
 face that cannot be read is skipped. The faces leave in traversal order; the catalog keeps them for the life of the
 process and matches a family name and style against them.
 
+**Selection path:** a CSS family list enters `FontResolver`, which splits it with `GenericFontFamilies` and, for each
+name in order, takes the first of: the default face of the design from the `FontFallbackChain` (a generic keyword, or an
+alias when asked), a face of the additional directories (scanned once with the FontDiscovery subsystem), a face of the
+installed fonts (only when the caller opted in), a face of the chain by family name; nothing found gives the default
+face of the chain. The face leaves as a `ResolvedFont`. For a character that this face lacks, `GlyphFallback` asks the
+chain for the best face of each stage for the design and style of the face and returns the first that covers the
+character, or reports that none does. No step reads glyph outlines or shapes text.
+
 ## Design Constraints
 
-- **Small API**: only face description, data access, lookup, and discovery of fonts; text shaping stays in the consuming
-  libraries
+- **Small API**: only face description, data access, lookup, discovery, and the selection of fonts; text shaping stays
+  in the consuming libraries
 - **System fonts are opt-in**: the library never reads the fonts of the machine unless the caller uses
-  `SystemFontCatalog`, so the result of every other API is the same on every machine
+  `SystemFontCatalog` or sets `FontResolverOptions.UseSystemFonts`, so the result of every other API is the same on
+  every machine
+- **Deterministic selection**: the order of the fallback chain is fixed by the library, whatever the order in which the
+  caller names the font collections
 - **Deterministic discovery**: the same directory tree always gives the same faces in the same order, and a scan is
   bounded whatever the tree contains
 - **Unmodified data**: the library never changes font bytes; every request returns the embedded bytes exactly

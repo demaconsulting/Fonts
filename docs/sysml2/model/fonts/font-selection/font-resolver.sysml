@@ -1,0 +1,23 @@
+package Fonts_FontResolver {
+    private import SoftwareItemMetadata::*;
+
+    part def FontResolver {
+        doc /* Resolves a CSS font-family list, a weight, and a style to a face (a ResolvedFont, with its FontSource) deterministically and without failing, from the fallback chain, the additional directories, and, only when enabled, the installed fonts; selects faces and builds nothing that draws. Configured by FontResolverOptions. */
+
+        metadata info : SoftwareInfo {
+            sourceFiles = ("src/DemaConsulting.Fonts/FontSelection/FontResolver.cs", "src/DemaConsulting.Fonts/FontSelection/FontResolverOptions.cs", "src/DemaConsulting.Fonts/FontSelection/ResolvedFont.cs", "src/DemaConsulting.Fonts/FontSelection/FontSource.cs");
+            testFiles = ("test/DemaConsulting.Fonts.Tests/FontSelection/FontResolverTests.cs", "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs", "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs", "test/TestSupport/SyntheticFontBuilder.cs");
+            designFiles = ("docs/design/fonts/font-selection/font-resolver.md");
+            verificationFiles = ("docs/verification/fonts/font-selection/font-resolver.md");
+            requirementFiles = ("docs/reqstream/fonts/font-selection/font-resolver.yaml");
+        }
+
+        // The resolver reads the family list with GenericFontFamilies, takes bundled faces from the chain, scans the
+        // additional directories and matches installed faces with the FontDiscovery subsystem.
+        dependency FontResolver to Fonts_GenericFontFamilies::GenericFontFamilies;
+        dependency FontResolver to Fonts_FontFallbackChain::FontFallbackChain;
+        dependency FontResolver to Fonts_FontDirectoryScanner::FontDirectoryScanner;
+        dependency FontResolver to Fonts_SystemFontCatalog::SystemFontCatalog;
+        dependency FontResolver to Fonts_FontFace::FontFace;
+    }
+}

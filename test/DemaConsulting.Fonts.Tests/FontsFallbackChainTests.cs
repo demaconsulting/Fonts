@@ -271,6 +271,38 @@ public class FontsFallbackChainTests
     }
 
     /// <summary>
+    ///     Validates the options of the resolver at system level: a font file of a user directory that forbids embedding is
+    ///     used when the caller does not mind and skipped when the caller asks for embeddable faces only, and the installed
+    ///     fonts, which are opt-in, are only ever used when they may be embedded if the caller says so.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly()
+    {
+        // Arrange: a font file in a user directory that forbids embedding (restricted license embedding)
+        using var directory = new TempFontDirectory();
+        directory.Write(SelectionTestFonts.Font("Locked Brand", fsType: 0x0002), "locked.ttf");
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        var any = new FontResolver(chain, new FontResolverOptions { AdditionalDirectories = [directory.Path] });
+        var embeddable = new FontResolver(chain, new FontResolverOptions { AdditionalDirectories = [directory.Path], EmbeddableOnly = true });
+        const string Families = "Locked Brand, Arial, Segoe UI, DejaVu Sans, Helvetica";
+        var system = new FontResolver(chain, new FontResolverOptions { UseSystemFonts = true, EmbeddableOnly = true });
+
+        // Act
+        var used = any.Resolve("Locked Brand", false, false, out var usedFailure);
+        var skipped = embeddable.Resolve("Locked Brand", false, false, out var skippedFailure);
+        var installed = system.Resolve(Families, false, false, out _);
+
+        // Assert: what the machine has is not under the control of the test, so only the properties that hold are checked
+        Assert.Multiple(
+            () => Assert.Equal((FontSource.AdditionalDirectory, "Locked Brand"), (used.Source, used.Family)),
+            () => Assert.Null(usedFailure),
+            () => Assert.Equal(FontSource.Bundled, skipped.Source),
+            () => Assert.Equal("no such font family was found", skippedFailure),
+            () => Assert.True(installed.Source == FontSource.Bundled || (installed.Source == FontSource.System && installed.Face.IsEmbeddable)),
+            () => Assert.True(installed.Source != FontSource.System || installed.Face.FilePath is not null));
+    }
+
+    /// <summary>
     ///     Validates the whole flow that a renderer such as PrintMark uses: resolve a family list, then resolve every
     ///     character of a text to the face that draws it, and list what no face covers.
     /// </summary>

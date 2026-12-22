@@ -34,6 +34,10 @@ package FontsDesignViews {
         expose FontDiscoverySubsystem;
     }
 
+    view FontSelectionView {
+        expose FontSelectionSubsystem;
+    }
+
     view FontsLiberationView {
         expose FontsLiberationSystem;
     }

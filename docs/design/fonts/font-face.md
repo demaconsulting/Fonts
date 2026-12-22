@@ -41,10 +41,17 @@ property is fixed at construction or computed once from immutable data; a face o
 array. The resource of an embedded face is looked up only when data is requested; a face from a file or from bytes has
 read its header before it exists.
 
-`IFontDataSource` has one member, `Stream Open()`, which returns a new, independent, seekable, read-only stream over the
-whole font file. `ResourceFontSource` opens the manifest resource (`FontFace.OpenResource`); `FileFontSource` opens a
-`FileStream` with read, write, and delete sharing and `FileOptions.RandomAccess`; `BytesFontSource` returns a
-non-writable `MemoryStream` over its private copy. Sources are immutable and are shared by the faces of one collection.
+`IFontDataSource` has two members: `Stream Open()`, which returns a new, independent, seekable, read-only stream over
+the whole font file, and `bool IsSameData(IFontDataSource other)`, which says whether another source describes the same
+font file (the same resource of the same assembly, the same path, or the same byte array). `ResourceFontSource` opens
+the manifest resource (`FontFace.OpenResource`); `FileFontSource` opens a `FileStream` with read, write, and delete
+sharing and `FileOptions.RandomAccess`; `BytesFontSource` returns a non-writable `MemoryStream` over its private copy.
+Sources are immutable and are shared by the faces of one collection.
+
+The internal method `IsSameFace(FontFace?)` is true for the same object, or for a face with the same face index over the
+same data (as `IsSameData` decides). The FontSelection subsystem uses it to recognize the face that the caller chose
+when it meets that face again in a fallback chain; two faces that were made by separate `FromBytes` calls are different
+faces, even when their data is equal.
 
 The bound `MaxFacesPerFile` (1024) limits the number of faces that `ReadFaces` returns.
 

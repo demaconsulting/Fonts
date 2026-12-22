@@ -1,0 +1,69 @@
+## FontSelection Subsystem Verification Design
+
+This document describes the subsystem-level verification strategy for the FontSelection subsystem, the choice of fonts
+(family lists, the fallback chain, glyph fallback, and the resolver), in the Fonts system.
+
+### Verification Approach
+
+The subsystem is verified by integration tests that let its four units work together the way a renderer uses them: a
+family list is resolved to a primary face, and every character of a text is then resolved to the face that draws it. The
+fonts are built in memory by the shared test support (`test/TestSupport/SyntheticFontBuilder.cs`, through the helper
+`SelectionTestFonts` of the test project): a synthetic version of every family of the standard chain that covers only
+the characters that the tests name, so that the tests state exactly which face covers which character and no third-party
+font is needed. The font collections are real `FontCollection` objects over those faces. Nothing is mocked: the chain,
+the resolver, and the directory scan use the real code and the real file system for the one test that writes a font
+file. No test depends on what is installed on the machine that runs it. The real fonts of the five packages are verified
+by the system tests (see *System Verification Design*).
+
+The subsystem tests reside in `FontSelectionTests.cs` within the `DemaConsulting.Fonts.Tests` project, in the folder
+`FontSelection/`, next to the unit tests. The internal constructor of the resolver (for the installed faces) is reached
+through the internal visibility of the library to the test assembly in the unit tests; the subsystem tests use the
+public API only.
+
+### Test Environment
+
+- **Framework**: xUnit v3 running under the .NET SDK
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
+  to 11
+- **Dependencies**: the file system for one temporary directory with one synthetic font file; no network
+- **Isolation**: each test builds its own chain and resolver; the chains are immutable, so tests may share one
+
+### Acceptance Criteria
+
+A subsystem test run passes when all scenarios below pass without an unexpected exception. A valid call never throws
+except for the documented argument exceptions, and the same inputs always give the same faces.
+
+### Test Scenarios
+
+#### Fonts-FontSelection-FamilyList and Fonts-FontSelection-Resolve: Hostile Family Lists
+
+**Test**: `FontSelection_HostileFamilyList_ResolvesToTheDefault`
+
+Resolves a list that is only a backslash, an unterminated quote, an invalid escape outside a string, a thousand
+backslashes, a numeric escape beyond Unicode, and lone surrogates: no call throws and every result is the default face
+of the chain from the `Bundled` source.
+
+#### Fonts-FontSelection-Resolve, -FallbackChain, -GlyphFallback: Resolve, Then Fallback
+
+**Test**: `FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace`
+
+Resolves `"Helvetica Neue", Arial, sans-serif` with aliases enabled to Liberation Sans, then resolves each character of
+a text that holds a letter, a math symbol, a dingbat, an emoji, and an ideograph with that face as the primary: the
+letter is drawn by the primary face and the others by Noto Sans Math, Noto Sans Symbols 2, and Noto Emoji; the ideograph
+is not covered and `FindMissing` lists exactly it.
+
+#### Fonts-FontSelection-FallbackChain and -GlyphFallback: Added Faces
+
+**Test**: `FontSelection_AppendedFace_ExtendsTheFallbackAfterTheStandardStages`
+
+Appends a face read from a font file (with ideograph coverage that also covers a math character) to the standard chain:
+the ideograph resolves to the appended face, the math character still resolves to Noto Sans Math (the standard stage is
+first), the original chain still leaves the ideograph unresolved and still has six stages.
+
+#### Fonts-FontSelection-FallbackChain and -Resolve: Directory Fonts
+
+**Test**: `FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike`
+
+Scans a directory with `FontDirectoryScanner` and resolves a family of the directory with a resolver whose options name
+the directory: the resolver reports the `AdditionalDirectory` source and the file of the scan; the scanned faces
+appended to a chain make a chain with one more stage whose last face is that family.
