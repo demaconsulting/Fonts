@@ -253,6 +253,7 @@ reviews:
       - "docs/design/fonts/font-discovery.md"                               # subsystem design
       - "docs/verification/fonts/font-discovery.md"                         # subsystem verification
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDiscoveryTests.cs"  # subsystem tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDirectoryScannerHardeningTests.cs"  # size bound, spellings
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
       - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
 
@@ -272,6 +273,7 @@ reviews:
       - "src/DemaConsulting.Fonts/FontDiscovery/FontDirectoryScanner.cs"    # unit source
       - "src/DemaConsulting.Fonts/FontDiscovery/FontScanLimits.cs"          # unit source: the bounds of a scan
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDirectoryScannerTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDirectoryScannerHardeningTests.cs"  # size bound, spellings
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
 
   # Fonts-FontDiscovery-SystemFontCatalog Review (one per unit)

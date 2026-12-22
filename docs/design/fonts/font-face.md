@@ -110,8 +110,13 @@ mode, so one read serves all threads).
 
 `Open` returns `_source.Open()`: a new stream on every call, so readers are independent; it throws
 `InvalidOperationException` when an embedded resource does not exist and the `FileStream` exceptions when a file can no
-longer be opened. `ReadAllBytes` copies the stream into a `MemoryStream` and returns a new array, so a caller can change
-the array without affecting later callers; the array has exactly the bytes of `Open()`. `Length` reports the length of a
+longer be opened. `ReadAllBytes` opens the stream, checks its length against the bound of the source (`MaxReadBytes`:
+the size of a .NET array, 2,147,483,591 bytes, for every source, and for a face that `FontDirectoryScanner` found the
+smaller `FontScanLimits.MaxFileBytes` of that scan), throws `IOException` before anything is allocated when the file is
+larger, and otherwise reads exactly that many bytes into one new array (never a doubling buffer), so a caller can change
+the array without affecting later callers; the array has exactly the bytes of `Open()`, and a file that shrinks while it
+is read is an `EndOfStreamException`, which is an `IOException`. `Open` is not bounded, because it allocates nothing
+for the file. `Length` reports the length of a
 stream once and caches it. `Sha256` hashes the stream with SHA-256 and renders each byte as two lowercase hexadecimal
 digits (the format of the provenance documents), once. For a face of a collection all four describe the whole
 collection file.

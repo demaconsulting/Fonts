@@ -29,6 +29,16 @@ internal interface IFontDataSource
     Stream Open();
 
     /// <summary>
+    ///     Gets the largest number of bytes that <see cref="FontFace.ReadAllBytes"/> may allocate an array for.
+    /// </summary>
+    /// <remarks>
+    ///     Exists so that reading a whole font into memory is bounded by the same limit that admitted the file (the scan
+    ///     limit of a face found by <see cref="FontDirectoryScanner"/>), and never by what the file happens to hold at
+    ///     the moment of the read; every source is also bounded by what a .NET array can hold.
+    /// </remarks>
+    long MaxReadBytes { get; }
+
+    /// <summary>
     ///     Determines whether another source describes the same font file: the same embedded resource, the same path, or
     ///     the same private copy of a byte array.
     /// </summary>
@@ -39,6 +49,19 @@ internal interface IFontDataSource
     ///     when the two objects were created separately.
     /// </remarks>
     bool IsSameData(IFontDataSource other);
+}
+
+/// <summary>
+///     The size limits of reading a font file into memory.
+/// </summary>
+internal static class FontDataLimits
+{
+    /// <summary>
+    ///     The largest number of bytes that a .NET array can hold (the value of <c>Array.MaxLength</c>, which .NET
+    ///     Standard 2.0 does not have): no font file of more bytes can be read into an array, whatever limit a caller
+    ///     allows.
+    /// </summary>
+    internal const long MaxArrayBytes = 0x7FFFFFC7;
 }
 
 /// <summary>
@@ -71,6 +94,9 @@ internal sealed class ResourceFontSource : IFontDataSource
     public Stream Open() => FontFace.OpenResource(_assembly, _resourceName);
 
     /// <inheritdoc/>
+    public long MaxReadBytes => FontDataLimits.MaxArrayBytes;
+
+    /// <inheritdoc/>
     public bool IsSameData(IFontDataSource other) =>
         other is ResourceFontSource resource
         && ReferenceEquals(_assembly, resource._assembly)
@@ -94,13 +120,27 @@ internal sealed class FileFontSource : IFontDataSource
     private readonly string _path;
 
     /// <summary>
+    ///     The largest number of bytes that <see cref="FontFace.ReadAllBytes"/> may allocate an array for.
+    /// </summary>
+    private readonly long _maxReadBytes;
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="FileFontSource"/> class.
     /// </summary>
     /// <param name="path">The absolute path of the font file. Must not be null or empty.</param>
-    public FileFontSource(string path)
+    /// <param name="maxReadBytes">
+    ///     The largest file that <see cref="FontFace.ReadAllBytes"/> reads into an array; the scan limit
+    ///     <see cref="FontScanLimits.MaxFileBytes"/> for a face that a scan found, and the size of a .NET array
+    ///     otherwise. A value above what an array can hold is reduced to that.
+    /// </param>
+    public FileFontSource(string path, long maxReadBytes = FontDataLimits.MaxArrayBytes)
     {
         _path = path;
+        _maxReadBytes = Math.Min(maxReadBytes, FontDataLimits.MaxArrayBytes);
     }
+
+    /// <inheritdoc/>
+    public long MaxReadBytes => _maxReadBytes;
 
     /// <inheritdoc/>
     public Stream Open()
@@ -146,6 +186,9 @@ internal sealed class BytesFontSource : IFontDataSource
         // A non-writable memory stream over the copy: the caller can read and seek but cannot change the font
         return new MemoryStream(_data, false);
     }
+
+    /// <inheritdoc/>
+    public long MaxReadBytes => FontDataLimits.MaxArrayBytes;
 
     /// <inheritdoc/>
     public bool IsSameData(IFontDataSource other) => other is BytesFontSource bytes && ReferenceEquals(_data, bytes._data);

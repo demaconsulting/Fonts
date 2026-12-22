@@ -588,7 +588,15 @@ public sealed class FontFace
     /// </summary>
     /// <returns>A new array that holds the font file; the caller may modify it freely.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
-    /// <exception cref="IOException">Thrown when the font file of a face that was read from a file cannot be read any more.</exception>
+    /// <exception cref="IOException">
+    ///     Thrown when the font file of a face that was read from a file cannot be read any more, and when the font file
+    ///     is larger than this method will allocate an array for: the scan limit
+    ///     <see cref="FontScanLimits.MaxFileBytes"/> for a face that <see cref="FontDirectoryScanner"/> returned, and
+    ///     2,147,483,591 bytes (the largest .NET array) for every other face. The check is made on the length of the
+    ///     stream that is opened for this call, before anything is allocated, so a file that has grown since it was
+    ///     scanned cannot make this method allocate more than the limit; use <see cref="Open"/> to read such a file
+    ///     incrementally.
+    /// </exception>
     /// <exception cref="UnauthorizedAccessException">Thrown when the font file of a face that was read from a file may not be read any more.</exception>
     /// <remarks>
     ///     The array holds exactly the bytes that <see cref="Open"/> streams, so its length equals
@@ -598,11 +606,19 @@ public sealed class FontFace
     /// </remarks>
     public byte[] ReadAllBytes()
     {
-        // Copy through a memory stream so the result does not depend on the stream type of the source
+        // The length of the opened stream decides, before anything is allocated: a file that is too large for the
+        // limit of this face (or for an array) is refused, and the array is sized exactly, never grown by doubling
         using var stream = Open();
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        return buffer.ToArray();
+        var length = stream.Length;
+        if (length > _source.MaxReadBytes)
+        {
+            throw new IOException(
+                $"The font file '{FileName}' has {length} bytes, which is more than the {_source.MaxReadBytes} bytes that ReadAllBytes reads; use Open to read it incrementally.");
+        }
+
+        var data = new byte[(int)length];
+        stream.ReadExactly(data, 0, data.Length);
+        return data;
     }
 
     /// <summary>

@@ -15,8 +15,9 @@ one, a junction on Windows) and return early where it does not, so they never fa
 with a linked file needs `File.CreateSymbolicLink` and therefore exists only on .NET 6 and later. The collection headers
 that declare absurd face counts are written byte by byte in the test.
 
-Unit tests reside in `FontDirectoryScannerTests.cs` within the `DemaConsulting.Fonts.Tests` project, in the folder
-`FontDiscovery/`.
+The unit tests reside in `FontDirectoryScannerTests.cs` (the traversal, links, and bounds) and
+`FontDirectoryScannerHardeningTests.cs` (the size bound and the alternate spellings of a root) within the
+`DemaConsulting.Fonts.Tests` project, in the folder `FontDiscovery/`.
 
 #### Test Environment
 
@@ -59,6 +60,35 @@ then its subdirectories in the same order, depth first (an ordinal order would p
 scans give the same paths; two roots keep their order and a root given again, or reached through a path with a `.`
 segment, contributes nothing new; a file in the root precedes a file in a subdirectory, also for the font-file bound.
 
+The alternate spellings of one root (the path with a trailing separator, with a `.` segment, with a `x/..` segment, and
+the path again) report each of two files once, under the first spelling, and a font-file bound of two is not used up by
+the repeats. Where the platform's file system is case-insensitive by default (Windows and macOS), a root spelled in
+upper case reports each file once under the path of the first spelling that reached it (also for a bound of one); where
+it is case-sensitive, `font.ttf` and `FONT.ttf` are two files and both are reported. The two case scenarios skip the
+platform that they do not apply to and therefore are not linked to a requirement. Not tested, and documented as not
+guaranteed: a hard link, a bind mount, a trusted link, or a Windows short name that reaches a file by another path (no
+portable file identity exists, so it would be reported once per path), and a trusted link in particular, whose creation
+needs a privilege on some platforms.
+
+##### Fonts-FontDirectoryScanner-FileSize: Size Bound
+
+**Tests**: `FontScanLimits_MaxFileBytes_HasDocumentedDefaultAndRejectsLessThanOne`,
+`FontDirectoryScanner_Scan_FileSizeBound_AcceptsTheBoundAndSkipsLargerFiles`,
+`FontDirectoryScanner_Scan_OversizedFile_DoesNotConsumeTheFontFileBound`,
+`FontDirectoryScanner_Scan_CollectionFile_IsBoundedByTheLengthOfTheWholeFile`,
+`FontDirectoryScanner_Scan_ScannedFace_ReadAllBytesRefusesAFileThatGrewPastTheBound`,
+`FontDirectoryScanner_Scan_OrdinaryFontOnTheDefaultLimits_IsAccepted`
+
+The default is 268,435,456 bytes, a value of one is accepted, and zero and a negative value are rejected. Three fonts of
+exactly n bytes, n + 1 bytes, and n bytes under a bound of n give the first and the third (the boundary is inclusive and
+the oversized file does not end the scan); an oversized file that sorts first does not use up a font-file bound of one;
+a collection file is bounded by the length of the whole file (skipped one byte below it, both faces at it); a face that
+was scanned within the bound reads its bytes, and after the file grows one byte past the bound `ReadAllBytes` throws
+`IOException` (the message names the bound) while `Open` still gives a stream of the new length; an ordinary font is
+accepted on the default bound. A file of more than 2 GiB is not created by a test: the check is on the length of the
+opened stream, before the array is allocated, so the boundary test at a small bound exercises the same code, and the
+`Array.MaxLength` limit of a face that was not scanned is not tested for the same reason.
+
 ##### Fonts-FontDirectoryScanner-Limits: Bounds
 
 **Tests**: `FontDirectoryScanner_Scan_BoundReached_RemainingRootsAreNotEnumerated`,
@@ -100,6 +130,16 @@ damaged member of a collection is skipped and the others are reported.
 A subdirectory that links to another folder with a font is never followed, whether or not links are trusted; a
 subdirectory that links back to its parent neither hangs the scan nor hides the real font; a root that is a link gives
 nothing unless links are trusted; a font file that is a link is skipped unless links are trusted.
+
+**Security acceptance criteria (replacement race).** The scan repeats the link check right before it lists a directory
+or opens a file, which narrows the window of a replacement but cannot close it: .NET has no portable open without
+following links and no portable inspection of the opened object. The criterion is therefore stated and not tested: a
+link that exists when the scan examines it is not followed (tested above), a font file above the size bound is not read
+into an array (tested in the size scenario above), and the scan is *not* a security boundary against a process that can
+write to the scanned directories while the scan runs (see *Security acceptance criteria* of the design of this unit,
+which lists what is guaranteed, what is only narrowed, and what is not guaranteed). A test that tries to win the race
+would be non-deterministic and would prove nothing about the cases where it loses, so there is none; acceptance of the
+residual risk is by this criterion and by the review of the design.
 
 ##### Fonts-FontDirectoryScanner-Cancellation: Cancellation And Null
 

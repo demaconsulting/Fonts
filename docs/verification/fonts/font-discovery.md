@@ -54,6 +54,14 @@ extension, five more fonts, and (where it can be created) a link back to the fol
 six readable faces with the good font first, and, with a bound of three font files, keeps only the first three files in
 path order (so only the good font, because the other two are damaged).
 
+#### Fonts-FontDiscovery-Directories: Oversized File
+
+**Test**: `FontDiscovery_Directories_OversizedFile_IsSkippedAndTheScanGoesOn`
+
+Scans a folder with an oversized font of one family (sorted first) and an ordinary font of another family, with a size
+bound that only the second fits: the matching finds the second family and not the first, so the scan skipped the
+oversized file and went on.
+
 #### Fonts-FontDiscovery-SystemFonts: Catalog Build, Then Match
 
 **Test**: `FontDiscovery_SystemFonts_CatalogBuildThenMatch_UsesTheScannerAndBothTiers`

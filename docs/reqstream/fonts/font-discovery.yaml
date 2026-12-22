@@ -16,22 +16,25 @@ sections:
             title: >-
               The FontDiscovery subsystem shall describe every well-formed face of the font files in the directory trees
               that the caller names as a face, in a deterministic order, within bounds on the directories, entries, font
-              files, and faces that one scan examines, without following links to directories, and shall skip a missing,
-              unreadable, or malformed directory, file, or collection member without failing.
+              files, faces, and the size of a font file that one scan examines, without following links to
+              directories, and shall skip a missing, unreadable, or malformed directory, file, or collection member
+              without failing.
             justification: |
               An application offers the fonts that the user keeps in a folder (a brand font folder, a theme, a
               downloads folder); that folder is untrusted and can be large, deeply nested, linked back to itself, or
-              full of damaged files, and the same folder must always give the same answer in the same order.
+              full of damaged or enormous files, and the same folder must always give the same answer in the same order.
             children:
               - Fonts-FontDirectoryScanner-Faces
               - Fonts-FontDirectoryScanner-Order
               - Fonts-FontDirectoryScanner-Limits
+              - Fonts-FontDirectoryScanner-FileSize
               - Fonts-FontDirectoryScanner-Tolerance
               - Fonts-FontDirectoryScanner-Links
               - Fonts-FontDirectoryScanner-Cancellation
             tests:
               - FontDiscovery_Directories_ScanThenFindInFamily_ChoosesTheClosestStyleOfTheScannedFaces
               - FontDiscovery_Directories_HostileTree_IsBoundedAndNeverFails
+              - FontDiscovery_Directories_OversizedFile_IsSkippedAndTheScanGoesOn
 
           - id: Fonts-FontDiscovery-SystemFonts
             title: >-

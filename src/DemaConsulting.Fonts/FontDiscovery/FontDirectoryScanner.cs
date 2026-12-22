@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security;
 
 namespace DemaConsulting.Fonts;
@@ -20,11 +21,17 @@ namespace DemaConsulting.Fonts;
 ///         them, none of that directory is used (and the entries a failing listing did yield are charged) - so
 ///         the part of an oversized tree that is read is always the
 ///         same part. Roots are scanned in the order given, and a file reachable from more than one root is
-///         reported once.
+///         reported once, under the path through which the traversal first reached it. Two paths are the same file
+///         when their absolute, normalized forms are equal, compared ignoring case on Windows and macOS and
+///         case-sensitively elsewhere: so <c>fonts</c>, <c>fonts/</c>, <c>./fonts</c>, and (on Windows and macOS)
+///         <c>FONTS</c> as roots name the same files. The library has no portable file identity, so a hard link, a bind
+///         mount, a trusted link, or a Windows short (8.3) name that reaches a file by a different path is not
+///         recognized as the same file, and the file is reported (and counted against the bounds) once for each path.
 ///     </para>
 ///     <para>
 ///         The scan recognizes the <c>.ttf</c>, <c>.otf</c>, <c>.ttc</c> and <c>.otc</c> extensions in
-///         any case. It is tolerant of failure: a missing or malformed root, an unreadable directory, an
+///         any case. A font file larger than <see cref="FontScanLimits.MaxFileBytes"/> is skipped without being opened.
+///         The scan is tolerant of failure: a missing or malformed root, an unreadable directory, an
 ///         malformed font file, or one corrupt face of an otherwise well-formed collection is skipped,
 ///         never an error. An empty result is a valid outcome.
 ///     </para>
@@ -36,11 +43,29 @@ namespace DemaConsulting.Fonts;
 ///         known to use links (for example a system font directory).
 ///     </para>
 ///     <para>
+///         <b>Security</b>: the scan is not a security boundary against someone who can write to the scanned
+///         directories while it runs. .NET has no portable way to open a file without following links or to inspect the
+///         object that was opened, so the link checks cannot be made atomic with the open: the link status of an entry
+///         is read when its directory is listed and read again just before the directory is listed or the file is
+///         opened, and a file can still be replaced by a link in the instant between that check and the open. What the
+///         checks do guarantee is that a link that exists when the scan examines it is not followed, and the size
+///         bound is checked on the stream that was actually opened. What they do not guarantee is that a hostile local
+///         process cannot redirect the scan to another file, or to a file outside the root, by replacing entries during
+///         the scan; only the final path component of a root, a directory, or a file is checked, never the
+///         directories above a root. Scan only directories that untrusted users cannot write to, or treat every
+///         face as untrusted input (the font readers are written for that: damaged data is reported as invalid data,
+///         and no read is sized from a value in the file).
+///     </para>
+///     <para>
 ///         Each face found is a <see cref="FontFace"/> that is read from its file (see
 ///         <see cref="FontFace.FromFile"/>): its <see cref="FontFace.FilePath"/> is the absolute path, its
 ///         <see cref="FontFace.License"/> is <c>NOASSERTION</c>, and its header metadata is already known. A face
 ///         whose headers are valid but whose glyph data is corrupt is listed, because only the headers are read; the
-///         scan does not keep the files open. Fonts are untrusted input, so use <see cref="FontFace.IsEmbeddable"/>
+///         scan does not keep the files open. The size bound of the scan also holds for the later use of a face:
+///         <see cref="FontFace.ReadAllBytes"/> refuses (with an <see cref="IOException"/>) to read a file that is larger
+///         than <see cref="FontScanLimits.MaxFileBytes"/>, including a file that has grown since the scan, and a face
+///         opens its file by path again on every use, so a file that was replaced after the scan is read as it is
+///         then. Fonts are untrusted input, so use <see cref="FontFace.IsEmbeddable"/>
 ///         to honor the embedding permission of a font before embedding it in a document.
 ///     </para>
 ///     <para>
@@ -76,10 +101,30 @@ public static class FontDirectoryScanner
         });
 
     /// <summary>
+    ///     How two paths are compared to decide that they name the same file: ordinal ignoring case on Windows and macOS,
+    ///     whose file systems are case-insensitive by default, and ordinal (case-sensitive) everywhere else.
+    /// </summary>
+    /// <remarks>
+    ///     The platform decides, because the library cannot ask a directory whether it is case-sensitive in a portable
+    ///     way. A case-sensitive volume on Windows or macOS (or a case-insensitive one on Linux) is therefore not
+    ///     recognized: on the first, two files whose names differ only in case count as one and the later is not
+    ///     reported; on the second, case variants of one file count as two. The paths that are compared are absolute and
+    ///     normalized (<see cref="Path.GetFullPath(string)"/>), so a trailing separator, a <c>.</c> or <c>..</c> segment, or
+    ///     a doubled separator in a root does not make a file a different one.
+    /// </remarks>
+    private static readonly StringComparer PathIdentity =
+        RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal;
+
+    /// <summary>
     ///     Scans directory trees for fonts.
     /// </summary>
     /// <param name="directories">The roots to scan, in order; a missing, empty or malformed entry contributes nothing.</param>
-    /// <param name="limits">The bounds of the scan; <see langword="null"/> means the defaults of <see cref="FontScanLimits"/>.</param>
+    /// <param name="limits">
+    ///     The bounds of the scan (directories, entries, font files, faces, and the size of one font file);
+    ///     <see langword="null"/> means the defaults of <see cref="FontScanLimits"/>.
+    /// </param>
     /// <param name="trustLinkedFiles">
     ///     <see langword="true"/> to also accept a root that is a link and font files that are links
     ///     (subdirectories that are links are never followed); <see langword="false"/> (the default) to skip them.
@@ -104,8 +149,8 @@ public static class FontDirectoryScanner
         var faces = new List<FontFace>();
 
         // The files accepted so far: a file reachable from several roots is accepted (and counted against the
-        // bounds) once
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        // bounds) once; paths are compared the way the file system of the platform compares them
+        var seen = new HashSet<string>(PathIdentity);
         foreach (var directory in directories)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -119,7 +164,7 @@ public static class FontDirectoryScanner
                     break;
                 }
 
-                AddFaces(file, faces, budget, cancellationToken);
+                AddFaces(file, faces, budget, trustLinkedFiles, cancellationToken);
             }
 
             // A bound that is reached ends the scan: what was found before it stays, and the remaining roots
@@ -181,6 +226,15 @@ public static class FontDirectoryScanner
         {
             cancellationToken.ThrowIfCancellationRequested();
             var directory = pending.Pop();
+
+            // The link check of the enumeration is repeated right before the directory is listed: a directory that was
+            // replaced by a link in between is not followed (a root that is a link is followed only when links are
+            // trusted). This narrows the window of a replacement, it does not close it (see the class remarks)
+            if ((!trustLinkedFiles || directory != start) && IsLink(new DirectoryInfo(directory)))
+            {
+                continue;
+            }
+
             if (!budget.TryCountDirectory())
             {
                 break;
@@ -241,7 +295,9 @@ public static class FontDirectoryScanner
                         subdirectories.Add(entry.FullName);
                     }
                 }
-                else if (IsFontFile(entry.Name) && (trustLinkedFiles || !IsLink(entry)))
+                else if (IsFontFile(entry.Name)
+                    && (trustLinkedFiles || !IsLink(entry))
+                    && !ExceedsSizeBound(entry, budget.MaxFileBytes))
                 {
                     fonts.Add(entry.FullName);
                 }
@@ -290,19 +346,42 @@ public static class FontDirectoryScanner
     /// <remarks>
     ///     Only the font's headers are read, through one stream per file, via <see cref="SfntHeaderReader"/>: a face
     ///     whose headers are valid but whose glyph data is corrupt is listed. The stream is closed when the file has
-    ///     been read; each face keeps only the path, and opens the file again when its data is requested.
+    ///     been read; each face keeps only the path, and opens the file again when its data is requested. The
+    ///     conditions of the enumeration are checked again at the moment of opening, as far as that is cheap: when links
+    ///     are not trusted the file is skipped if it has become a link, and the length of the opened stream (which is
+    ///     the length of the file that is really read) must be within the size bound. That narrows the window in which
+    ///     a file can be swapped, it does not close it (see the class remarks).
     /// </remarks>
     /// <param name="path">The font file.</param>
     /// <param name="faces">The list to add the faces to.</param>
     /// <param name="budget">The bounds of the scan.</param>
+    /// <param name="trustLinkedFiles">Whether a font file that is a link is accepted.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    private static void AddFaces(string path, List<FontFace> faces, ScanBudget budget, CancellationToken cancellationToken)
+    private static void AddFaces(
+        string path,
+        List<FontFace> faces,
+        ScanBudget budget,
+        bool trustLinkedFiles,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            var source = new FileFontSource(path);
+            // The link policy of the enumeration, checked again right before the open
+            if (!trustLinkedFiles && IsLink(new FileInfo(path)))
+            {
+                return;
+            }
+
+            var source = new FileFontSource(path, budget.MaxFileBytes);
             using var stream = source.Open();
+
+            // The size bound, checked on the file that was really opened (it may have grown since it was listed, and
+            // the listing does not see through a link)
+            if (stream.Length > budget.MaxFileBytes)
+            {
+                return;
+            }
 
             var faceCount = SfntHeaderReader.GetFaceCount(stream);
             for (var faceIndex = 0; faceIndex < faceCount; faceIndex++)
@@ -343,6 +422,28 @@ public static class FontDirectoryScanner
         {
             info = default;
             return false;
+        }
+    }
+
+    /// <summary>
+    ///     Reports whether a font file is larger than the size bound, or its length cannot be read.
+    /// </summary>
+    /// <param name="entry">The entry, which is a file.</param>
+    /// <param name="maxBytes">The largest accepted size in bytes.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the file is to be skipped. The length of a link may be the length of the link and
+    ///     not of its target on some platforms; the stream that is opened for the file is checked again (see
+    ///     <see cref="AddFaces"/>), so the bound holds for what is really read.
+    /// </returns>
+    private static bool ExceedsSizeBound(FileSystemInfo entry, long maxBytes)
+    {
+        try
+        {
+            return entry is FileInfo file && file.Length > maxBytes;
+        }
+        catch (Exception ex) when (IsFileSystemFailure(ex))
+        {
+            return true;
         }
     }
 
@@ -421,6 +522,9 @@ public static class FontDirectoryScanner
 
         /// <summary>Gets a value indicating whether the bound on faces was reached, so no more is read.</summary>
         public bool FacesStopped { get; private set; }
+
+        /// <summary>Gets the largest size in bytes of one accepted font file.</summary>
+        public long MaxFileBytes => limits.MaxFileBytes;
 
         /// <summary>Gets the number of directory entries the scan may still examine.</summary>
         public int RemainingEntries => limits.MaxEntries - _entries;

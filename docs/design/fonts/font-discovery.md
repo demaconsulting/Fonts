@@ -39,7 +39,7 @@ namespace). It consumes the `FontFace` unit and the SfntReading subsystem, and t
 | Interface | Direction | Constraints |
 | --- | --- | --- |
 | `FontDirectoryScanner.Scan(...)` | In and out | Roots in order; returns faces |
-| `FontScanLimits` | In | Four bounds, each at least one |
+| `FontScanLimits` | In | Four count bounds and the size of one file, each at least one |
 | `SystemFontCatalog.Faces` | Out | Scans on first use; once per process |
 | `SystemFontCatalog.FindBestMatch(...)` | In and out | A family hint, style and design flags |
 | `SystemFontCatalog.FindInFamily(...)` | In and out | Exact family, closest style |
@@ -67,8 +67,11 @@ callers can rely on.
 **Robustness is a design property too.** A scan must not fail, hang, or exhaust memory on a hostile tree. A subdirectory
 that is a link is never followed (the reparse-point attribute is used, because it also covers kinds of links that other
 properties do not report); a root and a font file that are links are skipped unless the caller trusts them; the bounds
-stop the scan deterministically; a count that a font declares never decides an allocation (the stream reader checks it
-against the file); and every failure of a file or of a font skips that file, directory, or face only.
+stop the scan deterministically; the size of one font file is bounded (a larger file is skipped, and `ReadAllBytes` of a
+face never allocates for more than the bound); a count that a font declares never decides an allocation (the stream
+reader checks it against the file); and every failure of a file or of a font skips that file, directory, or face only.
+The checks cannot make the scan safe against a hostile writer of the scanned directory (links can be swapped in after a
+check; see *Security acceptance criteria* of the FontDirectoryScanner design): the scan is not a security boundary.
 
 **Faces are cheap and honest.** The scan reads only the headers, through one stream per file that is closed afterwards,
 and each face keeps just the path; `Open` and `ReadAllBytes` read the file again on every call, while `Covers` (the

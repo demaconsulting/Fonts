@@ -35,7 +35,9 @@ sections:
                   The FontDirectoryScanner unit shall visit the roots in the order given and, within a root, the font
                   files of a directory before its subdirectories (depth first), each in path order (ordinal, ignoring
                   case, with the case-sensitive order as the tie-break), whatever order the file system lists entries
-                  in, and shall report a file that is reachable from several roots once.
+                  in, and shall report a file that is reachable from several roots once, under the path through which it
+                  was first reached, also when a root is spelled differently (with a trailing separator, with . or ..
+                  segments, or, on Windows and macOS, in another case).
                 justification: |
                   The same folder must always give the same faces in the same order on every platform, so that a
                   document is reproducible and so that, of two equally good faces, the one in the parent folder or in
@@ -44,6 +46,7 @@ sections:
                   - FontDirectoryScanner_Scan_NestedDirectories_ResultIsDeterministicallyOrdered
                   - FontDirectoryScanner_Scan_SeveralRoots_RootOrderKeptAndDuplicatesReportedOnce
                   - FontDirectoryScanner_Scan_RootFileAndChildFile_RootFileComesFirstAndCountsFirst
+                  - FontDirectoryScanner_Scan_AlternateRootSpellings_ReportEachFileOnceUnderTheFirstPath
 
               - id: Fonts-FontDirectoryScanner-Limits
                 title: >-
@@ -65,6 +68,24 @@ sections:
                   - FontDirectoryScanner_Scan_DirectoryLimit_StopsTheDescent
                   - FontDirectoryScanner_Scan_EntryLimit_StopsTheExamination
                   - FontScanLimits_Properties_RejectLessThanOneAndHaveDocumentedDefaults
+
+              - id: Fonts-FontDirectoryScanner-FileSize
+                title: >-
+                  The FontDirectoryScanner unit shall skip, without opening it as a font and without stopping the scan,
+                  a font file whose size is above the FontScanLimits file size bound (default 256 MiB, at least one),
+                  also when the file has grown since it was listed, and the ReadAllBytes of a face that it returns shall
+                  throw IOException and allocate nothing for a file that is larger than that bound.
+                justification: |
+                  A font file of unbounded size in an untrusted tree must not make a scan, or the later reading of a face
+                  that it found, read or allocate without limit; excluding one oversized file leaves the other fonts
+                  available, and no real font file approaches the default.
+                tests:
+                  - FontScanLimits_MaxFileBytes_HasDocumentedDefaultAndRejectsLessThanOne
+                  - FontDirectoryScanner_Scan_FileSizeBound_AcceptsTheBoundAndSkipsLargerFiles
+                  - FontDirectoryScanner_Scan_OversizedFile_DoesNotConsumeTheFontFileBound
+                  - FontDirectoryScanner_Scan_CollectionFile_IsBoundedByTheLengthOfTheWholeFile
+                  - FontDirectoryScanner_Scan_ScannedFace_ReadAllBytesRefusesAFileThatGrewPastTheBound
+                  - FontDirectoryScanner_Scan_OrdinaryFontOnTheDefaultLimits_IsAccepted
 
               - id: Fonts-FontDirectoryScanner-Tolerance
                 title: >-
