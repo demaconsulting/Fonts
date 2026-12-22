@@ -10,7 +10,10 @@ license text and a provenance document. It covers mathematical operators, symbol
 dotnet add package DemaConsulting.Fonts.NotoMath
 ```
 
-Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`.
+Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`. It
+targets .NET Standard 2.0 only, on purpose: the font is embedded in the assembly, so every additional target framework
+would embed another copy and multiply the package size (about 0.5 MB now, about 2.7 MB with the five target frameworks
+of the core package).
 
 ## Getting Started
 
@@ -32,6 +35,22 @@ Console.WriteLine(NotoMathFonts.Collection.LicenseText);
 
 `NotoMathFonts` has a static property for the face (`Math`), the family name, and `Collection` with the face.
 
+## Embedding the Face in a PDF
+
+A PDF library takes the font file as bytes (or as a stream); the face supplies the metadata for the font name, the
+style, and your own notices:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoMath;
+
+FontFace face = NotoMathFonts.Math;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+```
+
 ## Coverage
 
 The font maps the summation sign ∑ (U+2211), the integral ∫ (U+222B), and the comparisons ≤ (U+2264) and ≥ (U+2265),
@@ -42,7 +61,10 @@ together with the printable ASCII characters and many more mathematical symbols;
 - **Version**: Noto Sans Math 3.000 (unmodified; byte-identical to the file published in Google Fonts)
 - **License**: SIL Open Font License 1.1 (`OFL-1.1-no-RFN`), without a Reserved Font Name. The package contains
   `licenses/thirdparty/OFL.txt` and `licenses/thirdparty/PROVENANCE.md` (source, version, and SHA-256 of the file);
-  redistribution requires the license text.
+  redistribution requires the license text. From code, `Collection.LicenseText` returns the license text,
+  `Collection.Provenance` the provenance document, and `FontFace.License` the SPDX identifier of the face. The core
+  package `DemaConsulting.Fonts` is MIT-licensed and has no fonts; the few lines of code of this package are MIT as
+  well.
 
 [link-repo]: https://github.com/demaconsulting/Fonts
 [link-noto-math]: https://github.com/notofonts/math

@@ -118,7 +118,9 @@ public sealed class FontCollection
     /// </summary>
     /// <remarks>
     ///     Read from the embedded license resource on first access and cached afterwards. Redistributing the fonts
-    ///     normally requires including this text.
+    ///     normally requires including this text. It is the license text of the fonts of the collection (the SIL Open
+    ///     Font License 1.1 for the font packages), not the MIT license of this core package; the SPDX identifier of
+    ///     one font is <see cref="FontFace.License"/>.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown when the embedded license resource does not exist.</exception>
     public string LicenseText => _licenseText.Value;
@@ -127,7 +129,9 @@ public sealed class FontCollection
     ///     Gets the provenance document of the fonts: where each font file came from, its version, and its SHA-256 checksum.
     /// </summary>
     /// <remarks>
-    ///     Read from the embedded provenance resource on first access and cached afterwards.
+    ///     Read from the embedded provenance resource on first access and cached afterwards. The document names the
+    ///     upstream project, the version and the source of each font file and records the SHA-256 checksum of every
+    ///     file, the same value as <see cref="FontFace.Sha256"/>.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown when the embedded provenance resource does not exist.</exception>
     public string Provenance => _provenance.Value;

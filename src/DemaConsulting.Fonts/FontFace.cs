@@ -20,6 +20,23 @@ namespace DemaConsulting.Fonts;
 ///         <see cref="Open"/> returns a new, independent stream.
 ///     </para>
 /// </remarks>
+/// <example>
+///     Embed a face in a PDF: a PDF library takes the font file as bytes (<see cref="ReadAllBytes"/>) or as a stream
+///     (<see cref="Open"/>), and the face supplies the metadata for the font name, the style, and your own notices
+///     (<see cref="Family"/>, <see cref="IsBold"/>, <see cref="IsItalic"/>, <see cref="FileName"/>,
+///     <see cref="Sha256"/>, and <see cref="License"/>).
+///     <code language="csharp">
+/// using System;
+/// using DemaConsulting.Fonts;
+/// using DemaConsulting.Fonts.Liberation;
+///
+/// FontFace face = LiberationFonts.SansBold;
+/// byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+/// string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+/// Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+/// // pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+/// </code>
+/// </example>
 public sealed class FontFace
 {
     /// <summary>
@@ -121,6 +138,13 @@ public sealed class FontFace
     /// <summary>
     ///     Gets the SPDX license identifier of the font, such as "OFL-1.1".
     /// </summary>
+    /// <remarks>
+    ///     The identifier names the license of the font file, not the license of this core package (which is MIT and
+    ///     contains no font data). The font packages use <c>OFL-1.1-RFN</c> (Liberation) and <c>OFL-1.1-no-RFN</c> (the
+    ///     Noto fonts), both the SIL Open Font License 1.1; the license text itself is
+    ///     <see cref="FontCollection.LicenseText"/> and the source of the font is recorded in
+    ///     <see cref="FontCollection.Provenance"/>.
+    /// </remarks>
     public string License { get; }
 
     /// <summary>

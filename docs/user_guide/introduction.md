@@ -67,9 +67,12 @@ Install a package using the .NET CLI, for example the Liberation fonts:
 dotnet add package DemaConsulting.Fonts.Liberation
 ```
 
-The core package targets .NET Standard 2.0, .NET 8, 9, 10, and 11. The font packages target .NET Standard 2.0 only, so
-that the font data is embedded once and not once per target framework; they run on .NET Framework and on .NET 8 or
-later. All packages are tested on .NET Framework 4.8.1 (Windows) and on .NET 8 to 11 on Windows, Linux, and macOS.
+The core package targets .NET Standard 2.0, .NET 8, 9, 10, and 11. The font packages target .NET Standard 2.0 only, on
+purpose: the fonts are embedded in the assembly, so every additional target framework would embed another copy of them
+and multiply the package size (the Liberation package is about 2.5 MB and would be about 12 MB with five target
+frameworks). A .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 or later, so one assembly serves every
+supported runtime. All packages are tested on .NET Framework 4.8.1 (Windows) and on .NET 8 to 11 on Windows, Linux, and
+macOS.
 Building and packing from source needs the .NET 10 SDK or later: the SbomMark generator that embeds the SBOMs runs on
 .NET 10 or later, even though the packages themselves support the targets above.
 
@@ -251,6 +254,23 @@ foreach (var face in collection.Faces)
 }
 
 Console.WriteLine(collection.LicenseText);
+```
+
+## Example 4: Embed a Face in a PDF
+
+A PDF library takes the font file as bytes (or as a stream), and the face supplies the metadata for the font name, the
+style, and your own notices (`Family`, `IsBold`, `IsItalic`, `FileName`, `Sha256`, and `License`). The last line is the
+call of your PDF library, which this repository does not provide:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+FontFace face = LiberationFonts.SansBold;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);
 ```
 
 # Licensing and Attribution

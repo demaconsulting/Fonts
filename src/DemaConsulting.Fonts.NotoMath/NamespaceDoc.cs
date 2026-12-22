@@ -12,6 +12,18 @@ namespace DemaConsulting.Fonts.NotoMath;
 ///         read-only stream on every call; everything is immutable and thread-safe; touching the class reads no font
 ///         data until the face is opened. The core types come from the <c>DemaConsulting.Fonts</c> package.
 ///     </para>
+///     <para>
+///         License: the package declares <c>OFL-1.1-no-RFN</c>, the SIL Open Font License 1.1 of the font (it states no
+///         Reserved Font Name; the core package <c>DemaConsulting.Fonts</c> is MIT and contains no fonts). Get the
+///         license text with <c>NotoMathFonts.Collection.LicenseText</c>, the provenance document with
+///         <c>NotoMathFonts.Collection.Provenance</c>, and the SPDX identifier of the face with
+///         <c>FontFace.License</c>.
+///     </para>
+///     <para>
+///         Why only .NET Standard 2.0: the font is embedded in the assembly, so every additional target framework
+///         would embed another copy and multiply the package size (about 0.5 MB now, about 2.7 MB with five target
+///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+///     </para>
 /// </remarks>
 /// <example>
 ///     Open the face and find it by family and style.

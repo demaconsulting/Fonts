@@ -15,7 +15,9 @@
     <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
     <ApiMarkLibraryDescription>The Noto Sans Symbols (2.003) and Noto Sans Symbols 2 (2.008) Regular fonts as unmodified TrueType files embedded in this assembly. NotoSymbolsFonts exposes each face as a static property and both as one FontCollection, which also returns the license text and the provenance document. Together the faces cover the check marks (U+2713, U+2714, U+2717, U+2718), the warning sign (U+26A0), and the ballot boxes (U+2610, U+2611, U+2612); only Noto Sans Symbols 2 has these, so look characters up across the collection. SIL Open Font License 1.1.
 
-Install: `dotnet add package DemaConsulting.Fonts.NotoSymbols` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 8 to 11; depends on DemaConsulting.Fonts).
+Install: `dotnet add package DemaConsulting.Fonts.NotoSymbols` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 8 to 11; depends on DemaConsulting.Fonts). Why only .NET Standard 2.0: the fonts are embedded in the assembly, so every additional target framework would embed another copy of them and multiply the package size (about 0.7 MB now, about 3.3 MB with the five target frameworks of the core package); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+
+License: the package declares `OFL-1.1-no-RFN`, the SIL Open Font License 1.1 of the fonts (they state no Reserved Font Name); its few lines of code are MIT-licensed like the repository (the embedded SBOM records MIT AND OFL-1.1-no-RFN), and the core package DemaConsulting.Fonts is MIT and contains no fonts. Get the license text from code with `NotoSymbolsFonts.Collection.LicenseText`, the provenance (source, version and SHA-256 of every file) with `NotoSymbolsFonts.Collection.Provenance`, and the SPDX identifier of a face with `FontFace.License`.
 
 ```csharp
 using System;
@@ -33,6 +35,20 @@ Console.WriteLine(symbols?.FileName); // NotoSansSymbols-Regular.ttf
 
 // The license text that must accompany the fonts when you redistribute them
 Console.WriteLine(NotoSymbolsFonts.Collection.LicenseText);
+```
+
+Embed a face in a PDF: pass the font file to your PDF library as bytes (or as a stream) and use the metadata for the font name, the style and your own notices.
+
+```csharp
+using System;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoSymbols;
+
+FontFace face = NotoSymbolsFonts.Symbols2;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
 ```
 
 Where to start: `NotoSymbolsFonts` (the two faces, the family names and `Collection`).</ApiMarkLibraryDescription>

@@ -15,7 +15,9 @@
     <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
     <ApiMarkLibraryDescription>The Noto Sans Math Regular font (3.000) as an unmodified TrueType file embedded in this assembly. NotoMathFonts exposes the face as a static property and as one FontCollection, which also returns the license text and the provenance document. The font covers the mathematical operators and symbols, for example the summation sign (U+2211), the integral (U+222B), and the comparisons (U+2264, U+2265). SIL Open Font License 1.1.
 
-Install: `dotnet add package DemaConsulting.Fonts.NotoMath` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 8 to 11; depends on DemaConsulting.Fonts).
+Install: `dotnet add package DemaConsulting.Fonts.NotoMath` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 8 to 11; depends on DemaConsulting.Fonts). Why only .NET Standard 2.0: the font is embedded in the assembly, so every additional target framework would embed another copy of it and multiply the package size (about 0.5 MB now, about 2.7 MB with the five target frameworks of the core package); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+
+License: the package declares `OFL-1.1-no-RFN`, the SIL Open Font License 1.1 of the font (it states no Reserved Font Name); its few lines of code are MIT-licensed like the repository (the embedded SBOM records MIT AND OFL-1.1-no-RFN), and the core package DemaConsulting.Fonts is MIT and contains no fonts. Get the license text from code with `NotoMathFonts.Collection.LicenseText`, the provenance (source, version and SHA-256 of every file) with `NotoMathFonts.Collection.Provenance`, and the SPDX identifier of the face with `FontFace.License`.
 
 ```csharp
 using System;
@@ -33,6 +35,20 @@ Console.WriteLine(math?.FileName); // NotoSansMath-Regular.ttf
 
 // The license text that must accompany the font when you redistribute it
 Console.WriteLine(NotoMathFonts.Collection.LicenseText);
+```
+
+Embed the face in a PDF: pass the font file to your PDF library as bytes (or as a stream) and use the metadata for the font name, the style and your own notices.
+
+```csharp
+using System;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoMath;
+
+FontFace face = NotoMathFonts.Math;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
 ```
 
 Where to start: `NotoMathFonts` (the face, the family name and `Collection`).</ApiMarkLibraryDescription>

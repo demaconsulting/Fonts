@@ -14,6 +14,18 @@ namespace DemaConsulting.Fonts.NotoSymbols;
 ///         check marks, the warning sign, and the ballot boxes, so look characters up across the collection. The core
 ///         types come from the <c>DemaConsulting.Fonts</c> package.
 ///     </para>
+///     <para>
+///         License: the package declares <c>OFL-1.1-no-RFN</c>, the SIL Open Font License 1.1 of the fonts (they state
+///         no Reserved Font Name; the core package <c>DemaConsulting.Fonts</c> is MIT and contains no fonts). Get the
+///         license text with <c>NotoSymbolsFonts.Collection.LicenseText</c>, the provenance document with
+///         <c>NotoSymbolsFonts.Collection.Provenance</c>, and the SPDX identifier of a face with
+///         <c>FontFace.License</c>.
+///     </para>
+///     <para>
+///         Why only .NET Standard 2.0: the fonts are embedded in the assembly, so every additional target framework
+///         would embed another copy and multiply the package size (about 0.7 MB now, about 3.3 MB with five target
+///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+///     </para>
 /// </remarks>
 /// <example>
 ///     Open a face and find another one by family and style.

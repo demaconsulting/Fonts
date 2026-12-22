@@ -9,7 +9,10 @@ This package contains **no font data**. Install a font package for the fonts; ea
 dotnet add package DemaConsulting.Fonts
 ```
 
-Targets .NET Standard 2.0, .NET 8, .NET 9, .NET 10, and .NET 11.
+Targets .NET Standard 2.0, .NET 8, .NET 9, .NET 10, and .NET 11. The font packages target .NET Standard 2.0 only, on
+purpose: they embed the fonts in their assembly, so every additional target framework would embed another copy and
+multiply the package size (the Liberation package is about 2.5 MB, and would be about 12 MB with five target
+frameworks); a .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
 
 ## Getting Started
 
@@ -33,6 +36,22 @@ Console.WriteLine(LiberationFonts.Collection.LicenseText);
 
 Fallback and shaping are not part of this library: consumers compose their own chain from the collections.
 
+## Embedding a Face in a PDF
+
+A PDF library takes the font file as bytes (or as a stream); the face supplies the metadata for the font name, the
+style, and your own notices. Any font package works the same way; this example uses the Liberation package:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+FontFace face = LiberationFonts.SansBold;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+```
+
 ## The Font Packages
 
 All packages share one version, so a font package always depends on the core package of the same release.
@@ -48,9 +67,12 @@ All packages share one version, so a font package always depends on the core pac
 
 ## License
 
-The code of this package is licensed under the MIT License. The fonts of the font packages are licensed under the
-SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for Liberation, `OFL-1.1-no-RFN` for the Noto fonts); each font package
-ships the license text and a provenance document.
+The code of this package is licensed under the MIT License, and the package contains no font data. The fonts of the font
+packages are licensed under the SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for Liberation, `OFL-1.1-no-RFN` for the
+Noto fonts); each font package declares that license, ships the license text and a provenance document, and returns them
+from code: `FontCollection.LicenseText` is the license text of the fonts of a collection, `FontCollection.Provenance`
+the provenance document, and `FontFace.License` the SPDX identifier of one face. The core package has no license text
+accessor of its own: its MIT license is declared in the package metadata and in the `LICENSE` file of the repository.
 
 [link-repo]: https://github.com/demaconsulting/Fonts
 [core]: https://www.nuget.org/packages/DemaConsulting.Fonts
