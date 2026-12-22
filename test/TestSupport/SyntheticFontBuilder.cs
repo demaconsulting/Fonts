@@ -499,11 +499,10 @@ internal sealed class SyntheticFontBuilder
     {
         var strings = new List<byte>();
         var entries = new List<(int Offset, int Length)>();
-        foreach (var record in records)
+        foreach (var encoded in records.Select(record => record.PlatformId == 1
+            ? Encoding.ASCII.GetBytes(record.Value)
+            : Encoding.BigEndianUnicode.GetBytes(record.Value)))
         {
-            var encoded = record.PlatformId == 1
-                ? Encoding.ASCII.GetBytes(record.Value)
-                : Encoding.BigEndianUnicode.GetBytes(record.Value);
             entries.Add((strings.Count, encoded.Length));
             strings.AddRange(encoded);
         }

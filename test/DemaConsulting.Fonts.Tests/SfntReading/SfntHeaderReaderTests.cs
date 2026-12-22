@@ -361,11 +361,13 @@ public class SfntHeaderReaderTests
         var huge = CollectionHeader(uint.MaxValue);
 
         // Act / Assert: every header is rejected before anything is sized from the count
-        foreach (var data in new[] { onlyTag, zero, noOffsets, huge })
-        {
-            using var stream = new MemoryStream(data);
-            Assert.Throws<InvalidDataException>(() => SfntHeaderReader.GetFaceCount(stream));
-        }
+        Assert.All(
+            new[] { onlyTag, zero, noOffsets, huge },
+            data =>
+            {
+                using var stream = new MemoryStream(data);
+                Assert.Throws<InvalidDataException>(() => SfntHeaderReader.GetFaceCount(stream));
+            });
     }
 
     /// <summary>

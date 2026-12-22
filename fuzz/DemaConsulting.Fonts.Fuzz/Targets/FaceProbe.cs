@@ -172,34 +172,62 @@ internal static class FaceProbe
     private static int[] BuildProbes()
     {
         var probes = new List<int>();
+        AddLatin(probes);
+        AddBasicMultilingualPlane(probes);
+        AddPrivateUseAndSurrogates(probes);
+        AddSupplementaryPlanes(probes);
+        return probes.ToArray();
+    }
 
-        // ASCII and Latin-1 in full
+    /// <summary>
+    ///     Adds ASCII and Latin-1 in full.
+    /// </summary>
+    /// <param name="probes">The probe set to add to.</param>
+    private static void AddLatin(List<int> probes)
+    {
         for (var codePoint = 0; codePoint <= 0xFF; codePoint++)
         {
             probes.Add(codePoint);
         }
+    }
 
-        // The Basic Multilingual Plane, sampled with a stride that visits every block
+    /// <summary>
+    ///     Adds the Basic Multilingual Plane, sampled with a stride that visits every block.
+    /// </summary>
+    /// <param name="probes">The probe set to add to.</param>
+    private static void AddBasicMultilingualPlane(List<int> probes)
+    {
         for (var codePoint = 0x100; codePoint < 0xD800; codePoint += 61)
         {
             probes.Add(codePoint);
         }
+    }
 
-        // The private use area, where symbol fonts map (U+F000 to U+F0FF), and the surrogates and their edges
+    /// <summary>
+    ///     Adds the private use area, where symbol fonts map (U+F000 to U+F0FF), and the surrogates and their edges.
+    /// </summary>
+    /// <param name="probes">The probe set to add to.</param>
+    private static void AddPrivateUseAndSurrogates(List<int> probes)
+    {
         for (var codePoint = 0xF000; codePoint <= 0xF0FF; codePoint += 7)
         {
             probes.Add(codePoint);
         }
 
         probes.AddRange(new[] { 0xD7FF, 0xD800, 0xDBFF, 0xDC00, 0xDFFF, 0xE000, 0xFFFD, 0xFFFE, 0xFFFF });
+    }
 
-        // The supplementary planes (emoji, math alphanumerics, symbols), and values that are not code points
+    /// <summary>
+    ///     Adds the supplementary planes (emoji, math alphanumerics, symbols), and values that are not code points.
+    /// </summary>
+    /// <param name="probes">The probe set to add to.</param>
+    private static void AddSupplementaryPlanes(List<int> probes)
+    {
         for (var codePoint = 0x10000; codePoint < 0x30000; codePoint += 509)
         {
             probes.Add(codePoint);
         }
 
         probes.AddRange(new[] { 0x1D400, 0x1F600, 0x1F64F, 0xE0001, 0x10FFFF, 0x110000, int.MaxValue, -1, int.MinValue });
-        return probes.ToArray();
     }
 }

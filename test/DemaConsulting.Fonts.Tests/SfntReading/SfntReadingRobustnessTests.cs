@@ -365,37 +365,29 @@ public class SfntReadingRobustnessTests
         cancellationToken.ThrowIfCancellationRequested();
 
         // The stream path: only InvalidDataException may be thrown
-        SfntFaceInfo? streamInfo = null;
-        CmapTable? streamCmap = null;
-        try
+        var streamFailure = Attempt(
+            () =>
+            {
+                using var stream = new MemoryStream(data);
+                _ = SfntHeaderReader.GetFaceCount(stream);
+                var info = SfntHeaderReader.ReadFace(stream, faceIndex);
+                var cmap = SfntHeaderReader.ReadCmapTable(stream, faceIndex);
+                return (Info: info, Cmap: cmap);
+            },
+            out var streamRead);
+        if (streamFailure is not null and not InvalidDataException)
         {
-            using var stream = new MemoryStream(data);
-            _ = SfntHeaderReader.GetFaceCount(stream);
-            streamInfo = SfntHeaderReader.ReadFace(stream, faceIndex);
-            streamCmap = SfntHeaderReader.ReadCmapTable(stream, faceIndex);
-        }
-        catch (InvalidDataException)
-        {
-            streamInfo = null;
-        }
-        catch (Exception exception)
-        {
-            return "the stream reader threw " + exception.GetType().Name + ": " + exception.Message;
+            return "the stream reader threw " + streamFailure.GetType().Name + ": " + streamFailure.Message;
         }
 
+        SfntFaceInfo? streamInfo = streamFailure is null ? streamRead.Info : null;
+        var streamCmap = streamRead.Cmap;
+
         // The in-memory path: locate the face, then parse its tables; the container may only throw InvalidDataException
-        SfntContainer? container;
-        try
+        var containerFailure = Attempt(() => ParseInMemory(data, faceIndex), out var container);
+        if (containerFailure is not null and not InvalidDataException)
         {
-            container = ParseInMemory(data, faceIndex);
-        }
-        catch (InvalidDataException)
-        {
-            container = null;
-        }
-        catch (Exception exception)
-        {
-            return "the container reader threw " + exception.GetType().Name + ": " + exception.Message;
+            return "the container reader threw " + containerFailure.GetType().Name + ": " + containerFailure.Message;
         }
 
         // The stream reader is stricter than the container, never more lenient
@@ -411,20 +403,37 @@ public class SfntReadingRobustnessTests
         }
 
         // The table readers must not throw at all for ranges that the directory validated, and must agree with the stream
-        try
+        var compareFailure = Attempt(
+            () => CompareWithInMemoryTables(data, container, streamInfo.Value, streamCmap, probes),
+            out var problem);
+        if (compareFailure is not null)
         {
-            var problem = CompareWithInMemoryTables(data, container, streamInfo.Value, streamCmap!, probes);
-            if (problem is null)
-            {
-                tally.Accepted++;
-            }
+            return "an in-memory table reader threw " + compareFailure.GetType().Name + ": " + compareFailure.Message;
+        }
 
-            return problem;
-        }
-        catch (Exception exception)
+        if (problem is null)
         {
-            return "an in-memory table reader threw " + exception.GetType().Name + ": " + exception.Message;
+            tally.Accepted++;
         }
+
+        return problem;
+    }
+
+    /// <summary>
+    ///     Runs an action and returns the exception it threw, if any, so that the caller can check it against the
+    ///     documented contract: an exception of any other type is reported together with the failing input (the font,
+    ///     the mutation and the seed that the caller adds) instead of ending the test at once.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="action">The action.</param>
+    /// <param name="result">Receives the result of the action, or the default value when it threw.</param>
+    /// <returns>The exception the action threw, or <see langword="null"/> when it completed.</returns>
+    internal static Exception? Attempt<T>(Func<T> action, out T? result)
+    {
+        T? value = default;
+        var exception = Record.Exception(() => value = action());
+        result = value;
+        return exception;
     }
 
     /// <summary>

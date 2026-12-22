@@ -118,9 +118,9 @@ public class FuzzCorpusReplayTests
         // Arrange - the face count of every seed that the library reads (the first byte of a seed is the selector)
         var counts = new List<int>();
         var rejected = 0;
-        foreach (var seed in CorpusReplay.Seeds(CorpusReplay.TestFolder("collection")))
+        foreach (var font in CorpusReplay.Seeds(CorpusReplay.TestFolder("collection"))
+                     .Select(seed => File.ReadAllBytes(seed).Skip(1).ToArray()))
         {
-            var font = File.ReadAllBytes(seed).Skip(1).ToArray();
             try
             {
                 counts.Add(FontFace.ReadFaces(font, "seed.ttc").Count);
@@ -173,13 +173,9 @@ public class FuzzCorpusReplayTests
         foreach (var name in FuzzTargets.Names)
         {
             var target = FuzzTargets.Get(name);
-            foreach (var input in inputs)
+            foreach (var exception in inputs.Select(input => Record.Exception(() => target(input))).OfType<Exception>())
             {
-                var exception = Record.Exception(() => target(input));
-                if (exception is not null)
-                {
-                    failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
-                }
+                failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
             }
         }
 

@@ -225,36 +225,24 @@ public class FontFaceRobustnessTests
     private static string? Check(byte[] data, SfntReadingRobustnessTests.SeededRandom random, Tally tally)
     {
         // FromBytes: a face, or InvalidDataException and nothing else
-        FontFace? face = null;
-        try
+        // (InvalidDataException is the accepted outcome for damaged data)
+        var fromBytes = SfntReadingRobustnessTests.Attempt(() => FontFace.FromBytes(data, "damaged.ttf"), out var face);
+        if (fromBytes is not null and not InvalidDataException)
         {
-            face = FontFace.FromBytes(data, "damaged.ttf");
-        }
-        catch (InvalidDataException)
-        {
-            // The accepted outcome for damaged data
-        }
-        catch (Exception exception)
-        {
-            return "FromBytes threw " + exception.GetType().Name + ": " + exception.Message;
+            return "FromBytes threw " + fromBytes.GetType().Name + ": " + fromBytes.Message;
         }
 
         // ReadFaces: the same contract, and it accepts data when FromBytes accepted face 0
-        try
+        // (InvalidDataException is only acceptable when both entry points reject the data)
+        var readFaces = SfntReadingRobustnessTests.Attempt(() => FontFace.ReadFaces(data, "damaged.ttf"), out var faces);
+        if (readFaces is not null && !(readFaces is InvalidDataException && face is null))
         {
-            var faces = FontFace.ReadFaces(data, "damaged.ttf");
-            if (face is not null && (faces.Count == 0 || faces[0].Family != face.Family))
-            {
-                return "ReadFaces disagreed with FromBytes";
-            }
+            return "ReadFaces threw " + readFaces.GetType().Name + ": " + readFaces.Message;
         }
-        catch (InvalidDataException) when (face is null)
+
+        if (readFaces is null && face is not null && (faces!.Count == 0 || faces[0].Family != face.Family))
         {
-            // Both entry points reject the data
-        }
-        catch (Exception exception)
-        {
-            return "ReadFaces threw " + exception.GetType().Name + ": " + exception.Message;
+            return "ReadFaces disagreed with FromBytes";
         }
 
         if (face is null)
@@ -266,26 +254,23 @@ public class FontFaceRobustnessTests
         tally.Accepted++;
 
         // An accepted face: the header members and Open never throw, and Covers never throws for any value
-        try
+        var accepted = face;
+        var probed = Record.Exception(() =>
         {
-            _ = (face.SubfamilyName, face.WeightClass, face.IsFixedPitch, face.IsSerif, face.FsType, face.IsEmbeddable);
-            _ = face.Length;
+            _ = (accepted.SubfamilyName, accepted.WeightClass, accepted.IsFixedPitch, accepted.IsSerif, accepted.FsType, accepted.IsEmbeddable);
+            _ = accepted.Length;
             foreach (var probe in FixedProbes)
             {
-                _ = face.Covers(probe);
+                _ = accepted.Covers(probe);
             }
 
             for (var index = 0; index < RandomProbesPerFace; index++)
             {
-                _ = face.Covers(random.Next(0x110000));
+                _ = accepted.Covers(random.Next(0x110000));
             }
-        }
-        catch (Exception exception)
-        {
-            return "an accepted face threw " + exception.GetType().Name + ": " + exception.Message;
-        }
+        });
 
-        return null;
+        return probed is null ? null : "an accepted face threw " + probed.GetType().Name + ": " + probed.Message;
     }
 
     /// <summary>
