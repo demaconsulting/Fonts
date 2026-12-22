@@ -296,15 +296,13 @@ does this for a whole text and groups the characters into runs of one face. No s
 
 The library targets the following frameworks, enabling broad compatibility across modern .NET runtimes and legacy
 environments. The font packages target `netstandard2.0` only. A font is embedded in the assembly of every target
-framework, so a package with five target frameworks would carry each font five times (the Liberation package would grow
-from about 2.5 MB to about 12 MB). Every supported framework (.NET Framework 4.8.1 and .NET 8 to 11) can use a
-`netstandard2.0` assembly, so one embedding serves all consumers; this library is what they all depend on.
+framework, so a package with three target frameworks would carry each font three times (the Liberation package would
+grow from about 2.5 MB to about 7.5 MB). Every supported framework (.NET Framework 4.8.1, .NET 10, and .NET 11) can use
+a `netstandard2.0` assembly, so one embedding serves all consumers; this library is what they all depend on.
 
 | Target Framework | Runtime / Environment |
 | --- | --- |
 | `netstandard2.0` | .NET Standard 2.0 (implemented by .NET FX 4.8.1+) |
-| `net8.0` | .NET 8 LTS |
-| `net9.0` | .NET 9 |
 | `net10.0` | .NET 10 LTS |
 | `net11.0` | .NET 11 |
 

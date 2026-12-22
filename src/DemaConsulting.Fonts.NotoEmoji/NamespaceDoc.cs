@@ -29,8 +29,8 @@ namespace DemaConsulting.Fonts.NotoEmoji;
 ///     </para>
 ///     <para>
 ///         Why only .NET Standard 2.0: the font is embedded in the assembly, so every additional target framework
-///         would embed another copy and multiply the package size (about 0.6 MB now, about 3.2 MB with five target
-///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+///         would embed another copy and multiply the package size (about 0.6 MB now, about 1.8 MB with three target
+///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11.
 ///     </para>
 /// </remarks>
 /// <example>

@@ -17,7 +17,7 @@ the requirement links to them).
 1. **Replay (every build, ReqStream test results).** The fuzz targets are the code that SharpFuzz instruments and
    drives, and the corpus replay tests compile the same target source files into the core test project and run every
    committed seed through its target, on every build and on every supported platform and runtime (.NET Framework 4.8.1
-   and .NET 8 to 11). A seed that exposes a defect, a target that was renamed or removed, or a target without a seed
+   and .NET 10 and 11). A seed that exposes a defect, a target that was renamed or removed, or a target without a seed
    fails the build. This evidence is indirect: the replay does not run `dotnet sharpfuzz`, does not load the
    instrumented assembly, and does not call `SharpFuzz.Fuzzer.LibFuzzer.Run`. Alone it cannot establish that the
    assembly is instrumented and can be driven by a coverage-guided fuzzer, and it is not claimed to.

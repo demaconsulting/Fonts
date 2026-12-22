@@ -32,7 +32,7 @@ sources through `InternalsVisibleTo` to prove that a comparison computes no chec
 ### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 and .NET 8 to 11
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 and .NET 10 and 11
 - **Mocking**: None required; `FontFace` has no injectable dependencies
 - **Isolation**: Each test method constructs its own faces and its own temporary directory; no shared state between
   tests except the immutable bundled font data that the differential and robustness tests read

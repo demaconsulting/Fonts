@@ -15,18 +15,18 @@
   of untrusted input (font files and CSS font-family lists) are fuzzed (`fuzz/`, SharpFuzz and libFuzzer), and the
   normal build replays the committed seeds.
 - **languages**: C#
-- **technologies**: .NET (`netstandard2.0`, `net8.0` to `net11.0`), NuGet, embedded resources, xUnit v3, SIL Open Font
+- **technologies**: .NET (`netstandard2.0`, `net10.0`, `net11.0`), NuGet, embedded resources, xUnit v3, SIL Open Font
   License 1.1 fonts (Liberation, Noto)
 - **packages**: NuGet packages `DemaConsulting.Fonts` (core API, no font data), `DemaConsulting.Fonts.Liberation`
   (12 faces: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic), `DemaConsulting.Fonts.NotoSymbols`
   (Noto Sans Symbols and Noto Sans Symbols 2), `DemaConsulting.Fonts.NotoMath` (Noto Sans Math),
   `DemaConsulting.Fonts.NotoSans` (Noto Sans Regular), and `DemaConsulting.Fonts.NotoEmoji` (monochrome Noto Emoji);
   libraries without a tool command, all released together with one shared version
-- **dotnet**: the core package targets `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` and `net11.0`; the font packages
+- **dotnet**: the core package targets `netstandard2.0`, `net10.0` and `net11.0`; the font packages
   target `netstandard2.0` only, so that the fonts are embedded once and not once per target framework; users need a
-  .NET Standard 2.0 runtime (tested on .NET Framework 4.8.1 and .NET 8 to 11)
+  .NET Standard 2.0 runtime (tested on .NET Framework 4.8.1, .NET 10 and .NET 11)
 - **tests**: xUnit v3 on Microsoft.Testing.Platform (`global.json` `test.runner`), multi-targeted `net481` (Windows
-  only), `net8.0`, `net9.0`, `net10.0` and `net11.0`; one test project per package
+  only), `net10.0` and `net11.0`; one test project per package
   (`test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.Fonts.Liberation.Tests/`, ...) with a system test file
   `{System}Tests.cs` (for example `FontsTests.cs`, `FontsLiberationTests.cs`) and one unit test file per unit
   (for example `FontFaceTests.cs`, `LiberationFontsTests.cs`); the runtime OTS items (the fonts) are verified by

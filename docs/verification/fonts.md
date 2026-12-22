@@ -20,7 +20,7 @@ the sample data is in the `TestData/` folder of that project.
 
 - **Framework**: xUnit v3 running under the .NET SDK
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on Windows, Linux, and macOS, and on
-  .NET Framework 4.8.1 (Windows only) and .NET 8 to 11
+  .NET Framework 4.8.1 (Windows only) and .NET 10 and 11
 - **Dependencies**: No external services, databases, or network access required; the sample data is embedded in the test
   assembly, and the readers of font files are also tested with synthetic fonts that the shared test support
   (`test/TestSupport/SyntheticFontBuilder.cs`) builds in memory, so no third-party font file is needed for the unit and
@@ -310,14 +310,14 @@ that hold on every machine; the deterministic evidence of the opt-in is the unit
 
 **Test**: `FontsPackage_NuGetPackageContents` (FileAssert)
 
-Asserts on the `DemaConsulting.Fonts` `.nupkg` archive that it has exactly the five target-framework assemblies and
+Asserts on the `DemaConsulting.Fonts` `.nupkg` archive that it has exactly the three target-framework assemblies and
 their documentation files, that every assembly is far smaller than a font, that it contains no `.ttf` or `.otf` file and
 no `licenses/` content, that the top-level files are the nuspec, the content types, the icon, and the README, and that
 the nuspec declares the MIT license expression.
 
 ### Platform: Windows, Linux, macOS, .NET Framework, and .NET Runtimes
 
-**Tests**: `windows@`, `ubuntu@`, `macos@`, `net8.0@`, `net9.0@`, `net10.0@`, `net11.0@`, and `net481@` variants of
+**Tests**: `windows@`, `ubuntu@`, `macos@`, `net10.0@`, `net11.0@`, and `net481@` variants of
 `Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata` and of
 `FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces`
 

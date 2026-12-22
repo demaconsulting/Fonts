@@ -86,7 +86,7 @@ N/A - the package is passive data with no safety-critical functionality requirin
 
 | Target Framework | Runtime / Environment |
 | --- | --- |
-| `netstandard2.0` | .NET Standard 2.0 (implemented by .NET FX 4.8.1+ and by .NET 8 to 11) |
+| `netstandard2.0` | .NET Standard 2.0 (implemented by .NET FX 4.8.1+ and by .NET 10 and 11) |
 
 The package is supported on Windows, Linux, and macOS: it reads only its own embedded resources and uses no
 platform-specific API.

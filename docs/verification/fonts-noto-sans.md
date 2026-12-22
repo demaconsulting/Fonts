@@ -21,7 +21,7 @@ System tests reside in `FontsNotoSansTests.cs` within the `DemaConsulting.Fonts.
 
 - **Framework**: xUnit v3 running under the .NET SDK
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on Windows, Linux, and macOS, and on
-  .NET Framework 4.8.1 (Windows only) and .NET 8 to 11; the test host runs the `netstandard2.0` assembly
+  .NET Framework 4.8.1 (Windows only) and .NET 10 and 11; the test host runs the `netstandard2.0` assembly
 - **Dependencies**: No external services, databases, or network access required; the font is embedded in the package
   assembly
 - **Isolation**: The package state is immutable; tests read it and never change it

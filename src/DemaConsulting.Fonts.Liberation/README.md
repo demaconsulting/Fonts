@@ -10,9 +10,9 @@ unmodified TrueType files embedded in the assembly, with the license text and a 
 dotnet add package DemaConsulting.Fonts.Liberation
 ```
 
-Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`. It
+Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 10 and 11) and depends on `DemaConsulting.Fonts`. It
 targets .NET Standard 2.0 only, on purpose: the fonts are embedded in the assembly, so every additional target framework
-would embed another copy and multiply the package size (about 2.5 MB now, about 12 MB with the five target frameworks
+would embed another copy and multiply the package size (about 2.5 MB now, about 7.5 MB with the three target frameworks
 of the core package).
 
 ## Getting Started

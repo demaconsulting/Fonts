@@ -23,8 +23,8 @@ public API only.
 ### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
-  to 11
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and
+  .NET 10 and 11
 - **Dependencies**: the file system for one temporary directory with one synthetic font file; no network
 - **Isolation**: each test builds its own chain and resolver; the chains are immutable, so tests may share one
 

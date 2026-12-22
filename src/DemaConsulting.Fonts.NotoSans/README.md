@@ -10,9 +10,9 @@ provenance document. Noto Sans covers Latin, Greek, and Cyrillic. Part of the
 dotnet add package DemaConsulting.Fonts.NotoSans
 ```
 
-Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`. It
+Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 10 and 11) and depends on `DemaConsulting.Fonts`. It
 targets .NET Standard 2.0 only, on purpose: the font is embedded in the assembly, so every additional target framework
-would embed another copy and multiply the package size (about 0.35 MB now, about 1.7 MB with the five target frameworks
+would embed another copy and multiply the package size (about 0.35 MB now, about 1.1 MB with the three target frameworks
 of the core package).
 
 ## Getting Started

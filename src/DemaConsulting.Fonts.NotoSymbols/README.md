@@ -10,9 +10,9 @@ signs, and many other symbols. Part of the [DEMA Consulting font packages][link-
 dotnet add package DemaConsulting.Fonts.NotoSymbols
 ```
 
-Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`. It
+Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 10 and 11) and depends on `DemaConsulting.Fonts`. It
 targets .NET Standard 2.0 only, on purpose: the fonts are embedded in the assembly, so every additional target framework
-would embed another copy and multiply the package size (about 0.7 MB now, about 3.3 MB with the five target frameworks
+would embed another copy and multiply the package size (about 0.7 MB now, about 2.1 MB with the three target frameworks
 of the core package).
 
 ## Getting Started

@@ -15,8 +15,8 @@ Unit tests reside in `StyleTableTests.cs` within the `DemaConsulting.Fonts.Tests
 #### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
-  to 11
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and
+  .NET 10 and 11
 - **Mocking**: None required
 - **Isolation**: Each test builds its own tables; no shared state between tests
 

@@ -10,10 +10,10 @@ for the fonts; each one depends on this package.
 dotnet add package DemaConsulting.Fonts
 ```
 
-Targets .NET Standard 2.0, .NET 8, .NET 9, .NET 10, and .NET 11. The font packages target .NET Standard 2.0 only, on
+Targets .NET Standard 2.0, .NET 10, and .NET 11. The font packages target .NET Standard 2.0 only, on
 purpose: they embed the fonts in their assembly, so every additional target framework would embed another copy and
-multiply the package size (the Liberation package is about 2.5 MB, and would be about 12 MB with five target
-frameworks); a .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+multiply the package size (the Liberation package is about 2.5 MB, and would be about 7.5 MB with three target
+frameworks); a .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11.
 
 ## Getting Started
 

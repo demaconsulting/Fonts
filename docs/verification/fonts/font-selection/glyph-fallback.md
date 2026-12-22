@@ -7,8 +7,8 @@ This document describes the unit-level verification strategy for the `GlyphFallb
 
 The classification of characters (`NeedsGlyph`, `IsIgnorable`) is verified with tables of code points that are
 invisible, visible, white space, and invalid, and with a sweep of every code point from -2 to 0x110002 against an
-independent definition: the Unicode category definition, built from `System.Text.Rune` where the runtime has it (.NET 8
-and later) and from `CharUnicodeInfo` on .NET Framework. The resolution (`Resolve`, `FindMissing`) is verified over the
+independent definition: the Unicode category definition, built from `System.Text.Rune` where the runtime has it (.NET 10
+and 11) and from `CharUnicodeInfo` on .NET Framework. The resolution (`Resolve`, `FindMissing`) is verified over the
 synthetic standard chain of `SelectionTestFonts`: one synthetic face for each standard family that covers exactly the
 characters that the test names, so the expected face of each character is a fact of the test and not of a font. The real
 fonts are verified by the system tests (see *System Verification Design*).
@@ -19,8 +19,8 @@ Unit tests reside in `GlyphFallbackTests.cs` within the `DemaConsulting.Fonts.Te
 #### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
-  to 11
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and
+  .NET 10 and 11
 - **Mocking**: None required; the faces are real faces over synthetic font data
 - **Isolation**: No shared state that changes; the chain is immutable
 

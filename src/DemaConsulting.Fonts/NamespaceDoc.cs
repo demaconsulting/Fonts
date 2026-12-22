@@ -67,11 +67,11 @@ namespace DemaConsulting.Fonts;
 ///         its own (its MIT license is declared in the package metadata and in the LICENSE file of the repository).
 ///     </para>
 ///     <para>
-///         Target frameworks: this package targets .NET Standard 2.0 and .NET 8 to 11. The font packages target
+///         Target frameworks: this package targets .NET Standard 2.0, .NET 10, and .NET 11. The font packages target
 ///         .NET Standard 2.0 only, on purpose: they embed the fonts in their assembly, so every additional target
 ///         framework would embed another copy and multiply the package size (the Liberation package is about 2.5 MB
-///         and would be about 12 MB with five target frameworks), and one .NET Standard 2.0 assembly loads on
-///         .NET Framework and on .NET 8 to 11.
+///         and would be about 7.5 MB with three target frameworks), and one .NET Standard 2.0 assembly loads on
+///         .NET Framework and on .NET 10 and 11.
 ///     </para>
 /// </remarks>
 /// <example>

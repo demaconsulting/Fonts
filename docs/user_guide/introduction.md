@@ -70,12 +70,12 @@ Install a package using the .NET CLI, for example the Liberation fonts:
 dotnet add package DemaConsulting.Fonts.Liberation
 ```
 
-The core package targets .NET Standard 2.0, .NET 8, 9, 10, and 11. The font packages target .NET Standard 2.0 only, on
+The core package targets .NET Standard 2.0, .NET 10, and .NET 11. The font packages target .NET Standard 2.0 only, on
 purpose: the fonts are embedded in the assembly, so every additional target framework would embed another copy of them
-and multiply the package size (the Liberation package is about 2.5 MB and would be about 12 MB with five target
-frameworks). A .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 or later, so one assembly serves every
-supported runtime. All packages are tested on .NET Framework 4.8.1 (Windows) and on .NET 8 to 11 on Windows, Linux, and
-macOS.
+and multiply the package size (the Liberation package is about 2.5 MB and would be about 7.5 MB with three target
+frameworks). A .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11, so one assembly serves every
+supported runtime. All packages are tested on .NET Framework 4.8.1 (Windows) and on .NET 10 and 11 on Windows, Linux,
+and macOS.
 Building and packing from source needs the .NET 10 SDK or later: the SbomMark generator that embeds the SBOMs runs on
 .NET 10 or later, even though the packages themselves support the targets above.
 

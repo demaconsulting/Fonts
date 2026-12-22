@@ -68,8 +68,9 @@ character, a CSS font-family list resolved to a face); shaping text and measurin
 
 ## Installation
 
-The core package targets .NET Standard 2.0 and .NET 8 or later; the font packages target .NET Standard 2.0 (so each font
-is embedded once). Everything is tested on .NET Framework 4.8.1 and .NET 8 or later. Consumers need no particular SDK;
+The core package targets .NET Standard 2.0, .NET 10, and .NET 11; the font packages target .NET Standard 2.0 (so each
+font is embedded once). Everything is tested on .NET Framework 4.8.1, .NET 10, and .NET 11. Consumers need no particular
+SDK;
 building and packing from source needs the .NET 10 SDK or later, because the SbomMark generator that embeds the SBOMs
 runs on .NET 10 or later. Install the font package that you need with the .NET CLI; it brings the core package
 (`DemaConsulting.Fonts`, which contains no font data) along as a dependency, so you do not install the core package

@@ -79,7 +79,7 @@ N/A - the package is passive data with no safety-critical functionality requirin
   reserves font names: the fonts state the Reserved Font Names Liberation, Arimo, Tinos, and Cousine, which do not
   restrict unmodified redistribution
 - **Single embedding**: the package targets `netstandard2.0` only, so that the 4.4 MB of fonts are embedded once and not
-  once per target framework (five target frameworks would multiply the package from about 2.5 MB to about 12 MB); it
+  once per target framework (three target frameworks would multiply the package from about 2.5 MB to about 7.5 MB); it
   runs on every runtime that supports .NET Standard 2.0
 - **No loose fonts**: the fonts exist only inside the assembly; the package contains no `.ttf` file
 - **Compliance**: All functionality must be traceable to requirements
@@ -89,7 +89,7 @@ N/A - the package is passive data with no safety-critical functionality requirin
 
 | Target Framework | Runtime / Environment |
 | --- | --- |
-| `netstandard2.0` | .NET Standard 2.0 (implemented by .NET FX 4.8.1+ and by .NET 8 to 11) |
+| `netstandard2.0` | .NET Standard 2.0 (implemented by .NET FX 4.8.1+ and by .NET 10 and 11) |
 
 The package is supported on Windows, Linux, and macOS: it reads only its own embedded resources and uses no
 platform-specific API.

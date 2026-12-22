@@ -133,11 +133,11 @@ document live.
 
 ## Target Frameworks
 
-The core package `DemaConsulting.Fonts` targets `netstandard2.0`, `net8.0`, `net9.0`, `net10.0`, and `net11.0`. The five
+The core package `DemaConsulting.Fonts` targets `netstandard2.0`, `net10.0`, and `net11.0`. The five
 font packages target `netstandard2.0` only. The reason is size: a font is embedded as a resource in the assembly of
-every target framework, so a font package with five target frameworks would contain each font five times (the
-Liberation package would grow from about 2.5 MB to about 12 MB). Every framework that the repository supports (.NET
-Framework 4.8.1 and .NET 8 to 11) can use a `netstandard2.0` assembly, so embedding once serves all consumers.
+every target framework, so a font package with three target frameworks would contain each font three times (the
+Liberation package would grow from about 2.5 MB to about 7.5 MB). Every framework that the repository supports (.NET
+Framework 4.8.1, .NET 10, and .NET 11) can use a `netstandard2.0` assembly, so embedding once serves all consumers.
 
 ## Bundled License Files
 

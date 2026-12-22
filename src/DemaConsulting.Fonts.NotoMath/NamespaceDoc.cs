@@ -30,8 +30,8 @@ namespace DemaConsulting.Fonts.NotoMath;
 ///     </para>
 ///     <para>
 ///         Why only .NET Standard 2.0: the font is embedded in the assembly, so every additional target framework
-///         would embed another copy and multiply the package size (about 0.5 MB now, about 2.7 MB with five target
-///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+///         would embed another copy and multiply the package size (about 0.5 MB now, about 1.5 MB with three target
+///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11.
 ///     </para>
 /// </remarks>
 /// <example>

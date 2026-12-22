@@ -54,6 +54,6 @@ The instrumentation is proven, not assumed, by `fuzz/run.ps1 -Mode SelfTest` (CI
 workflow): the driver runs the instrumented `face` target and must report nonzero coverage features, and the same target
 without instrumentation must report fewer (the negative control); see *SharpFuzz Verification*.
 
-The project is built with `-p:TargetFrameworks=net10.0` because the core library multi-targets `netstandard2.0` and
-`net8.0` to `net11.0`, and a machine without the .NET 11 SDK cannot restore it otherwise. SharpFuzz is a build-time and
-test-time tool of the repository only; it is never part of a package.
+The project is built with `-p:TargetFrameworks=net10.0` because the core library multi-targets `netstandard2.0`,
+`net10.0`, and `net11.0`, and a machine without the .NET 11 SDK cannot restore it otherwise. SharpFuzz is a build-time
+and test-time tool of the repository only; it is never part of a package.

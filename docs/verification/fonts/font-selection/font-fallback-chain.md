@@ -18,8 +18,8 @@ Unit tests reside in `FontFallbackChainTests.cs` within the `DemaConsulting.Font
 #### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
-  to 11
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and
+  .NET 10 and 11
 - **Mocking**: None required; the faces are real faces over synthetic font data
 - **Isolation**: A chain is immutable, so tests share nothing that changes; the identity test has its own temporary
   directory

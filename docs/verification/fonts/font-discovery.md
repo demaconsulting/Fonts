@@ -21,8 +21,8 @@ the library to the test assembly; everything else uses the public API.
 ### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
-  to 11
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and
+  .NET 10 and 11
 - **Dependencies**: the file system (a temporary directory for each test, deleted with its links first); a directory
   link where the platform permits creating one without administrator privileges (a symbolic link on Unix, a junction on
   Windows), otherwise the link scenarios return early

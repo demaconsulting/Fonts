@@ -19,8 +19,8 @@ assembly.
 #### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
-  to 11
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and
+  .NET 10 and 11
 - **Dependencies**: the file system, for a temporary directory in each test that needs one, deleted with its content
 - **Mocking**: None; the installed fonts are replaced by a list that the test passes in
 - **Isolation**: Each test creates its own directories and resolvers
