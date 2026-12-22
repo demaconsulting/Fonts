@@ -70,6 +70,7 @@ reviews:
       - "docs/verification/introduction.md"                                 # verification introduction
       - "docs/verification/fonts.md"                                        # system verification
       - "test/DemaConsulting.Fonts.Tests/FontsTests.cs"                     # integration tests
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
 
   # Fonts-Design Review (one per system)
   - id: Fonts-Design

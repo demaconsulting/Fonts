@@ -22,7 +22,8 @@ System tests reside in `FontsTests.cs` within the `DemaConsulting.Fonts.Tests` p
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on Windows, Linux, and macOS, and on
   .NET Framework 4.8.1 (Windows only) and .NET 8 to 11
 - **Dependencies**: No external services, databases, or network access required; the sample data is embedded in the test
-  assembly
+  assembly, and the readers of font files are also tested with synthetic fonts that the shared test support
+  (`test/TestSupport/SyntheticFontBuilder.cs`) builds in memory, so no third-party font file is needed
 - **Isolation**: Each test method builds its own collection and faces; no shared state between tests
 - **Package assertion**: FileAssert (`.fileassert.yaml`, tag `package`) inspects the `.nupkg` archive after
   `dotnet pack`

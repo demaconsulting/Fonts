@@ -84,4 +84,10 @@
     <EmbeddedResource Include="TestData\Provenance.md" LogicalName="DemaConsulting.Fonts.Tests.TestData.Provenance.md" />
   </ItemGroup>
 
+  <!-- Shared test support (the synthetic font builder, the minimal TrueType reader, the checksum helpers, and the
+       first-access probe) -->
+  <ItemGroup>
+    <Compile Include="..\TestSupport\*.cs" Link="TestSupport\%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
