@@ -80,6 +80,17 @@ A face with a `cmap` covers its mapped code points; a face without one gives the
 4 MiB is parsed and one byte more is ignored (not allocated); the two faces of a collection cover their own characters;
 a font that has only a `cmap` table is still read, since only the directory is checked.
 
+##### Fonts-SfntHeaderReader-CollectionVersion: Collection Header Version
+
+**Tests**: `SfntHeaderReader_Version1And2_CountsAndReadsFaces`,
+`SfntHeaderReader_UnsupportedVersion_ThrowsInvalidDataException`,
+`SfntHeaderReader_Version2WithoutSignatureFields_ThrowsInvalidDataException`
+
+A two-face collection under a version 1.0 and under a version 2.0 header is counted as two faces and its second face is
+read with its own name. The unsupported versions of `SfntContainer` (see there) are rejected by `GetFaceCount`, by
+`ReadFace` of faces 0 and 1, and by `ReadCmapTable`; a version 2.0 header without its signature fields is rejected by
+`GetFaceCount`.
+
 ##### Fonts-SfntHeaderReader-Malformed: Malformed Streams
 
 **Tests**: `SfntHeaderReader_GetFaceCount_MalformedCollectionHeader_ThrowsInvalidDataException`,

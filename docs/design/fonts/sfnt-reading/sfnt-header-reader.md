@@ -35,8 +35,10 @@ bytes that are read of `head` (54), `maxp` (6), `OS/2` (64), and `post` (16), an
 
 ##### GetFaceCount(Stream stream)
 
-Returns 1 unless the stream starts with `'ttcf'`; for a collection, validates the header (at least 12 bytes, a non-zero
-count, and a face offset table that fits the stream) and returns the count.
+Returns 1 unless the stream starts with `'ttcf'`; for a collection, validates the header (at least 12 bytes, a version
+of 1.0 or 2.0 by the rule of `SfntContainer.TtcHeaderLength`, a non-zero count, and a header, including the signature
+fields of version 2.0, that fits the stream) and returns the count. `ReadFace` and `ReadCmapTable` apply the same
+validation before they read a face offset, so an unsupported collection version is rejected on the stream path too.
 
 ##### ReadFace(Stream stream, int faceIndex)
 

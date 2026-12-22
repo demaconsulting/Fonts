@@ -25,7 +25,9 @@ other units of the subsystem share, so that the byte-order logic exists once.
 | `TtcTag` | `uint` constant | The collection tag `'ttcf'` |
 | `OffsetTableSize` | `int` constant | 12, the size of the offset table |
 | `TableDirectoryEntrySize` | `int` constant | 16, the size of one directory entry |
-| `TtcHeaderPrefixSize` | `int` constant | 12, the fixed part of the collection header |
+| `TtcHeaderPrefixSize` | `int` constant | 12, the fixed part of the collection header (tag, version, face count) |
+| `TtcDsigFieldsSize` | `int` constant | 12, the three signature fields that a version 2.0 collection header adds |
+| `TtcMajorVersion1`, `TtcMajorVersion2` | `ushort` constants | The `majorVersion` of the two defined header versions |
 
 Invariants: an instance exists only for a directory that passed validation; every range in `_tables` lies inside the
 data that was parsed (so `Offset + Length` never exceeds the data length, and both fit in an `int`); the instance never
@@ -51,13 +53,27 @@ file are absolute, so only the start of the offset table selects the face. Preco
 
 ##### TryReadTtcHeader(byte[] data, out IReadOnlyList\<int\> faceOffsets)
 
-Returns false (with an empty list) unless the data starts with `'ttcf'`. For a collection it reads the face count,
-requires at least one face and that the whole face offset table fits in the data (checked in `long` arithmetic
+Returns false (with an empty list) unless the data starts with `'ttcf'`. For a collection it reads the header version
+and accepts only 1.0 and 2.0 (see `TtcHeaderLength`), reads the face count,
+requires at least one face and that the whole header (the face offset table and, for version 2.0, the three signature
+fields) fits in the data (checked in `long` arithmetic
 **before** the array for the offsets is allocated, so a header that declares four billion faces cannot allocate
 anything), and returns the offset of each face. An offset is not checked against the data here: an offset that lies
 outside the data is reported as it is (clamped to `int.MaxValue` when it does not fit an `int`) and is rejected by
 `Parse` when that face is parsed, so that one damaged face does not make the other faces of the collection unusable. It
 does not parse any face.
+
+##### TtcHeaderLength(ushort majorVersion, ushort minorVersion, uint numFonts)
+
+Validates the collection header version and returns the length of the header in `long` arithmetic. The OpenType
+specification defines two versions of the `ttcf` header: 1.0 (the tag, the version, the face count, and the face offset
+table) and 2.0 (the same, followed by the three fields `ulDsigTag`, `ulDsigLength`, and `ulDsigOffset` of a digital
+signature). Any other version (a major version other than 1 or 2, or a minor version other than 0) has a layout that is
+not known, so a reader cannot tell where its face offset table ends or what follows it: it is rejected with
+`InvalidDataException`, never guessed at. For version 2.0 the signature fields are required to be present (they are part
+of the header), but the signature is not verified and its values are not used: the library makes no trust decision from
+a signature, and a face offset is validated against the data like any other. The rule is shared with the stream reader,
+so that both reading paths accept the same versions and require the same header length.
 
 ##### TryGetTable(string tag, out (int Offset, int Length) range)
 

@@ -157,6 +157,9 @@ sections:
               - FontFace_FromBytes_ValidFont_ReadsIdentityStyleAndMetadata
               - FontFace_HeaderMembers_EmbeddedLiberationFaces_ReadFontHeader
               - FontFace_Differential_BundledFonts_MatchIndependentReader
+              - FontFace_Differential_BundledFonts_IsSerifMatchesIndependentReader
+              - FontFace_Differential_SyntheticFonts_IsSerifMatchesIndependentReader
+              - FontFace_Differential_SyntheticFontWithoutOs2_IsSerifIsUnknown
 
           - id: Fonts-FontFace-Embeddable
             title: >-
@@ -201,8 +204,9 @@ sections:
           - id: Fonts-FontFace-MalformedData
             title: >-
               The FontFace class shall report font data that is not a usable font, whatever the damage, as
-              InvalidDataException and as no other exception, including a face index that is not a face of the data and
-              a font file from which no face can be read.
+              InvalidDataException and as no other exception, including a face index that is not a face of the data, a
+              TrueType Collection whose header has a version that the format does not define, and a font file from
+              which no face can be read.
             justification: |
               Font data is untrusted input; callers must be able to handle "this is not a usable font" with one catch,
               and no other failure (an index error, an overflow, an out-of-memory error, a hang) may escape a parser.
@@ -210,6 +214,10 @@ sections:
               - FontFace_FromBytes_MalformedData_ThrowsInvalidDataException
               - FontFace_ReadFaces_NoReadableFace_ThrowsInvalidDataException
               - FontFace_FromFile_MalformedFile_ThrowsInvalidDataException
+              - FontFace_FromBytesAndReadFaces_Version1And2_ReturnTheFaces
+              - FontFace_FromBytesAndReadFaces_UnsupportedVersion_ThrowsInvalidDataException
+              - FontFace_FromFileAndReadFaces_Version1And2_ReturnTheFaces
+              - FontFace_FromFileAndReadFaces_UnsupportedVersion_ThrowsInvalidDataException
               - FontFace_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData
               - FontFace_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData
               - FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers

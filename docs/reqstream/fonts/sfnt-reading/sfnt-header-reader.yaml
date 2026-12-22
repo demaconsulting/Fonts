@@ -60,6 +60,20 @@ sections:
                   - SfntHeaderReader_ReadFace_InconsistentMaxp_ThrowsInvalidDataException
                   - SfntHeaderReader_ReadFace_OneFaceMalformedInCollection_OtherFaceStillReadable
 
+              - id: Fonts-SfntHeaderReader-CollectionVersion
+                title: >-
+                  The SfntHeaderReader unit shall read the faces of a TrueType Collection whose header has version 1.0
+                  or version 2.0, and shall throw InvalidDataException, for the face count and for every face, when the
+                  header has any other version or a version 2.0 header lacks its digital-signature fields.
+                justification: |
+                  The stream reader is the path that every file takes; it must refuse the collections that the format
+                  does not define exactly as the in-memory reader does, or the same bytes would be a font on one path
+                  and not on the other.
+                tests:
+                  - SfntHeaderReader_Version1And2_CountsAndReadsFaces
+                  - SfntHeaderReader_UnsupportedVersion_ThrowsInvalidDataException
+                  - SfntHeaderReader_Version2WithoutSignatureFields_ThrowsInvalidDataException
+
               - id: Fonts-SfntHeaderReader-Coverage
                 title: >-
                   The SfntHeaderReader unit shall read and parse the cmap table of a given face (each face of a

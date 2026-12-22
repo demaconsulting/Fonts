@@ -70,6 +70,22 @@ internal sealed class SfntContainer
     internal const int TtcHeaderPrefixSize = 12;
 
     /// <summary>
+    ///     The size in bytes of the three digital-signature fields (<c>ulDsigTag</c>, <c>ulDsigLength</c>,
+    ///     <c>ulDsigOffset</c>) that a version 2.0 <c>ttcf</c> header carries after its face offset table.
+    /// </summary>
+    internal const int TtcDsigFieldsSize = 12;
+
+    /// <summary>
+    ///     The <c>majorVersion</c> of a <c>ttcf</c> header that has no digital-signature fields (version 1.0).
+    /// </summary>
+    internal const ushort TtcMajorVersion1 = 1;
+
+    /// <summary>
+    ///     The <c>majorVersion</c> of a <c>ttcf</c> header that has the digital-signature fields (version 2.0).
+    /// </summary>
+    internal const ushort TtcMajorVersion2 = 2;
+
+    /// <summary>
     ///     The byte range of every table, keyed by its four-character tag.
     /// </summary>
     private readonly Dictionary<string, (int Offset, int Length)> _tables;
@@ -179,6 +195,33 @@ internal sealed class SfntContainer
         version == TrueTypeVersion || version == MacTrueVersion || version == OttoVersion;
 
     /// <summary>
+    ///     Validates the version of a <c>ttcf</c> header and returns the size in bytes of everything up to the end of the
+    ///     header: the fixed prefix, the face offset table, and, for version 2.0, the digital-signature fields.
+    /// </summary>
+    /// <remarks>
+    ///     Shared by the in-memory header reader here and by the stream-based header reader, so that both accept exactly
+    ///     the same versions and require the same header length. The OpenType specification defines exactly two header
+    ///     versions, 1.0 and 2.0; any other version has an unknown layout, so a reader cannot know where the face offset
+    ///     table ends or what follows it, and it is rejected rather than guessed at. The digital-signature fields of a
+    ///     version 2.0 header are only required to be present: the signature is not verified, because the library does
+    ///     not make a trust decision from it.
+    /// </remarks>
+    /// <param name="majorVersion">The <c>majorVersion</c> field of the header.</param>
+    /// <param name="minorVersion">The <c>minorVersion</c> field of the header.</param>
+    /// <param name="numFonts">The declared face count.</param>
+    /// <returns>The header length in bytes, computed in <see langword="long"/> arithmetic.</returns>
+    /// <exception cref="InvalidDataException">Thrown when the version is neither 1.0 nor 2.0.</exception>
+    internal static long TtcHeaderLength(ushort majorVersion, ushort minorVersion, uint numFonts)
+    {
+        if (minorVersion != 0 || (majorVersion != TtcMajorVersion1 && majorVersion != TtcMajorVersion2))
+        {
+            throw new InvalidDataException($"Unsupported 'ttcf' header version {majorVersion}.{minorVersion}.");
+        }
+
+        return TtcHeaderPrefixSize + ((long)numFonts * 4) + (majorVersion == TtcMajorVersion2 ? TtcDsigFieldsSize : 0);
+    }
+
+    /// <summary>
     ///     Attempts to parse a leading <c>ttcf</c> TrueType Collection header and returns the offset table position of
     ///     every face.
     /// </summary>
@@ -202,7 +245,8 @@ internal sealed class SfntContainer
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> is null.</exception>
     /// <exception cref="InvalidDataException">
     ///     Thrown when the data begins with the <c>ttcf</c> tag but is too short for the fixed header prefix or the
-    ///     declared face offset table, or when it declares no faces.
+    ///     declared face offset table (and, for version 2.0, the digital-signature fields), when the header version is
+    ///     not 1.0 or 2.0, or when it declares no faces.
     /// </exception>
     public static bool TryReadTtcHeader(byte[] data, out IReadOnlyList<int> faceOffsets)
     {
@@ -219,16 +263,20 @@ internal sealed class SfntContainer
             throw new InvalidDataException("Font data is too short to contain a 'ttcf' header.");
         }
 
-        // The face count decides how large the offset table is; it is checked against the data before it sizes anything
+        // The version decides the header layout, so it is validated before the layout is used; the face count then
+        // decides how large the offset table is and is checked against the data before it sizes anything
+        var majorVersion = ReadUInt16(data, 4);
+        var minorVersion = ReadUInt16(data, 6);
         var numFonts = ReadUInt32(data, 8);
+        var headerLength = TtcHeaderLength(majorVersion, minorVersion, numFonts);
         if (numFonts == 0)
         {
             throw new InvalidDataException("A 'ttcf' container must declare at least one font.");
         }
 
-        if (TtcHeaderPrefixSize + ((long)numFonts * 4) > data.Length)
+        if (headerLength > data.Length)
         {
-            throw new InvalidDataException("Font data is too short to contain its declared 'ttcf' face offset table.");
+            throw new InvalidDataException("Font data is too short to contain its declared 'ttcf' header.");
         }
 
         var offsets = new int[numFonts];

@@ -52,6 +52,14 @@ Wraps three synthetic faces (one with a `name` table, one with CFF outlines) in 
 header, parses every face through its own offset, and asserts that each face reports its own tables and that every table
 range lies inside the file.
 
+#### Fonts-SfntReading-Structure: Unsupported Collection Version
+
+**Test**: `SfntReading_Structure_UnsupportedCollectionVersion_IsReportedAsInvalidData`
+
+A collection under a version 2.0 header is read by the in-memory reader and counted by the stream reader; the same
+collection with a version 1.1 header is rejected by both with `InvalidDataException`, so that the two reading paths
+agree on which collections the format defines.
+
 #### Fonts-SfntReading-Robustness: Damaged Fonts
 
 **Tests**: `SfntReading_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData`,

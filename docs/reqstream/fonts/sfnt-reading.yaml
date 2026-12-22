@@ -15,7 +15,8 @@ sections:
           - id: Fonts-SfntReading-Structure
             title: >-
               The SfntReading subsystem shall locate the tables of every face of a TrueType or OpenType font file,
-              including each face of a TrueType Collection, and shall report a font file whose structure is malformed as
+              including each face of a TrueType Collection whose header has a version that the format defines, and shall
+              report a font file whose structure is malformed, or a collection with an undefined header version, as
               invalid data.
             justification: |
               Every other piece of information about a font (names, style, coverage) is read from a table, so finding
@@ -25,11 +26,13 @@ sections:
               - Fonts-SfntContainer-Directory
               - Fonts-SfntContainer-Validation
               - Fonts-SfntContainer-Collections
+              - Fonts-SfntContainer-CollectionVersion
               - Fonts-SfntContainer-RangeCheck
               - Fonts-SfntContainer-BigEndian
             tests:
               - SfntReading_Structure_CollectionFaces_AreLocatedIndependently
               - SfntReading_Structure_MalformedStructure_IsReportedAsInvalidData
+              - SfntReading_Structure_UnsupportedCollectionVersion_IsReportedAsInvalidData
 
           - id: Fonts-SfntReading-Identity
             title: >-
@@ -108,6 +111,7 @@ sections:
               - Fonts-SfntHeaderReader-FaceCount
               - Fonts-SfntHeaderReader-Metadata
               - Fonts-SfntHeaderReader-Usability
+              - Fonts-SfntHeaderReader-CollectionVersion
               - Fonts-SfntHeaderReader-Coverage
               - Fonts-SfntHeaderReader-Malformed
             tests:

@@ -123,6 +123,8 @@ reviews:
       - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
       - "test/DemaConsulting.Fonts.Tests/FontFaceDifferentialTests.cs"      # differential tests (independent reader)
       - "test/DemaConsulting.Fonts.Tests/FontFaceRobustnessTests.cs"        # seeded robustness tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
+      - "test/DemaConsulting.Fonts.Tests/FontFaceSerifDifferentialTests.cs"  # serif class differential tests
       - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
       - "test/DemaConsulting.Fonts.Tests/SampleFonts.cs"                    # sample data helper of the core tests
       - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
@@ -153,6 +155,7 @@ reviews:
       - "docs/verification/fonts/sfnt-reading.md"                           # subsystem verification
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingTests.cs"   # subsystem tests
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingRobustnessTests.cs"  # robustness tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
       - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
       - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
 
@@ -171,6 +174,7 @@ reviews:
       - "docs/verification/fonts/sfnt-reading/sfnt-container.md"            # unit verification
       - "src/DemaConsulting.Fonts/SfntReading/SfntContainer.cs"             # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntContainerTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
 
   # Fonts-SfntReading-NameTable Review (one per unit)
   - id: Fonts-SfntReading-NameTable
@@ -219,6 +223,7 @@ reviews:
       - "docs/verification/fonts/sfnt-reading/cmap-table.md"                # unit verification
       - "src/DemaConsulting.Fonts/SfntReading/CmapTable.cs"                 # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/CmapTableTests.cs"     # unit tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/CmapTableSymbolRecordTests.cs"  # symbol record tests
 
   # Fonts-SfntReading-SfntHeaderReader Review (one per unit)
   - id: Fonts-SfntReading-SfntHeaderReader
@@ -235,6 +240,7 @@ reviews:
       - "docs/verification/fonts/sfnt-reading/sfnt-header-reader.md"        # unit verification
       - "src/DemaConsulting.Fonts/SfntReading/SfntHeaderReader.cs"          # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntHeaderReaderTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
 
   # Fonts-FontDiscovery Review (one per subsystem): the discovery of fonts in directories and on the operating system
   - id: Fonts-FontDiscovery

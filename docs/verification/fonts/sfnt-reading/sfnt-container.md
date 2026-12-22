@@ -77,6 +77,17 @@ declares zero faces, that declares two faces without an offset table, and that d
 before any allocation) throw `InvalidDataException`; a face offset beyond the data (and one that does not fit an `int`)
 is reported by the header, the first face still parses, and parsing the damaged face throws `InvalidDataException`.
 
+##### Fonts-SfntContainer-CollectionVersion: Collection Header Version
+
+**Tests**: `SfntContainer_TryReadTtcHeader_Version1And2_ReturnsFaceOffsets`,
+`SfntContainer_TryReadTtcHeader_UnsupportedVersion_ThrowsInvalidDataException`,
+`SfntContainer_TryReadTtcHeader_Version2WithoutSignatureFields_ThrowsInvalidDataException`
+
+The same two faces are wrapped in a version 1.0 header and in a version 2.0 header with its three signature fields
+(every offset moved by their 12 bytes): both report two faces and every face parses. The versions 0.0, 0.1, 1.1, 2.1,
+3.0, `0xFFFF`.0, 1.`0xFFFF`, and `0xFFFF`.`0xFFFF` are rejected with `InvalidDataException`. A header of one face that
+ends right after its face offset table is complete in version 1.0 and is rejected in version 2.0.
+
 ##### Fonts-SfntContainer-RangeCheck: Range Check
 
 **Tests**: `SfntContainer_RequireRange_RangeInsideData_DoesNotThrow`,

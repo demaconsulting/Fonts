@@ -74,6 +74,21 @@ sections:
                   - SfntContainer_TryReadTtcHeader_FaceCountFarBeyondData_ThrowsInvalidDataException
                   - SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_RejectedWhenThatFaceIsParsed
 
+              - id: Fonts-SfntContainer-CollectionVersion
+                title: >-
+                  The SfntContainer unit shall accept a TrueType Collection header of version 1.0 and of version 2.0
+                  (which carries the three digital-signature fields after the face offset table, and then requires
+                  them to be present), and shall throw InvalidDataException for a collection header of any other
+                  version.
+                justification: |
+                  The collection format defines exactly two header versions; the layout of any other version is not
+                  known, so a face offset read from it would be a guess about untrusted data and a collection that the
+                  format does not define must be refused instead of being read as if it were a defined one.
+                tests:
+                  - SfntContainer_TryReadTtcHeader_Version1And2_ReturnsFaceOffsets
+                  - SfntContainer_TryReadTtcHeader_UnsupportedVersion_ThrowsInvalidDataException
+                  - SfntContainer_TryReadTtcHeader_Version2WithoutSignatureFields_ThrowsInvalidDataException
+
               - id: Fonts-SfntContainer-RangeCheck
                 title: >-
                   The SfntContainer unit shall reject a null array with ArgumentNullException, and a table range that is

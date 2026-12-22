@@ -121,8 +121,8 @@ internal static class SfntHeaderReader
     /// <returns>The number of faces; at least 1.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="stream"/> is null.</exception>
     /// <exception cref="InvalidDataException">
-    ///     Thrown when a <c>ttcf</c> header is truncated, declares no face, or declares more faces than its offset table
-    ///     can hold in the file.
+    ///     Thrown when a <c>ttcf</c> header is truncated, has a version other than 1.0 or 2.0, declares no face, or
+    ///     declares more faces than its offset table can hold in the file.
     /// </exception>
     public static int GetFaceCount(Stream stream)
     {
@@ -396,14 +396,17 @@ internal static class SfntHeaderReader
     }
 
     /// <summary>
-    ///     Reads and validates the face count that a <c>ttcf</c> header declares, without reading the face offset table:
-    ///     the count must be non-zero and the declared table must fit in the file, so a count that cannot be true is
-    ///     rejected before anything is sized or read from it.
+    ///     Reads and validates the version and the face count that a <c>ttcf</c> header declares, without reading the
+    ///     face offset table: the version must be 1.0 or 2.0, the count must be non-zero, and the declared header (the
+    ///     face offset table and, for version 2.0, the digital-signature fields) must fit in the file, so a header that
+    ///     cannot be true is rejected before anything is sized or read from it.
     /// </summary>
     /// <param name="stream">The stream.</param>
     /// <param name="length">The length of the stream.</param>
     /// <returns>The declared face count.</returns>
-    /// <exception cref="InvalidDataException">Thrown when the header is truncated or the count cannot be true.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the header is truncated, its version is not 1.0 or 2.0, or the count cannot be true.
+    /// </exception>
     private static uint ReadFaceCount(Stream stream, long length)
     {
         if (length < SfntContainer.TtcHeaderPrefixSize)
@@ -412,15 +415,21 @@ internal static class SfntHeaderReader
         }
 
         var prefix = ReadAt(stream, 0, SfntContainer.TtcHeaderPrefixSize);
+        var majorVersion = SfntContainer.ReadUInt16(prefix, 4);
+        var minorVersion = SfntContainer.ReadUInt16(prefix, 6);
         var numFonts = SfntContainer.ReadUInt32(prefix, 8);
+
+        // The version decides the header layout, so it is validated (by the rule that the in-memory reader shares)
+        // before the layout is used
+        var headerLength = SfntContainer.TtcHeaderLength(majorVersion, minorVersion, numFonts);
         if (numFonts == 0)
         {
             throw new InvalidDataException("A 'ttcf' container must declare at least one font.");
         }
 
-        if (SfntContainer.TtcHeaderPrefixSize + ((long)numFonts * 4) > length)
+        if (headerLength > length)
         {
-            throw new InvalidDataException("Font data is too short to contain its declared 'ttcf' face offset table.");
+            throw new InvalidDataException("Font data is too short to contain its declared 'ttcf' header.");
         }
 
         return numFonts;

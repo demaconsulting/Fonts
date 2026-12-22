@@ -79,6 +79,9 @@ in-memory readers (the container with the table readers, for data that is alread
 files, resources, and bytes alike, reading header bytes only; `FontFace` uses only this one, over a memory stream for
 bytes). They share the table readers and the primitives, and they must give the same answer for every face that the
 stream reader accepts; the subsystem tests (see *SfntReading Verification Design*) check this, and the exception
-contract, on damaged copies of the real fonts of the font packages and of synthetic collections.
+contract, on damaged copies of the real fonts of the font packages and of synthetic collections. A `ttcf` header is
+accepted only in the two versions that the collection format defines (1.0, and 2.0 with its three digital-signature
+fields after the face offset table); the rule lives in `SfntContainer.TtcHeaderLength` and both paths use it, so an
+undefined version cannot be a collection on one path and an error on the other.
 
 **Threading:** all units are immutable or stateless, so they are safe to use from several threads at once.
