@@ -61,8 +61,8 @@ tests:
                 - contains: "[Covers(int codePoint)](FontFace/Covers.md)"
                 - contains: "public sealed class FontFace : IEquatable<FontFace>"
                 - contains: "[WithFamily(string family)](FontFace/WithFamily.md)"
+                - contains: "[WithStyle(bool bold, bool italic)](FontFace/WithStyle.md)"
                 - contains: "[OriginalFamily](FontFace/OriginalFamily.md)"
-                - contains: "[DataKey](FontFace/DataKey.md)"
                 - contains: "[Equals (2 overloads)](FontFace/Equals.md)"
             - pattern: "api/DemaConsulting.Fonts/FontCollection.md"
               min: 1
@@ -99,6 +99,11 @@ tests:
               max: 1
               text:
                 - contains: "public readonly record struct GlyphResolution"
+            - pattern: "api/DemaConsulting.Fonts/GlyphRun.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public readonly record struct GlyphRun"
             - pattern: "api/DemaConsulting.Fonts/GlyphFallback.md"
               min: 1
               max: 1
@@ -106,6 +111,7 @@ tests:
                 - contains: "public static class GlyphFallback"
                 - contains: "](GlyphFallback/Resolve.md)"
                 - contains: "](GlyphFallback/FindMissing.md)"
+                - contains: "](GlyphFallback/SplitRuns.md)"
                 - contains: "FindMissing(primary"
             - pattern: "api/DemaConsulting.Fonts/FontFallbackChain.md"
               min: 1
@@ -114,6 +120,7 @@ tests:
                 - contains: "public sealed class FontFallbackChain"
                 - contains: "](FontFallbackChain/CreateStandard.md)"
                 - contains: "](FontFallbackChain/Append.md)"
+                - contains: "](FontFallbackChain/GetCandidates.md)"
                 - contains: "FontFallbackChain.CreateStandard("
             - pattern: "api/DemaConsulting.Fonts/FontSource.md"
               min: 1
@@ -143,7 +150,8 @@ tests:
                 - contains: "System fonts are opt-in"
                 - contains: "UseSystemFonts = true, EmbeddableOnly = true"
                 - contains: "AdditionalFaces = brandFaces"
-                - contains: "Brand, serif"
+                - contains: "Brand, Arial, sans-serif"
+                - contains: "GlyphFallback.SplitRuns(brand.Face"
             - pattern: "api/**/*.md"
               min: 5
       - pattern: "src/DemaConsulting.Fonts.Liberation/bin/Release/DemaConsulting.Fonts.Liberation.*.nupkg"

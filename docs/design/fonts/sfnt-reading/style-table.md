@@ -53,8 +53,15 @@ the valid range.
 
 ##### AllowsEmbedding(int fsType)
 
-True unless the restricted-license bit (`0x0002`) or the bitmap-only bit (`0x0200`) is set. Static so that every reader
-of `fsType` applies the same rule; `IsEmbeddable` uses it.
+The OpenType rule for the usage permissions (bits 1 to 3: restricted license `0x0002`, preview and print `0x0004`,
+editable `0x0008`): the least restrictive of those that are set applies, so the font is **not** embeddable when the
+restricted-license bit is set and neither of the other two is, or when the bitmap-only bit (`0x0200`) is set; it is
+embeddable otherwise. The reserved bit 0, the no-subsetting bit (`0x0100`), and the reserved high bits do not change the
+result. The specification says that table versions 3 and later must set at most one usage bit and that versions 0 to 2
+use the least restrictive one when several are set; fonts such as Engravers MT (`fsType` 14) set several, and PdfKit
+accepts them, so the rule is applied to every table version (the earlier rule blocked a font whenever bit 1 was set).
+Static so that every reader of `fsType` applies the same rule; `IsEmbeddable` uses it. The unit tests cover
+`fsType` 0, 1, 2, 3, 4, 6, 8, 10, 12, 14, the no-subsetting combinations, the bitmap-only combinations, and `0xFFFF`.
 
 #### Error Handling
 

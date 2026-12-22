@@ -97,14 +97,16 @@ applications:
   file or collection (at most 1024), each addressed by `FaceIndex`
 - **FontFace.Family, IsBold, IsItalic, FileName, License**: Read-only description of the face (`License` is
   `NOASSERTION` for a font from a file or from bytes)
-- **FontFace.OriginalFamily**, **FontFace.WithFamily(string family)**: The family name that the face was created with;
-  the same face (same font data) under another family name, by which selection finds it
-- **FontFace.Equals**, **GetHashCode**, **IEquatable\<FontFace\>**, **FontFace.DataKey**: Equal for the same face index
-  of the same font data, whatever the family; `DataKey` is the string that says the same, for a cache
+- **FontFace.OriginalFamily**, **FontFace.WithFamily(string family)**, **FontFace.WithStyle(bool bold, bool italic)**:
+  The family name that the face was created with; the same font data under another family name, or in another bold and
+  italic style, by which selection finds it (the two calls commute and read nothing)
+- **FontFace.Equals**, **GetHashCode**, **IEquatable\<FontFace\>**: Equal for the same face index, family (ignoring
+  case), style, and font data; the hash code uses the face index, the family, and the style only
 - **FontFace.FaceIndex, FilePath**: The index of the face in its font file; the absolute path of its file (null for an
   embedded face and for a face from bytes)
 - **FontFace.SubfamilyName, WeightClass, IsFixedPitch, IsSerif, FsType, IsEmbeddable**: The header metadata of the font
-  (`IsSerif` is null when the font does not say); read at once for a face from a file or from bytes and on first use for
+  (`IsSerif` is null when the font does not say; `IsEmbeddable` applies the least restrictive of the `fsType` usage
+  permissions); read at once for a face from a file or from bytes and on first use for
   an embedded face
 - **FontFace.Covers(int codePoint)**: Whether the font has a glyph for the code point; never throws
 - **FontDirectoryScanner.Scan(IEnumerable\<string\> directories, FontScanLimits? limits = null, bool trustLinkedFiles =
@@ -134,18 +136,22 @@ applications:
 - **FontFallbackChain.Append(IEnumerable\<FontFace\>)**, **Prepend(IEnumerable\<FontFace\>)**: A new chain with the
   faces of a caller (one stage for each family) after or before the stages
 - **FontFallbackChain.FindDefault(bool serif, bool fixedPitch, bool bold, bool italic)**, **GetCandidates(FontFace
-  primary)**: The default face of the first stage; the best face of each stage for the design and style of a face
+  primary)**, **GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)**: The default face of the first
+  stage; the best face of each stage for the design and style of a face, or of a font that is only described by its
+  design and style flags
 - **GlyphFallback.NeedsGlyph(int)**, **IsIgnorable(int)**: Whether a code point is expected to have a visible glyph;
   whether it is invisible and zero width
 - **GlyphFallback.Resolve(FontFace primary, int codePoint, FontFallbackChain chain)**: A `GlyphResolution` (the face and
   whether it covers the character); **GlyphFallback.FindMissing(FontFace primary, string text, FontFallbackChain
-  chain)**: The distinct code points that no face covers, ascending
+  chain)**: The distinct code points that no face covers, ascending; **GlyphFallback.SplitRuns(FontFace primary, string
+  text, FontFallbackChain chain)**: The `GlyphRun` list (`Face`, `Start`, `Length`, `IsCovered`) of runs that each have
+  one face
 - **FontResolver(FontFallbackChain bundled, FontResolverOptions? options = null, CancellationToken cancellationToken =
   default)**, **Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)**: A `ResolvedFont` (face,
   family, `FontSource`, style) for a family list; never fails
-- **FontResolverOptions**: `AdditionalFaces` (the named faces of the caller, such as a theme font: found by family name,
-  never the default), `AdditionalDirectories`, `UseSystemFonts` (the opt-in, false by default),
-  `MapCommonAliasesToBundled`, `ScanLimits`, `EmbeddableOnly`
+- **FontResolverOptions**: `AdditionalFaces` (the named faces of the caller, such as a theme font: found by family name
+  and style, never the default, not filtered by `EmbeddableOnly`), `AdditionalDirectories`, `UseSystemFonts` (the
+  opt-in, false by default), `MapCommonAliasesToBundled`, `ScanLimits`, `EmbeddableOnly`
 - **FontFace.Length**: Length of the font file in bytes (computed on the first successful use, then cached)
 - **FontFace.Sha256**: SHA-256 checksum of the font file as 64 lowercase hexadecimal characters (computed on the first
   successful use, then cached)
@@ -170,13 +176,13 @@ applications:
 | `FontFace.Length`, `FontFace.Sha256` | Outbound | `long`, lowercase hex `string` | Resource or file must exist |
 | `FontFace.SubfamilyName`, ... | Outbound | `string`, `int`, `bool`, `bool?` | Embedded face: a font |
 | `FontFace.Covers(...)` | Inbound/Outbound | `int` / `bool` | Any value; never throws |
-| `FontFace.WithFamily` | Inbound/Outbound | Family name / `FontFace` | Non-null, non-empty, not white space |
-| `FontFace.Equals`, `GetHashCode`, `DataKey` | Outbound | `bool`, `int`, `string` | A file is never read |
+| `FontFace.WithFamily`, `WithStyle` | Inbound/Outbound | Name, flags / `FontFace` | Name: not null or blank |
+| `FontFace.Equals`, `GetHashCode` | Outbound | `bool`, `int` | A file is never read; the hash reads no data |
 | `FontDirectoryScanner.Scan(...)` | Inbound/Outbound | Directories / faces | Roots in order; never fails on content |
 | `SystemFontCatalog.Faces` | Outbound | `IReadOnlyList<FontFace>` | Opt-in; scanned once per process |
 | `SystemFontCatalog.Find...` | Inbound/Outbound | Hint / `FontFace` or `null` | Two tiers; no bundled fonts |
 | `FontFallbackChain` factories | In and out | Collections or faces / chain | Fixed order; immutable |
-| `GlyphFallback.Resolve`, `FindMissing` | In and out | Face, character or text, chain | No input throws |
+| `GlyphFallback.Resolve`, `FindMissing`, `SplitRuns` | In and out | Face, character or text, chain | No input throws |
 | `FontResolver.Resolve` | In and out | Family list, style / `ResolvedFont` | Never fails |
 | `GenericFontFamilies` split | In and out | CSS text / names | Any text |
 | `FontCollection(...)` | Inbound | Constructor call | At least one face; no duplicate family and style |
@@ -237,13 +243,14 @@ face that cannot be read is skipped. The faces leave in traversal order; the cat
 process and matches a family name and style against them.
 
 **Selection path:** a CSS family list enters `FontResolver`, which splits it with `GenericFontFamilies` and, for each
-name in order, takes the first of: the default face of the design from the `FontFallbackChain` (a generic keyword, or an
-alias when asked), a face of the additional faces of the caller (found by family name; never the default), a face of the
-additional directories (scanned once with the FontDiscovery subsystem), a face of the
-installed fonts (only when the caller opted in), a face of the chain by family name; nothing found gives the default
-face of the chain. The face leaves as a `ResolvedFont`. For a character that this face lacks, `GlyphFallback` asks the
-chain for the best face of each stage for the design and style of the face and returns the first that covers the
-character, or reports that none does. No step reads glyph outlines or shapes text.
+name in order, takes the first of: the default face of the design from the `FontFallbackChain` for a generic keyword, a
+face of the additional faces of the caller (found by family name and style; never the default), the default face of the
+design of a common alias (when asked, unless the chain holds a face of exactly that name), a face of the additional
+directories (scanned once with the FontDiscovery subsystem), a face of the installed fonts (only when the caller opted
+in), a face of the chain by family name; nothing found gives the default face of the chain. The face leaves as a
+`ResolvedFont`. For a character that this face lacks, `GlyphFallback` asks the chain for the best face of each stage for
+the design and style of the face and returns the first that covers the character, or reports that none does; `SplitRuns`
+does this for a whole text and groups the characters into runs of one face. No step reads glyph outlines or shapes text.
 
 ## Design Constraints
 
@@ -271,12 +278,13 @@ character, or reports that none does. No step reads glyph outlines or shapes tex
 - **Runtime-independent classification**: the classification of characters in `GlyphFallback` uses the Unicode data of
   the runtime through APIs that exist on .NET Standard 2.0 (`CharUnicodeInfo`, not `System.Text.Rune`), so that every
   supported runtime gives the same result (see the GlyphFallback design)
-- **Same face by font data**: two `FontFace` objects are equal (`Equals`, `GetHashCode`, and the stable `DataKey`) when
-  they describe the same face index of the same font data (the same embedded resource, the same file, or bytes with the
-  same content), whatever their family name; a file and bytes of equal content are different faces, because a file is
-  never read to decide it (see the FontFace design). The fallback chain uses this to leave the chosen face out of its
-  own candidates (`Fonts-Core-FallbackChainSelf`), and a consumer uses it to cache what it builds from a font
-  (`Fonts-Core-FaceIdentity`)
+- **Face identity is a value**: two `FontFace` objects are equal (`Equals` and `GetHashCode`) when they have the same
+  face index, family (ignoring case), bold and italic flags, and font data (the same embedded resource, the same file,
+  or bytes with the same content); a file and bytes of equal content are different faces, because a file is never read
+  to decide it (see the FontFace design). The hash code uses the face index, the family, and the style only. The
+  fallback chain compares the font data alone to leave the chosen face (and its copies under another family or style)
+  out of its own candidates (`Fonts-Core-FallbackChainSelf`), and a consumer uses the value to cache what it builds from
+  a face (`Fonts-Core-FaceIdentity`)
 - **Immutability and thread safety**: all types are immutable after construction; lazily computed values are computed
   once, also under concurrent first access
 - **Compliance**: All functionality must be traceable to requirements

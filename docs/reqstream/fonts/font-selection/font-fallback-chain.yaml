@@ -51,9 +51,10 @@ sections:
                 title: >-
                   The FontFallbackChain unit shall offer for a face, from each stage, the one face whose design
                   (monospace when fixed pitch, serif when the font says so, otherwise sans-serif) and then whose bold
-                  and italic flags are closest to those of the face, the first of equals winning, shall leave out a
-                  stage whose choice is the face itself (the same face of the same font data, whatever its family name),
-                  and shall give the same answer on every thread.
+                  and italic flags (those of the face, including a style override) are closest to those of the face, the
+                  first of equals winning, shall leave out a stage whose choice is the face itself (the same face of the
+                  same font data, whatever its family name or style override), and shall give the same answer on every
+                  thread.
                 justification: |
                   The fallback glyph of a bold serif text must come from a bold serif face where the chain has one; and
                   asking the face that just failed again is wasted work and, for a face that is read twice or that has
@@ -63,4 +64,18 @@ sections:
                   - FontFallbackChain_GetCandidates_OneBestFacePerStageForTheDesignAndStyle
                   - FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity
                   - FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace
+                  - FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride
                   - FontFallbackChain_GetCandidates_ConcurrentCalls_AreDeterministic
+
+              - id: Fonts-FontFallbackChain-CandidatesByTraits
+                title: >-
+                  The FontFallbackChain unit shall offer, for a design (serif, fixed pitch, with fixed pitch winning)
+                  and a style (bold, italic) given as flags without a face, the same faces in the same order as it
+                  offers for a face outside the chain that has those traits, and nothing for the empty chain.
+                justification: |
+                  A consumer whose font is not a FontFace (a font that its own library parsed) knows the traits of the
+                  font and needs the same fallback list that a face of those traits would get, without building a
+                  stand-in face.
+                tests:
+                  - FontFallbackChain_GetCandidates_DesignAndStyle_EqualThoseOfAPrimaryFaceWithThoseTraits
+                  - FontFallbackChain_GetCandidates_DesignAndStyle_StartWithTheDefaultFace

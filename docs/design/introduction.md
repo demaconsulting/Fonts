@@ -48,8 +48,8 @@ system is delivered as one NuGet package:
       keywords and common aliases
     - **FontFallbackChain (Unit)** — The ordered stages of faces for a character that a face lacks: the standard chain
       from the font collections, a chain of the caller's order, and faces that the caller adds
-    - **GlyphFallback (Unit)** — Which characters need a glyph, the face that draws a character, and the characters that
-      no face covers
+    - **GlyphFallback (Unit)** — Which characters need a glyph, the face that draws a character, the characters that
+      no face covers, and the runs of a text that each have one face
     - **FontResolver (Unit)** — The resolution of a family list and the bold and italic flags to a face, with the
       options for system fonts and embeddable faces
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
@@ -172,7 +172,8 @@ src/DemaConsulting.Fonts/
 │   ├── GenericFontFamilies.cs                  — CSS font-family list splitter and generic family classifier
 │   ├── FontFallbackChain.cs                    — The ordered stages of faces: standard chain, caller order, added faces
 │   ├── GlyphResolution.cs                      — The face for a character and whether it covers it
-│   ├── GlyphFallback.cs                        — Which characters need a glyph; the face for a character; the missing ones
+│   ├── GlyphRun.cs                             — A run of a text with one face (face, start, length, coverage)
+│   ├── GlyphFallback.cs                        — Which characters need a glyph; the face for a character; the missing ones; the runs of a text
 │   ├── FontSource.cs                           — Where a resolved font came from
 │   ├── ResolvedFont.cs                         — The face that a request resolved to
 │   ├── FontResolverOptions.cs                  — Directories, system fonts (opt-in), aliases, scan bounds, embeddable only

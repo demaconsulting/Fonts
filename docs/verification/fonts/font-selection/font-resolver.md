@@ -39,7 +39,9 @@ A unit test run passes when all scenarios below pass without an unexpected excep
 `FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle`,
 `FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput`,
 `FontResolver_Resolve_PrependedFace_BecomesTheDefault`,
-`FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain`
+`FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain`,
+`FontResolver_Resolve_AdditionalFaceNamedLikeAnAlias_WinsOverTheAliasMap`,
+`FontResolver_Resolve_ChainFaceNamedLikeAnAlias_WinsOverTheAliasMap`
 
 No list, an empty list, a blank list, and the sans-serif keywords give the default Liberation Sans face without a
 failure; `ui-serif` and a missing family followed by `'monospace'` give the serif and monospace faces; with the aliases
@@ -50,13 +52,20 @@ only the chain has is found there, and the family of a later stage (Noto Sans Ma
 style; a missing directory and a file that is not a font are skipped and a bound of one font file keeps only the first
 file; a face prepended to the chain becomes the default face, and a chain of one face is enough; an additional face wins
 over a directory face, an installed face, and a face of the chain with the same family name, and the keyword `serif` is
-still the face of the chain.
+still the face of the chain. With the aliases on, a `Segoe UI` among the additional faces wins over the alias (source
+`AdditionalFace`) while `Arial` still maps to Liberation Sans, a face that is called `monospace` is never the keyword's
+face, and the alias applies when no such face is supplied; a regular and a bold `Segoe UI` appended to the chain are
+found (source `Bundled`, the closest style) for `Segoe UI` and `segoe ui`, `Helvetica` still maps to Liberation Sans,
+the alias applies without the appended faces, and without the alias map the appended faces are found by their name.
 
 ##### Fonts-FontResolver-NamedFaces: Named Faces That Are Never The Default
 
 **Tests**: `FontResolver_Resolve_AdditionalFaces_AreFoundByNameAndNeverTheDefault`,
 `FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain`,
-`FontResolver_Resolve_AdditionalFaces_TakePartInGlyphFallbackOnlyAsThePrimaryFaceOrWhenAppended`
+`FontResolver_Resolve_AdditionalFaces_TakePartInGlyphFallbackOnlyAsThePrimaryFaceOrWhenAppended`,
+`FontResolver_Resolve_AdditionalFaces_AreNotFilteredByEmbeddableOnly`,
+`FontResolver_Resolve_AdditionalFacesWithSameFamilyAndStyle_FirstWins`,
+`FontResolver_Resolve_AdditionalFacesWithStyleOverride_AreMatchedByTheOverride`
 
 Brand faces that were given the alias `Brand` with `WithFamily` are found by `Brand` and `bRAND` (ignoring case), in the
 closest style (regular, bold), with the source `AdditionalFace` and the alias as family; the name that the font itself
@@ -65,7 +74,11 @@ face; the keywords `serif`, `sans-serif`, `monospace`, the alias `Times New Roma
 unknown family still give the faces of the chain, and a registered face that is itself called `serif` is not the
 keyword's face. For the glyph fallback, the requested brand face is the primary face and covers its own character, the
 chain supplies a character that the brand face lacks (Noto Sans Math), a character that only the brand face covers is
-not covered for another primary face, and is covered once the face is also appended to the chain.
+not covered for another primary face, and is covered once the face is also appended to the chain. With `EmbeddableOnly`
+a face that forbids embedding is used all the same when it is an additional face (the result says it is not embeddable)
+and a locked face of a directory is skipped; of two different fonts of one family and style (in either order, and the
+same face twice) the first in the list wins, without an exception; two regular files that were restyled as the bold and
+the italic slot of one family are found for those styles and report them.
 
 ##### Fonts-FontResolver-Cancellation: The Scan, Its Cancellation, And The Only Exception
 
@@ -95,7 +108,7 @@ record compares by all members.
 
 **Tests**: `FontResolver_Resolve_SystemFontsDisabled_NeverAsksForTheInstalledFaces`,
 `FontResolver_Resolve_EmbeddableOnly_SkipsFacesThatForbidEmbedding`,
-`FontResolver_Resolve_AdditionalFaces_AreSubjectToEmbeddableOnly`,
+`FontResolver_Resolve_AdditionalFaces_AreNotFilteredByEmbeddableOnly`,
 `FontResolver_Constructor_CopiesDirectoriesAndRejectsInvalidArguments`,
 `FontResolver_Constructor_AdditionalFaces_AreValidatedAndCopied`,
 `FontResolver_Resolve_DirectoryFaces_AreScannedPerResolver`,
@@ -105,11 +118,11 @@ With the installed fonts disabled, or for a keyword, the function that supplies 
 `EmbeddableOnly` a directory face with the restricted-license bit, an installed face with it, and one with the
 bitmap-only bit are skipped, the next family of the list that may be embedded is used, and a list of only restricted
 faces gives the default with the reason, while without the option the restricted directory face is used; an additional
-face that forbids embedding is skipped in the same way (and used without the option); a directory
+face that forbids embedding is used with and without the option (the option does not filter it); a directory
 list or additional-face list that is changed after the resolver was made does not change it; a null chain, a chain
-without a face, options with a null list or a null limit, a null additional face, and two additional faces of one family
-(ignoring case) and style are refused (the first two with the name of the argument), several styles of one family and
-one font under two family names are accepted, and the options have the documented defaults; the requests of one
+without a face, options with a null list or a null limit, a null list of additional faces, and a null additional face
+are refused (the first two with the name of the argument), several styles of one family and one font under two family
+names are accepted, and the options have the documented defaults; the requests of one
 resolver share the faces of one scan and another resolver has its own; sixty-four concurrent requests share one face.
 
 ##### Fonts-FontResolver-Failure: The Reason
@@ -121,8 +134,8 @@ the list that is met clears the reason; a common alias is an ordinary unknown na
 
 #### Requirements Coverage
 
-- **`Fonts-FontResolver-Order`**: seven tests above
-- **`Fonts-FontResolver-NamedFaces`**: three tests above
+- **`Fonts-FontResolver-Order`**: nine tests above
+- **`Fonts-FontResolver-NamedFaces`**: six tests above
 - **`Fonts-FontResolver-Cancellation`**: three tests above
 - **`Fonts-FontResolver-Style`**: three tests above
 - **`Fonts-FontResolver-Options`**: seven tests above

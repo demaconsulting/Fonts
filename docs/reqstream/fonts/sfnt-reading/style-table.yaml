@@ -59,15 +59,18 @@ sections:
               - id: Fonts-StyleTable-Embedding
                 title: >-
                   The StyleTable unit shall report the embedding permission bits of the OS/2 table (zero when the table
-                  is absent or too short) and shall treat a face as embeddable unless the restricted-license bit or the
-                  bitmap-only bit is set.
+                  is absent or too short) and shall treat a face as not embeddable when the bitmap-only bit is set,
+                  or when the restricted-license bit is set and neither the preview-and-print bit nor the editable bit
+                  is, and as embeddable otherwise.
                 justification: |
                   A consumer that embeds fonts in documents must respect the license flags of the font;
-                  restricted-license and bitmap-only fonts must not be embedded.
+                  restricted-license and bitmap-only fonts must not be embedded, while a font that sets several usage
+                  bits is used under the least restrictive one, as the OpenType specification allows for the older
+                  table versions.
                 tests:
                   - StyleTable_Parse_Os2FsType_IsReported
                   - StyleTable_Parse_Os2Absent_FsTypeZeroAndEmbeddable
-                  - StyleTable_AllowsEmbedding_FsTypeBits_RestrictedAndBitmapOnlyForbid
+                  - StyleTable_AllowsEmbedding_FsTypeBits_LeastRestrictiveUsagePermissionApplies
 
               - id: Fonts-StyleTable-SerifClass
                 title: >-

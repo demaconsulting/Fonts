@@ -23,9 +23,9 @@ matching rule.
 | `StandardFamilyOrder` | `IReadOnlyList<string>` | The eight standard family names in order |
 | `FaceDesign` | internal enum | `Sans`, `Serif`, `Mono` |
 
-Invariants: a chain is never changed after construction; a face appears in at most one stage (a face that is already in
-the chain is not added again, by the equality of faces, see `FontFace.Equals`: the same font data and face index,
-whatever the family name, so an alias of a face of the chain is not added); `Empty` has no stage.
+Invariants: a chain is never changed after construction; a face appears in at most one stage (a face whose font data
+and face index the chain holds already is not added again, by `FontFace.IsSameData`: whatever the family name and the
+style override, so an alias or a restyled copy of a face of the chain is not added); `Empty` has no stage.
 
 #### Key Methods
 
@@ -59,10 +59,21 @@ The best face of the first stage for the design (monospace wins over serif) and 
 ##### GetCandidates(FontFace primary)
 
 The best face of each stage for the design and style of `primary`, in stage order, without the stage whose choice is
-`primary` itself. The design of a face is monospace when `IsFixedPitch`, serif when `IsSerif` is true, and sans-serif
-otherwise. The best face of a stage has the smallest score, where a design mismatch counts 4 and each differing style
+the same font data as `primary` (`IsSameData`: the same face index over the same data, whatever the family and style
+override). The design of a face is monospace when `IsFixedPitch`, serif when `IsSerif` is true, and sans-serif
+otherwise; the style is `IsBold` and `IsItalic` of the face, including an override. The best face of a stage has the
+smallest score, where a design mismatch counts 4 and each differing style
 flag 1, the first of equals winning. The result of the choice is cached by design and style; the exclusion is applied on
 each call.
+
+##### GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)
+
+The same choice for a font that is described by its flags: the design is monospace when `fixedPitch` (it wins over
+`serif`), serif when `serif`, and sans-serif otherwise, the style is the two flags, and the result is the cached best
+face of each stage, in stage order, with nothing excluded (there is no primary face). For a primary face outside the
+chain with the same design and style the two overloads return the same list (the tests check all sixteen
+combinations); both read one cache entry, `_best[(design, bold, italic)]`. `FindDefault` uses the same design rule
+(`DesignOf(serif, fixedPitch)`) for the first stage.
 
 #### Error Handling
 
@@ -92,5 +103,7 @@ state and the `LoadBundledFallback` switch of its font catalog. The differences 
   had no Liberation stage because Liberation was always the primary face), Noto Sans, Noto Sans Math, Noto Sans Symbols,
   Noto Sans Symbols 2, and Noto Emoji (the CanvasNet chain had Noto Sans, Noto Sans Math, and Noto Sans Symbols 2). A
   fallback face is matched to the design and the style of the chosen face; CanvasNet used the regular style only.
-- The "primary is not asked again" rule recognizes the same face by the equality of faces (`FontFace.Equals`: the same
-  font data and face index, whatever the family), not only by reference.
+- The "primary is not asked again" rule recognizes the same face by its font data and face index (the internal
+  `FontFace.IsSameData`, whatever the family and the style override), not only by reference.
+- `GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)` is new: it gives the candidates for a font that
+  the caller has no `FontFace` for, because CanvasNet holds a parsed font of its own with those flags.

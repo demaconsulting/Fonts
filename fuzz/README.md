@@ -42,7 +42,18 @@ face that the library accepted is used the way a consumer uses it, and it must n
   `0x110000`, `int.MaxValue`, `-1`, and `int.MinValue`). Oracles: `Covers` is never true for a value that is not a
   Unicode scalar value; `Length` equals the number of bytes; `ReadFaces` of the same data must accept it and return the
   same first face; and the first four faces that `ReadFaces` returns must equal the faces that `FromBytes` makes for
-  their indexes.
+  their indexes. The target also checks the selection API on the accepted face (`InspectSelection` of
+  `Targets/FaceProbe.cs`): `IsEmbeddable` against an independent statement of the OpenType rule for `fsType` (the least
+  restrictive usage permission applies; bitmap-only always forbids); `WithFamily` and `WithStyle` (family, original
+  family, style, same checksum, length, and coverage, the same face for the same name or style, and the same result in
+  either order); `Equals` and `GetHashCode` (a face equals itself and a face that is made again from a copy of the same
+  bytes, with the same hash code, and an alias of the same name made again; a face under another family or style is
+  equal only when the family ignoring case and the style are the same); and `GlyphFallback.SplitRuns` with the face as
+  the primary face over a chain that holds the face, on a text of every probe code point plus marks, joiners, variation
+  selectors, a pair, and lone surrogates (runs contiguous and non-empty, none starting inside a pair, lengths adding up
+  to the length of the text, the face of every run equal to the face, the flag of every run equal to the resolution of
+  its first character, and an empty text giving no run). The same strict outcome rule holds: only
+  `InvalidDataException` of a factory is handled.
 - `collection`: the first byte selects the face index (its low three bits, 0 to 7), the rest is the font file. The file
   is read with `FromBytes` at that index and with `ReadFaces`. Oracles: an accepted face has the requested `FaceIndex`
   and equals the member that `ReadFaces` returns for it (a face that `FromBytes` accepts must be among them); the

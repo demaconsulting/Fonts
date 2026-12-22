@@ -2,7 +2,7 @@ package Fonts_FontResolver {
     private import SoftwareItemMetadata::*;
 
     part def FontResolver {
-        doc /* Resolves a CSS font-family list and the bold and italic flags to a face (a ResolvedFont, with its FontSource) deterministically and without failing for any text, from the fallback chain (generic keywords and the last resort), the named additional faces of the caller (found by family name, never the default), the additional directories, and, only when enabled, the installed fonts; the only exception is the OperationCanceledException of a canceled scan; selects faces and builds nothing that draws. Configured by FontResolverOptions. */
+        doc /* Resolves a CSS font-family list and the bold and italic flags to a face (a ResolvedFont, with its FontSource) deterministically and without failing for any text, from the fallback chain (generic keywords and the last resort), the named additional faces of the caller (found by family name and style, never the default, not filtered by the embeddable-only option), the common aliases (a face of the caller or of the chain with exactly the name of an alias wins), the additional directories, and, only when enabled, the installed fonts; the only exception is the OperationCanceledException of a canceled scan; selects faces and builds nothing that draws. Configured by FontResolverOptions. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Fonts/FontSelection/FontResolver.cs", "src/DemaConsulting.Fonts/FontSelection/FontResolverOptions.cs", "src/DemaConsulting.Fonts/FontSelection/ResolvedFont.cs", "src/DemaConsulting.Fonts/FontSelection/FontSource.cs");

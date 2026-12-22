@@ -26,11 +26,10 @@ report.
 | `_header` | `Lazy<SfntFaceInfo>` | The header metadata: known for a file or bytes face, lazy if embedded |
 | `_length` | `Lazy<long>` | The length of the font file, computed once on first use |
 | `_sha256` | `Lazy<string>` | The lowercase hexadecimal SHA-256 checksum, computed once |
-| `_cmapCache` | `CmapCache` | The parsed character map and the lock of its first read; shared with the aliases |
-| `_dataKey` | `string?` | The `DataKey`, built on first use (an immutable string, so a race is harmless) |
+| `_cmapCache` | `CmapCache` | The parsed character map and the lock of its first read; shared by the copies |
 | `Family` | `string` | The name that selection uses: declared, from the `name` table, the file name, or the alias |
-| `OriginalFamily` | `string` | The family name the face was created with; unchanged by `WithFamily` |
-| `IsBold`, `IsItalic` | `bool` | Declared (embedded face) or derived from the font (`head`, `OS/2`, `post`) |
+| `OriginalFamily` | `string` | The family name the face was created with; unchanged by `WithFamily` and `WithStyle` |
+| `IsBold`, `IsItalic` | `bool` | Declared or derived from the font (`head`, `OS/2`, `post`), or set by `WithStyle` |
 | `FileName` | `string` | The original file name, or the name that the caller gave to the bytes |
 | `License` | `string` | The SPDX license identifier; `NOASSERTION` for a face from a file or bytes |
 | `FaceIndex` | `int` | The zero-based index of the face in its font file (0 unless a collection) |
@@ -43,51 +42,53 @@ data; a face over bytes holds a private copy of the array. The resource of an em
 is requested; a face from a file or from bytes has read its header before it exists.
 
 `IFontDataSource` has these members: `Stream Open()`, which returns a new, independent, seekable, read-only stream over
-the whole font file; `string Identity`, the identity of the font file; and `bool IsSameData(IFontDataSource other)`,
-which says whether another source describes the same font file. `ResourceFontSource` opens the manifest resource
+the whole font file; and `bool IsSameData(IFontDataSource other)`, which says whether another source describes the same
+font file. `ResourceFontSource` opens the manifest resource
 (`FontFace.OpenResource`); `FileFontSource` opens a `FileStream` with read, write, and delete sharing and
 `FileOptions.RandomAccess`; `BytesFontSource` returns a non-writable `MemoryStream` over its private copy. Sources are
-immutable and are shared by the faces of one collection (and by the aliases of a face).
+immutable and are shared by the faces of one collection (and by the family and style copies of a face).
 
 #### Identity
 
-A face is a value (`IEquatable<FontFace>`): `Equals` is true for the same object, and otherwise for the same face index
-over the same data. What "the same data" means is decided by the source, through its `Identity` string and
-`IsSameData`:
+A face is a value (`IEquatable<FontFace>`): `Equals` is true for the same object, and otherwise for the same face index,
+the same `Family` (compared with `StringComparison.OrdinalIgnoreCase`), the same `IsBold` and `IsItalic`, and the same
+data. What "the same data" means is decided by the source, through `IsSameData`:
 
-- `ResourceFontSource`: the identity is `resource:{assembly full name}!{resource name}`; the same data is the same
-  assembly name and resource name, so the bundled faces (singletons) equal themselves and a face that names the same
-  resource.
-- `FileFontSource`: the identity is `file:{full path}`, folded to upper case where paths ignore case; the same data is
-  the same normalized absolute path, compared by `FontPathIdentity` (ignoring case on Windows and macOS, exactly
-  elsewhere: the rule that `FontDirectoryScanner` uses to report a file once). The file is never read.
-- `BytesFontSource`: the identity is `bytes:{SHA-256 of the content}:{length}`; the same data is the same source
-  object (no computation), else the same length and the same SHA-256, which each source computes once, lazily, under
-  `Lazy<T>`.
+- `ResourceFontSource`: the same data is the same `Assembly` and the same resource name (ordinal), so the bundled faces
+  (singletons) equal themselves and a face that names the same resource.
+- `FileFontSource`: the same data is the same normalized absolute path, compared by `FontPathIdentity.Comparer`
+  (ignoring case on Windows and macOS, exactly elsewhere: the rule that `FontDirectoryScanner` uses to report a file
+  once). The file is never read.
+- `BytesFontSource`: the same data is the same source object (no computation), else the same length and the same
+  SHA-256, which each source computes once, lazily, under `Lazy<T>`.
 
-`DataKey` is the identity plus `#{FaceIndex}`; two faces are equal exactly when their keys are equal, so a consumer can
-use the key where a string key is wanted and the face itself where an object key is; `GetHashCode` is the ordinal hash
-of the key. Decisions, and why:
+`GetHashCode` combines the face index, `StringComparer.OrdinalIgnoreCase.GetHashCode(Family)`, `IsBold`, and `IsItalic`
+by hand (`System.HashCode` does not exist on .NET Standard 2.0 and .NET Framework, and the Polyfill package does not
+provide it): it performs no I/O, never computes a checksum, and never throws, so faces of one family and style over
+different data share a hash code and `Equals` tells them apart. Decisions, and why:
 
 - **A file face and a bytes face of equal content are not equal.** Deciding it would read the file (and hash it) on
   every comparison, a file can change between two reads, and the two have different lifetimes (`Open` of a file face
   reads the disk). A consumer that mixes them has two cache entries, which is correct and cheap.
-- **The family is not part of the identity.** The identity is that of the font data and the face in it: the consumers
-  cache the objects they build from the font (a parsed TrueType font, an embedded PDF font) by it, and an alias must hit
-  the cache entry of its original. An alias is also the same face for the fallback chain: a chain that holds the face
-  does not offer the alias as a fallback for it, and `Append` and `Prepend` do not add it again.
-- **Bytes are compared by content, not by array.** Two `FromBytes` calls over arrays with the same content are the same
-  font; the array is copied, so equal content stays equal. The comparison rejects without hashing when it can (a
-  different kind of source, a different length, the same source object) and never hashes on every call: the SHA-256 of
-  the copy is computed once by the source, shared by all its faces (a collection read from bytes hashes once), and is
-  also the `Sha256` of the face.
-- **Cheap and thread-safe.** Resource and file identities are strings built once; `Lazy<T>` with its default
-  thread-safety mode publishes the identity and the checksum of bytes once for all threads; `DataKey` is a benign-race
-  cache of an immutable string.
+- **The family and the style are part of the identity.** They are what selection sees, and two faces over one font file
+  that differ in them are different values to a consumer that maps a face to a role (a theme slot). A renderer that
+  caches one font object for each font file can key its cache by the face when it makes its faces the same way each
+  time (the same bytes, the same `WithFamily`, the same `WithStyle` give equal faces), or by the font data through its
+  own key. The owner of the API chose this over an identity of the font data alone.
+- **The font data alone is still needed, and stays internal.** `IsSameData(FontFace)` is true for the same face index
+  over the same data whatever the family and the style. The fallback chain uses it (not `Equals`) to skip the primary
+  face (`GetCandidates`, `GlyphFallback.Resolve`) and not to add the same font to a chain twice (`Append`, `Prepend`,
+  and the constructors), so a copy under another family or style is still recognized as the face that the caller chose.
+- **Bytes are compared by content, not by array.** Two `FromBytes` calls over arrays with the same content have the same
+  font data; the array is copied, so equal content stays equal. The comparison rejects without hashing when it can (a
+  different kind of source, a different length, the same source object, a different index, family, or style) and never
+  hashes on every call: the SHA-256 of the copy is computed once by the source, shared by all its faces (a collection
+  read from bytes hashes once, and a copy made by `WithFamily` shares the source), and is also the `Sha256` of the face.
+  `FontFace.IsChecksumComputed` is an internal seam that lets a test prove it.
+- **Cheap and thread-safe.** `Lazy<T>` with its default thread-safety mode publishes the checksum of bytes once for all
+  threads.
 
-`IsSameData` replaces the earlier internal `IsSameFace` helper, which compared the byte array by reference; the
-FontSelection subsystem now calls `Equals`. The behavior of the chain exclusion is the same for the cases that worked
-before and now also holds for separate copies of equal bytes and for aliases.
+The previous internal `IsSameFace` helper compared the byte array by reference; `IsSameData` replaces it.
 
 The bound `MaxFacesPerFile` (1024) limits the number of faces that `ReadFaces` returns.
 
@@ -111,27 +112,41 @@ is not a face of the data.
 The copy is deliberate and stays: a `FromBytes(ReadOnlyMemory<byte>)` overload and an overload that takes ownership of
 the array were evaluated and **not added**. `ReadOnlyMemory<byte>` needs the System.Memory package on .NET Standard 2.0
 (a new shipped dependency, which this library avoids), and an array that the caller still holds could be changed after
-the face has hashed it for its identity, which would silently break `DataKey` and `Equals` and the immutability that
+the face has hashed it for its identity, which would silently break `Equals` and the immutability that
 the whole library promises; a font is read once per document, so the copy costs little.
 
 #### WithFamily(string)
 
 Validates the name (null: `ArgumentNullException`; empty or white space: `ArgumentException`) and returns the face
 itself when the name is already the family (compared exactly), and otherwise a new face made by the private copy
-constructor: the same source, face index, flags, file name, license, file path, header (`Lazy`), length, checksum,
-character-map cache, and `DataKey`, with the new `Family` and the `OriginalFamily` of the original. Nothing is read or
-computed again, and the original is untouched. The alias is not trimmed; selection compares family names ignoring case.
-A `FontCollection` checks uniqueness by `Family`, so a face and its alias can share a collection, and two different
-fonts with one alias and style cannot; a chain keeps only the first of a face and its aliases, because they are equal.
+constructor: the same source, face index, flags, file name, license, file path, header (`Lazy`), length, checksum, and
+character-map cache, with the new `Family` and the `OriginalFamily` of the original. Nothing is read or computed again,
+and the original is untouched. The alias is not trimmed; selection compares family names ignoring case. A
+`FontCollection` checks uniqueness by `Family` and style, so a face and its alias can share a collection, and two
+different fonts with one alias and style cannot; a chain keeps only the first of a face and its aliases, because it
+compares the font data.
 
 Alternatives for the family alias: a `family` parameter on `FromBytes` and `FromFile` (and `ReadFaces`) was not added
 because `WithFamily` covers every origin (a scanned face, a collection member, a bundled face) with one member and a
 parameter would cover only the factories; the parameters can be added later without breaking anything.
 
+#### WithStyle(bool, bool)
+
+Returns the face itself when it has the style already, and otherwise a new face through the same private copy
+constructor with the given `IsBold` and `IsItalic`, the same family and `OriginalFamily`, and everything shared as for
+`WithFamily`; there is nothing to validate. Every selection reads `IsBold` and `IsItalic` of the face (`FontCollection`,
+`SystemFontCatalog.FindInFamily`, the resolver sources, and the stage choice of the chain for the style of a primary),
+so the override is what they see; the properties that describe the font data (`SubfamilyName`, `WeightClass`,
+`IsFixedPitch`, `IsSerif`, `FsType`) are not changed, and nothing is synthesized. The two calls commute: the result of
+`WithFamily(a).WithStyle(b, i)` equals the result of `WithStyle(b, i).WithFamily(a)`. The style exists because a theme
+assigns the style of a font by the slot in which the file is listed, whatever the file declares.
+
 #### Equals(FontFace?), Equals(object?), GetHashCode()
 
-`Equals` is `other is not null && (ReferenceEquals(this, other) || (FaceIndex == other.FaceIndex &&
-_source.IsSameData(other._source)))`; `GetHashCode` is `StringComparer.Ordinal.GetHashCode(DataKey)`. See *Identity*.
+`Equals` is `other is not null && (ReferenceEquals(this, other) || (FaceIndex == other.FaceIndex && IsBold ==
+other.IsBold && IsItalic == other.IsItalic && Family equals other.Family ignoring case && _source.IsSameData(
+other._source)))`; `GetHashCode` is the hand-written combination of the face index, the family hash (ignoring case),
+and the two flags. See *Identity*.
 
 #### FromFile(string, int)
 
@@ -165,7 +180,13 @@ returns false for a value that is not a Unicode scalar value, so no argument can
 
 `SubfamilyName`, `WeightClass`, `IsFixedPitch`, `IsSerif`, `FsType`, and `IsEmbeddable` read `_header.Value`. For an
 embedded face the `Lazy` reads the header through `SfntHeaderReader.ReadFace` on first use (the default thread-safety
-mode, so one read serves all threads).
+mode, so one read serves all threads). `IsEmbeddable` is `StyleTable.AllowsEmbedding(FsType)`: the OpenType rule that of
+the usage permissions (`fsType` bits 1 to 3) the least restrictive one applies, so the restricted-license bit forbids
+embedding only without the preview-and-print and editable bits, and the bitmap-only bit (bit 9) always forbids it; the
+reserved bit 0 and the no-subsetting bit (bit 8) do not change the result (a consumer that subsets reads bit 8 from
+`FsType`). The specification says that fonts of version 3 or later `OS/2` tables must set at most one of bits 1 to 3,
+and that the older versions may rely on the least restrictive one; the library applies the rule to every table version,
+as PdfKit does (it accepts fonts such as Engravers MT, `fsType` 14), while CanvasNet does not read `fsType` at all.
 
 #### Open(), ReadAllBytes(), Length, Sha256
 

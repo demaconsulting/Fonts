@@ -62,3 +62,14 @@ unchanged. The differences are:
 - The class documentation states that no input throws, which the fuzz target (`families`) and the tests check.
 - One test is added: a sweep of every text of up to four characters from the characters that change the parser state
   never throws.
+- The alias table has additions, recorded as intentional differences: `Noto Serif`, `DejaVu Serif`, `Constantia`,
+  `Baskerville`, `Charter`, `Source Serif Pro`, `Droid Serif`, `Hoefler Text`, `Didot`, `Century Schoolbook`, and
+  `Bookman Old Style` (serif), and `Noto Sans Mono`, `Noto Mono`, `Source Code Pro`, `Fira Code`, `Fira Mono`,
+  `Cascadia Code`, `Cascadia Mono`, `JetBrains Mono`, `Roboto Mono`, `Ubuntu Mono`, `SF Mono`, `Andale Mono`, and
+  `Lucida Sans Typewriter` (monospace). In CanvasNet these names are not aliases, so they fall through to the default
+  sans-serif face without any report, which is silently the wrong design; PrintMark's own SVG list maps the first Noto
+  and DejaVu names to the serif and monospace faces already. `Noto Sans` is deliberately **not** an alias (PrintMark
+  maps it to Liberation Sans): the Noto Sans package provides the real font, which a resolver finds by name, so a
+  consumer that wants the real font gets it and a consumer that wants the old mapping pre-maps the name. `sans` (an
+  informal name in PrintMark's list that is not CSS) is not added either. Every other name keeps the design that
+  CanvasNet gives it.

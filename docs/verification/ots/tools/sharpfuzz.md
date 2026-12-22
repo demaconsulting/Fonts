@@ -52,7 +52,8 @@ deliberately not weakened and not linked to a test that does not exist.
 #### FuzzCorpus_Replay_Face_EveryInputIsHandled
 
 **Scenario**: Every seed of `fuzz/corpus/face` is run through the face target (`FontFace.FromBytes`, every member of an
-accepted face, `Covers` probes, and the comparison with `ReadFaces`).
+accepted face, `Covers` probes, the comparison with `ReadFaces`, and the checks of the selection API: the embedding
+rule, `WithFamily` and `WithStyle`, equality and the hash code, and `GlyphFallback.SplitRuns`).
 
 **Expected**: Every seed is handled: the font is accepted, or rejected with `InvalidDataException`; no other exception
 escapes and no two paths disagree.

@@ -16,7 +16,10 @@ operation that a renderer repeats for every character.
 #### Data Model
 
 `GlyphFallback` has no state. `GlyphResolution` is a `readonly record struct` of a `FontFace Face` and a `bool
-IsCovered`. `IsCovered` reports one thing: that `Face` maps the code point. It is deliberately not "the character is
+IsCovered`; `GlyphRun` is a `readonly record struct` of a `FontFace Face`, an `int Start`, an `int Length`, and a `bool
+IsCovered` (`System.Runtime.CompilerServices.IsExternalInit` for the record structs comes from the Polyfill package on
+.NET Standard 2.0, as for the other records of the library).
+`IsCovered` reports one thing: that `Face` maps the code point. It is deliberately not "the character is
 drawn": step 1 of `Resolve` (below) is coverage first, so a primary face that maps an invisible character (a variation
 selector, a joiner) gives `IsCovered` true; the caller decides whether a character is drawn with `NeedsGlyph`.
 
@@ -42,8 +45,8 @@ differently on .NET Framework than on .NET 11.
 
 1. If `primary.Covers(codePoint)`, the primary face, covered.
 2. If the code point does not need a glyph, the primary face, not covered.
-3. Otherwise the first face of the best faces of the chain for the design and style of the primary (the stage of the
-   primary itself skipped) that covers the code point, covered.
+3. Otherwise the first face of the best faces of the chain for the design and style of the primary (the stage whose
+   choice is the same font data as the primary skipped) that covers the code point, covered.
 4. Otherwise the primary face, not covered.
 
 ##### FindMissing(FontFace primary, string text, FontFallbackChain chain)
@@ -51,6 +54,32 @@ differently on .NET Framework than on .NET 11.
 Walks the text by code point (a valid surrogate pair is one code point, a lone surrogate is U+FFFD), skips the code
 points that need no glyph and those already reported, resolves each, and returns the distinct code points that are not
 covered, ascending.
+
+##### SplitRuns(FontFace primary, string text, FontFallbackChain chain)
+
+Walks the text by code point with the same rule as `FindMissing` (`ReadCodePoint`: a pair is one code point of two
+UTF-16 characters, a lone surrogate is U+FFFD of one) and builds `GlyphRun` values (`Face`, `Start`, `Length`,
+`IsCovered`; a `readonly record struct`, so two runs are equal by `FontFace.Equals` of the faces and the numbers). For
+each code point:
+
+1. A code point that is *attached* (it does not need a glyph, that is white space, a control, a joiner, a variation
+   selector, or a format character, or it is a combining mark of the general category `Mn`, `Me`, or `Mc` by
+   `CharUnicodeInfo`) is added to the length of the last run when there is one. It decides nothing: not the face and not
+   the coverage flag, so a mark follows the face of its base character even when the primary face covers the mark and
+   the base is drawn by another face, and a joiner sequence is not split.
+2. Otherwise (and for an attached code point at the very start, where there is no run) the code point is resolved with
+   `Resolve(primary, codePoint, chain)`. When there is a last run with the same face (`Equals`) and the same flag, the
+   run is extended; otherwise a new run starts. For an attached code point at the start the resolution is that of the
+   primary face (`Resolve` returns the primary, covered when it maps the character), so the run is a run of the primary
+   face whose flag says whether the primary face maps that first character; the next character joins it only when it
+   resolves to the same face with the same flag.
+
+The runs are contiguous and cover the text (the lengths add up to the length of the text), no run is empty, and none
+starts inside a surrogate pair; an empty text gives an empty list. The function allocates one list and does one
+`Resolve` for each non-attached code point (the best faces of the chain are cached by design and style), so it is linear
+in the text. Alternatives that were weighed: returning the text of a run (`GlyphRun(Face, Text, IsCovered)` in the first
+sketch) was rejected for `Start` and `Length`, which cost no allocation and let the caller keep the original string;
+attaching a combining mark to the face that covers it was rejected because shaping needs base and mark in one font.
 
 #### Error Handling
 
@@ -77,5 +106,6 @@ The unit is a port of the glyph fallback of CanvasNet. The classification of inv
 - `System.Text.Rune` is replaced by `CharUnicodeInfo` (see above) and a manual surrogate walk; the sweep test uses
   `Rune` as an independent oracle where the runtime has it.
 - The fallback face matches the design and the style of the primary face.
+- `SplitRuns` and `GlyphRun` are new (both consumers rewrite this helper).
 - New tests: the face for each character of the ordering table with synthetic fonts, the empty chain, a supplementary
   character read from a surrogate pair, and the lone surrogate with and without a face that covers U+FFFD.

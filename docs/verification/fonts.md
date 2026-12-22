@@ -148,23 +148,26 @@ whole collection file.
 
 ### Integration: Face Identity and Family Alias
 
-**Tests**: `Fonts_SystemIntegration_FaceIdentity_SameFontData_IsOneCacheEntry`,
+**Tests**: `Fonts_SystemIntegration_FaceIdentity_SameFace_IsOneCacheEntry`,
 `Fonts_SystemIntegration_FaceFamilyAlias_GivesTheFontTheNameOfTheDocument`
 
 The identity test builds a cache keyed by face and offers it a face from bytes, a face from a copy of the same bytes
-under another name and another family (`WithFamily`), a file read twice, and the bundled Liberation Sans Regular found
-two ways and Sans Bold: the bytes and the alias are one entry, the file is one entry (a file and bytes are different
-faces), and each Liberation face is one entry, with one distinct `DataKey` for each entry. The alias test gives a face
-from bytes the family `Brand`, and asserts that the family that the font declares is still `OriginalFamily`, that the
-style, the bytes, and the coverage are those of the font, that the `DataKey` is unchanged, and that a white-space name
-is refused. They are the evidence of `Fonts-Core-FaceIdentity` and `Fonts-Core-FaceFamilyAlias`.
+(equal), the same two made with the same alias (`WithFamily`, equal to each other but not to the faces without the
+alias), a file read twice, and the bundled Liberation Sans Regular found two ways and Sans Bold: the bytes are one
+entry, the alias one, the file one (a file and bytes are different faces), and each Liberation face one, five entries in
+all. The alias test gives a face from bytes the family `Brand` and the style italic, and asserts that the family that
+the font declares is still `OriginalFamily`, that the original face is unchanged, that the bytes and the coverage are
+those of the font, that the copy is the same font data but not equal to the original, and that a white-space name is
+refused. They are the evidence of `Fonts-Core-FaceIdentity` and `Fonts-Core-FaceFamilyAlias`.
 
 ### Integration: Embeddable
 
 **Test**: `Fonts_SystemIntegration_Embeddable_RestrictedLicenseFont_IsNotEmbeddable`
 
-Describes a font whose `OS/2` table sets the restricted-license embedding bit and one that sets no bit, and asserts the
-raw `FsType` and that only the restricted font is reported as not embeddable.
+Describes fonts whose `OS/2` table sets the restricted-license embedding bit alone (`fsType` 2), sets it together with
+the preview-and-print and editable bits (`fsType` 14, the case of Engravers MT), sets the bitmap-only bit, and sets no
+bit, and asserts the raw `FsType` and that only the restricted-alone font and the bitmap-only font are reported as not
+embeddable.
 
 ### Integration: Font Discovery in a Folder
 
@@ -195,6 +198,21 @@ in a data package fails here); then builds it in the reverse order and without t
 only, and asserts that the order of the arguments does not change the chain and that a package that is not given is
 absent. The two tests are the evidence of `Fonts-Core-FallbackChain` (the order) and `Fonts-Core-FallbackChainPackages`
 (the absent package).
+
+### Integration: Fallback Candidates for a Design and Style, and Runs of a Text
+
+**Tests**: `Fonts_SystemIntegration_FallbackCandidates_DesignAndStyle_AreTheBestFacesOfTheStages`,
+`Fonts_SystemIntegration_GlyphRuns_ThemeFontAndBundledFonts_AreSplitIntoRunsOfOneFace`
+
+The candidates test asks the real chain for the fallback of a bold serif font and of an italic monospace font by flags
+only: six faces, the first the Liberation Serif Bold and Liberation Mono Italic faces, the same list that a face with
+those traits gets, and the five stages of the Noto fonts after it
+(`Fonts-Core-FallbackCandidatesByTraits`). The runs test is the flow of a renderer with a theme font read as bytes: the
+text `x ✓ ❌ 中 x` is split with the theme face (named `Brand`) as the primary face and the real chain into runs of the
+theme font (where it covers the character), Noto Sans Math (✓), Noto Emoji (❌), and the theme font again with the
+coverage flag false for the ideograph that no font has; the white space stays with the run before it; the same split for
+a second face that was made from a copy of the same bytes is equal run by run, and a cache that is keyed by the face has
+three entries (`Fonts-Core-GlyphRuns`).
 
 ### Integration: Glyph Fallback with the Real Fonts
 
@@ -242,7 +260,8 @@ chosen face is never its own fallback).
 **Tests**: `Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists`,
 `Fonts_SystemIntegration_FontResolver_RealChain_TextIsDrawnWithTheCoveringFaces`,
 `Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly`,
-`Fonts_SystemIntegration_FontResolver_NamedFaces_AreFoundByNameAndNeverTheDefault`
+`Fonts_SystemIntegration_FontResolver_NamedFaces_AreFoundByNameAndNeverTheDefault`,
+`Fonts_SystemIntegration_FontResolver_ExplicitFaces_WinOverTheAliasMap`
 
 Resolves family lists with the real chain: a list of aliases and a generic keyword resolves to Liberation Sans Regular,
 `Courier New, monospace` in bold to Liberation Mono Bold, `Georgia` in bold italic to Liberation Serif Bold Italic, a
@@ -256,11 +275,16 @@ used with the opt-in alone and skipped (in favor of the next family of the list,
 failure reason) with `EmbeddableOnly`. The test does not depend on the host: the fonts that are really installed are
 never probed by a gating test (the real catalog is exercised by the catalog's own real-file-system tests). The
 named-faces test is the flow of a renderer with a theme font: two faces made with `FromBytes` (as a sandbox hands the
-bytes over) are given the alias `Brand` with `WithFamily` and registered in `FontResolverOptions.AdditionalFaces`;
+bytes over) are given the alias `Brand` with `WithFamily` and registered in `FontResolverOptions.AdditionalFaces`
+(with `EmbeddableOnly` on, which does not filter them);
 `Brand, serif` resolves to the regular face and, in bold, to the bold face, with the source `AdditionalFace`, while
 `serif`, `sans-serif` in bold, `monospace` in italic, the empty list, and an unknown family resolve to the Liberation
 faces of the real chain; the brand face as primary face covers its own character and the chain draws a math character
-that it lacks, and a Liberation primary face does not get the brand face as a fallback.
+that it lacks, and a Liberation primary face does not get the brand face as a fallback. The explicit-faces test gives
+the same flow a theme font that is called `Segoe UI` with the common aliases on: as a named face and as a face that is
+appended to the chain it is found for `Segoe UI, Arial, sans-serif` (source `AdditionalFace` and `Bundled`), while
+without it the list resolves to Liberation Sans, and `Helvetica` and `Georgia` still resolve to the bundled faces
+(`Fonts-Core-FontResolveExplicitFaces`).
 
 The resolver tests are the evidence of the split resolver requirements: the family-list test is the evidence of
 `Fonts-Core-FontResolve` (a face for every list), `Fonts-Core-FontResolveOrder` (the order of the sources), and

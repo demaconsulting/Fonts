@@ -122,8 +122,8 @@ reviews:
       - "src/DemaConsulting.Fonts/FontDataSource.cs"                        # unit source: font byte sources
       - "src/DemaConsulting.Fonts/NamespaceDoc.cs"                          # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
-      - "test/DemaConsulting.Fonts.Tests/FontFaceIdentityTests.cs"          # identity tests (Equals, DataKey)
-      - "test/DemaConsulting.Fonts.Tests/FontFaceFamilyTests.cs"            # family alias tests (WithFamily)
+      - "test/DemaConsulting.Fonts.Tests/FontFaceIdentityTests.cs"          # identity tests (Equals, GetHashCode)
+      - "test/DemaConsulting.Fonts.Tests/FontFaceFamilyTests.cs"            # family and style override tests
       - "test/DemaConsulting.Fonts.Tests/FontFaceDifferentialTests.cs"      # differential tests (independent reader)
       - "test/DemaConsulting.Fonts.Tests/FontFaceRobustnessTests.cs"        # seeded robustness tests
       - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
@@ -361,7 +361,9 @@ reviews:
       - "docs/verification/fonts/font-selection/glyph-fallback.md"          # unit verification
       - "src/DemaConsulting.Fonts/FontSelection/GlyphFallback.cs"           # unit source
       - "src/DemaConsulting.Fonts/FontSelection/GlyphResolution.cs"         # unit source: the result
+      - "src/DemaConsulting.Fonts/FontSelection/GlyphRun.cs"                # unit source: the run of a text
       - "test/DemaConsulting.Fonts.Tests/FontSelection/GlyphFallbackTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/GlyphFallbackSplitRunsTests.cs"  # unit tests of the run split
       - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
 
   # Fonts-FontSelection-FontResolver Review (one per unit)

@@ -1,7 +1,7 @@
 ### GlyphFallback Unit Verification Design
 
 This document describes the unit-level verification strategy for the `GlyphFallback` class (and its result type,
-`GlyphResolution`).
+`GlyphResolution` and `GlyphRun`).
 
 #### Verification Approach
 
@@ -79,11 +79,50 @@ are listed once each, ascending, while a joiner and a tab are not listed; a lone
 and a high surrogate at the end of the text are judged as U+FFFD (and not reported when a face covers it); an empty text
 has nothing missing.
 
+##### Fonts-GlyphFallback-SplitRuns: The Runs Of A Text
+
+**Tests**: `GlyphFallback_SplitRuns_BmpText_SplitsWhereTheFaceChanges`,
+`GlyphFallback_SplitRuns_UnresolvedCjk_IsAnUncoveredRunOfThePrimaryFace`,
+`GlyphFallback_SplitRuns_EveryCharacter_IsResolvedLikeResolve`,
+`GlyphFallback_SplitRuns_WhiteSpace_StaysWithThePreviousRun`,
+`GlyphFallback_SplitRuns_CombiningMarksAndInvisibleCharacters_AttachToThePreviousRun`,
+`GlyphFallback_SplitRuns_AttachedCharacterAtTheStart_UsesThePrimaryFace`,
+`GlyphFallback_SplitRuns_LoneSurrogates_AreReplacementCharacters`,
+`GlyphFallback_SplitRuns_LoneSurrogate_ResolvesAsTheReplacementCharacter`,
+`GlyphFallback_SplitRuns_SurrogatePairs_AreNeverSplit`,
+`GlyphFallback_SplitRuns_EmojiAfterText_AndJoinerSequences_FormRuns`,
+`GlyphFallback_SplitRuns_SymbolsAndCjkOverBundledFonts_UseTheFontsOfTheChain`,
+`GlyphFallback_SplitRuns_FacesOfEqualPrimaries_AreEqualAndKeyACache`,
+`GlyphFallback_SplitRuns_EmptyTextAndNullArguments_GiveEmptyListAndExceptions`,
+`GlyphFallback_SplitRuns_EveryCharacter_NeverThrowsAndIsWellFormed`
+
+These tests live in `GlyphFallbackSplitRunsTests.cs`, over a synthetic primary face (it covers `a`, `b`, the space, and
+the combining acute accent), the synthetic standard chain, and, for characters outside the Basic Multilingual Plane (the
+synthetic cmap is BMP only), the real bundled fonts. A text of the primary face, Liberation Sans, and Noto Sans Math
+characters is split where the face changes and adjacent characters of one face are one run (with the `GlyphRun` value
+checked field by field); two ideographs between letters are one uncovered run of the primary face; every character of a
+run has the face and the flag that `Resolve` gives, and with the empty chain there is one uncovered run for the
+characters that nobody covers; white space (a space, a tab, a line break) stays with the previous run; a combining mark,
+a zero width joiner, a variation selector, and a control character attach to the previous run, also when it is another
+face's and when the primary face covers the mark, and a joiner after an uncovered character joins that uncovered run; a
+leading mark, joiner, or space starts a run of the primary face whose flag says whether the primary maps it, and the
+next character joins it only for the same face and flag; a lone high or low surrogate, alone, doubled, reversed, or at
+the end, is one UTF-16 character judged as U+FFFD (a face that covers U+FFFD draws it); an emoji pair is one code point
+of two characters in a run of Noto Emoji after a text (with the space that follows it), a pair of emoji with a joiner
+and a variation selector is one run, and the status text of the consumer example (a check mark, a cross mark, a warning
+sign, a summation sign, and an ideograph) gives the faces of the spike (Noto Sans Math, Noto Emoji, Noto Sans Symbols 2,
+the primary, and the primary uncovered); the runs for a face and for an equal copy of it are equal and a dictionary
+keyed by the face has one entry for each face; an empty text gives an empty list and a null argument is refused with its
+name; and a text of all 65,536 UTF-16 characters in order and in reverse, of 1,536 astral characters, and of broken
+pairs gives well-formed runs (contiguous, none empty, none starting inside a pair, lengths adding up) without an
+exception.
+
 #### Requirements Coverage
 
 - **`Fonts-GlyphFallback-Classification`**: five tests above
 - **`Fonts-GlyphFallback-Resolve`**: ten tests above
 - **`Fonts-GlyphFallback-FindMissing`**: three tests above
+- **`Fonts-GlyphFallback-SplitRuns`**: fourteen tests above
 
 #### Intentional Differences From The Source
 

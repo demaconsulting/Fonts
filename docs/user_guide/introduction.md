@@ -113,9 +113,8 @@ from a font file, or read from bytes. All members are immutable and thread-safe.
 | --- | --- | --- |
 | `Family` | `string` | The family name, for example "Liberation Sans"; the name by which selection finds the face |
 | `OriginalFamily` | `string` | The family name that the face was created with, before any `WithFamily` |
-| `DataKey` | `string` | Identifies the font data and the face index; equal for equal faces, whatever the family |
-| `IsBold` | `bool` | Whether the face is a bold face |
-| `IsItalic` | `bool` | Whether the face is an italic (or oblique) face |
+| `IsBold` | `bool` | Whether the face is bold (what the font declares, or what `WithStyle` gave it) |
+| `IsItalic` | `bool` | Whether the face is italic or oblique (what the font declares, or `WithStyle` gave it) |
 | `FileName` | `string` | The original file name, for example "LiberationSans-Bold.ttf" |
 | `License` | `string` | The SPDX license identifier, for example "OFL-1.1-no-RFN"; `NOASSERTION` for a file or bytes |
 | `Length` | `long` | The length of the font file in bytes (computed once; the whole file for a collection) |
@@ -127,10 +126,13 @@ from a font file, or read from bytes. All members are immutable and thread-safe.
 | `IsFixedPitch` | `bool` | Whether the font declares itself as monospaced |
 | `IsSerif` | `bool?` | Whether the font is a serif design; null when the font does not say |
 | `FsType` | `ushort` | The raw embedding permission bits of the font |
-| `IsEmbeddable` | `bool` | False when the font forbids embedding (restricted-license or bitmap-only bit) |
+| `IsEmbeddable` | `bool` | False when the font forbids embedding (see below) |
 
 The properties from `SubfamilyName` on are read from the header tables of the font, never from the glyph data: at once
-for a face from a file or from bytes, and on first use for an embedded face.
+for a face from a file or from bytes, and on first use for an embedded face. `IsEmbeddable` is false for the
+restricted-license bit of `fsType` without the preview-and-print or editable bit (the least restrictive usage permission
+applies, so a font with `fsType` 14 may be embedded) and for the bitmap-only bit; a font that forbids subsetting
+(`FsType & 0x0100`) is embedded whole.
 
 #### Methods
 
@@ -140,14 +142,18 @@ for a face from a file or from bytes, and on first use for an embedded face.
 - `bool Covers(int codePoint)`: Whether the font has a glyph for the Unicode code point. It never throws: a value that
   is not a Unicode scalar value, a font without a character map, and a font that cannot be read all give `false`. The
   character map is read on the first call and cached.
-- `FontFace WithFamily(string family)`: The same face (the same font data) under another family name, by which the
+- `FontFace WithFamily(string family)`: The same font data under another family name, by which the
   resolver and the chain find it; `OriginalFamily` keeps the name that the face was created with. Null throws
-  `ArgumentNullException`, an empty or white-space name throws `ArgumentException`. The alias equals the original.
-- `Equals`, `GetHashCode`, and `IEquatable<FontFace>`: Faces are values. Two faces are equal when they describe the same
-  face index of the same font data: the same embedded resource, the same file (the absolute path, compared ignoring case
+  `ArgumentNullException`, an empty or white-space name throws `ArgumentException`. Nothing is read.
+- `FontFace WithStyle(bool bold, bool italic)`: The same font data with another bold and italic style (a theme assigns
+  the style by the slot of the file), which every selection then uses. It combines with `WithFamily` in either order.
+- `Equals`, `GetHashCode`, and `IEquatable<FontFace>`: Faces are values. Two faces are equal when they have the same
+  face index, the same family (ignoring case), the same bold and italic flags, and the same font data: the same
+  embedded resource, the same file (the absolute path, compared ignoring case
   on Windows and macOS; the file is not read), or bytes with the same SHA-256 checksum and length, whichever array they
-  came from. The family is not compared. A file and bytes of equal content are different faces. The checksum of bytes is
-  computed once and kept, so comparing and hashing are cheap and thread-safe.
+  came from. A face and its `WithFamily` or `WithStyle` copy are different values. A file and bytes of equal content are
+  different faces. The checksum of bytes is computed once and kept, so comparing is cheap and thread-safe, and the hash
+  code never reads data.
 - `static FontFace FromFile(string path, int faceIndex = 0)`: Describes one face of a font file on disk.
 - `static FontFace FromBytes(byte[] data, string name, int faceIndex = 0)`: Describes one face of a font file in memory
   (the array is copied, so that the identity of the face cannot change under it; `name` becomes the file name and,
@@ -257,7 +263,9 @@ result of a scan of your own folders.
 
 The generic keywords are `sans-serif`, `system-ui`, `ui-sans-serif`, `cursive`, and `fantasy` (sans-serif), `serif` and
 `ui-serif`, and `monospace` and `ui-monospace`; with `includeCommonAliases` names such as `Arial`, `Helvetica`,
-`Times New Roman`, `Courier New`, and the Liberation family names are recognized too. A list that is not valid CSS gives
+`Times New Roman`, `Georgia`, `Noto Serif`, `DejaVu Serif`, `Courier New`, `Consolas`, `Noto Sans Mono`, `Source Code
+Pro`, and the Liberation family names are recognized too (`Noto Sans` is not an alias: the Noto Sans package provides
+the real font, which a resolver finds by name). A list that is not valid CSS gives
 an empty list and no input throws.
 
 ### FontFallbackChain
@@ -274,6 +282,7 @@ closest to the chosen face.
 | `Append(faces)`, `Prepend(faces)` | A new chain with the faces after or before the stages, one stage per family |
 | `FindDefault(serif, fixedPitch, bold, italic)` | The face of the first stage that is closest to a design and style |
 | `GetCandidates(primary)` | The best face of each stage for the design and style of a face, without that face |
+| `GetCandidates(serif, fixedPitch, bold, italic)` | The same list for a font known only by its design and style |
 | `Empty`, `StandardFamilyOrder`, `StageCount`, `Faces` | The empty chain, the standard order, the description |
 
 The standard order is **Liberation** (Sans, Serif, and Mono as one stage), **Noto Sans**, **Noto Sans Math**, **Noto
@@ -294,12 +303,20 @@ that should only be found by name belongs in `FontResolverOptions.AdditionalFace
 | --- | --- |
 | `Resolve(primary, codePoint, chain)` | A `GlyphResolution`: the face to use and whether it covers the character |
 | `FindMissing(primary, text, chain)` | The distinct code points that no face covers, ascending |
+| `SplitRuns(primary, text, chain)` | The `GlyphRun` list (`Face`, `Start`, `Length`, `IsCovered`): runs of one face |
 | `NeedsGlyph(codePoint)` | `false` for white space, controls, joiners, variation selectors, and invalid values |
 | `IsIgnorable(codePoint)` | `true` for an invisible, zero-width character that a layout skips |
 
 `Resolve` returns the primary face when it covers the character, otherwise the first candidate of the chain that covers
 it, otherwise the primary face with `IsCovered` false (draw its missing-glyph box, or report the character). It selects
 faces; reading glyph outlines and shaping are yours.
+
+`SplitRuns` resolves each code point as `Resolve` does and merges adjacent code points with the same face and coverage
+into one run. `Start` and `Length` count UTF-16 characters; a surrogate pair is never split and a lone surrogate counts
+as U+FFFD. White space, invisible characters (a joiner, a variation selector, a control character), and combining marks
+stay with the run before them, whatever its face, and do not change its `IsCovered` flag (at the very start of the text
+they begin a run of the primary face). An empty text gives an empty list, and no text throws. The faces of the runs are
+compared with `Equals`, so a dictionary keyed by the face is a cache of your renderer fonts.
 
 ### FontResolver, FontResolverOptions, ResolvedFont, and FontSource
 
@@ -312,20 +329,22 @@ below):
 | `FontResolver(chain, options, cancellationToken)` | The chain supplies the bundled faces; not empty |
 | `Resolve(cssFamilyList, bold, italic, out failure)` | A `ResolvedFont` (`Face`, `Family`, `Source`, style) |
 
-`FontResolverOptions` has `AdditionalFaces` (named faces of the caller, such as a theme font: found by family name,
-searched before the folders, and never the default face; see Example 9), `AdditionalDirectories` (folders searched
-next), `UseSystemFonts` (the opt-in to the fonts of
-the machine, `false` by default), `MapCommonAliasesToBundled` (names such as `Arial` resolve to the chain's face of that
-design before any folder is looked at), `ScanLimits`, and `EmbeddableOnly` (an additional face, a folder face, or a
-system face whose license forbids embedding behaves as not found). The list is read left to right and the first family
-that resolves wins: a generic keyword (or alias) resolves to the chain's default face of that design; otherwise the
-additional faces, then the folders, then the
-installed fonts (only with `UseSystemFonts`), then the families of the chain; nothing found gives the sans-serif default
-of the chain and `failure` says `no such font family was found`. The additional faces must not hold a null face or two
-faces of one family (ignoring case) and style (`ArgumentException` when the resolver is created). `FontSource` says
-where the face came from: `Bundled`, `AdditionalDirectory`, `System`, or `AdditionalFace`. A family that has no face of
-the requested style gives the closest face, and `Bold`
-and `Italic` of the result are the style that the face really has.
+`FontResolverOptions` has `AdditionalFaces` (named faces of the caller, such as a theme font: found by family name and
+style, searched before a common alias and the folders, and never the default face; see Example 9),
+`AdditionalDirectories` (folders searched next), `UseSystemFonts` (the opt-in to the fonts of the machine, `false` by
+default), `MapCommonAliasesToBundled` (names such as `Arial` resolve to the chain's face of that design before any
+folder is looked at, unless you supplied a face with exactly that name), `ScanLimits`, and `EmbeddableOnly` (a folder
+face or a system face whose license forbids embedding behaves as not found; the additional faces and the faces of the
+chain are not filtered, so check `IsEmbeddable` of the result). The list is read left to right and the first family that
+resolves wins: a generic keyword resolves to the chain's default face of that design; otherwise the additional faces,
+then (when asked) a common alias, resolving to the chain's default face of that design unless the chain holds a face of
+exactly that family name (a real `Segoe UI` that you appended is found, and is not replaced by Liberation Sans), then
+the folders, then the installed fonts (only with `UseSystemFonts`), then the families of the chain; nothing found gives
+the sans-serif default of the chain and `failure` says `no such font family was found`. The additional faces must not
+hold a null face (`ArgumentException` when the resolver is created); of two faces of one family (ignoring case) and
+style the first wins. `FontSource` says where the face came from: `Bundled`, `AdditionalDirectory`, `System`, or
+`AdditionalFace`. A family that has no face of the requested style gives the closest face, and `Bold` and `Italic` of
+the result are the style that the face really has (or that you gave it with `WithStyle`).
 
 The token that you give to the constructor cancels the scan of the `AdditionalDirectories`: `Resolve` throws
 `OperationCanceledException` only when a lookup reaches that scan and the token is canceled (a generic keyword or a
@@ -611,46 +630,67 @@ same everywhere should leave it off.
 
 ## Example 9: Use a Theme Font Without Making It the Default
 
-A theme font that a style sheet names (`font-family: Brand, serif`) is registered as a named face. The files are read as
-bytes through your own sandbox (`sandbox` stands for whatever abstraction hands you the bytes), `WithFamily` gives each
-face the name of the theme, and `FontResolverOptions.AdditionalFaces` makes the resolver find them by that name, before
-the folders, the installed fonts, and the chain. They never become the default face and are not a fallback that nobody
+A theme font that a style sheet names (`font-family: Brand, Arial, sans-serif`) is registered as a named face. The files
+are read as bytes through your own sandbox (`sandbox` stands for whatever abstraction hands you the bytes),
+`WithFamily` and `WithStyle` give each face the name and the style of its slot of the theme (neither reads anything),
+and `FontResolverOptions.AdditionalFaces` makes the resolver find them by that name, before a common alias, the folders,
+the installed fonts, and the chain. They never become the default face and are not a fallback that nobody
 asked for, so `serif` is still Liberation Serif. (`Prepend` would make the brand face the first stage, and with it the
 default face of every generic keyword; `Append` would put it after the installed fonts and make it a fallback for every
-character.)
+character.) `EmbeddableOnly` does not filter these faces: you supplied them, so check `IsEmbeddable` of the result.
 
 ```csharp
+using System.Collections.Generic;
 using DemaConsulting.Fonts;
 using DemaConsulting.Fonts.Liberation;
 using DemaConsulting.Fonts.NotoMath;
 
-byte[] regularBytes = sandbox.ReadAllBytes("fonts/Brand-Regular.ttf");
-byte[] boldBytes = sandbox.ReadAllBytes("fonts/Brand-Bold.ttf");
+// One face for each slot of the theme, read through the sandbox
+FontFace Theme(string file, bool bold, bool italic) =>
+    FontFace.FromBytes(sandbox.ReadAllBytes(file), file).WithFamily("Brand").WithStyle(bold, italic);
 FontFace[] brandFaces =
 [
-    FontFace.FromBytes(regularBytes, "Brand-Regular.ttf").WithFamily("Brand"),
-    FontFace.FromBytes(boldBytes, "Brand-Bold.ttf").WithFamily("Brand"),
+    Theme("fonts/Brand-Regular.ttf", bold: false, italic: false),
+    Theme("fonts/Brand-Bold.ttf", bold: true, italic: false),
 ];
 
 FontFallbackChain chain = FontFallbackChain.CreateStandard(LiberationFonts.Collection, NotoMathFonts.Collection);
-var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, EmbeddableOnly = true });
+var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, MapCommonAliasesToBundled = true });
 
-ResolvedFont brand = resolver.Resolve("Brand, serif", bold: true, italic: false, out string? failure);
+ResolvedFont brand = resolver.Resolve("Brand, Arial, sans-serif", bold: true, italic: false, out string? failure);
 Console.WriteLine($"{brand.Family} from {brand.Source}");   // Brand from AdditionalFace
+if (!brand.Face.IsEmbeddable)
+{
+    // report the problem of the theme here
+}
 
 ResolvedFont serif = resolver.Resolve("serif", bold: false, italic: false, out _);
 Console.WriteLine(serif.Family);                           // Liberation Serif
 
-// A character that the brand face lacks is drawn by the chain; the resolved face is the primary face
-GlyphResolution r = GlyphFallback.Resolve(brand.Face, 0x221D, chain);
-Console.WriteLine(r.Face.Family);                          // Noto Sans Math
+// The runs of a text: the brand face where it has the glyphs, the chain for the others
+var renderers = new Dictionary<FontFace, object>();        // one renderer font for each face (see Example 10)
+foreach (GlyphRun run in GlyphFallback.SplitRuns(brand.Face, "Status \u2713 \u221D", chain))
+{
+    if (!renderers.ContainsKey(run.Face))
+    {
+        renderers[run.Face] = new object();               // for example the parsed font of run.Face.Open()
+    }
+
+    Console.WriteLine($"{run.Face.Family}: {run.Start}+{run.Length}");
+}
 ```
+
+If you supply a real `Segoe UI` (as a named face, or appended to the chain) and `MapCommonAliasesToBundled` is on,
+`Resolve("Segoe UI")` returns your face and not Liberation Sans: the face that you supplied wins over the alias map,
+while a generic keyword such as `serif` always wins over everything.
 
 ## Example 10: Cache Renderer Objects by Face
 
-Faces are values. Faces made from the same font data (the same file read twice, two copies of the same bytes, a bundled
-face found two ways) are equal and have the same `DataKey`, whatever their family name, so a cache that is keyed by the
-face holds one renderer object for each font:
+Faces are values: two faces are equal when they have the same face index, family (ignoring case), style, and font data.
+Faces that are made the same way from the same font data (the same file read twice, two copies of the same bytes with
+the same `WithFamily` and `WithStyle`, a bundled face found two ways) are equal, so a cache that is keyed by the face
+holds one renderer object for each face. A face and its `WithFamily` or `WithStyle` copy are different keys over the
+same font data: key your cache by the face as you made it (the usual case is one face for each slot of the theme).
 
 ```csharp
 using System.Collections.Generic;
@@ -658,12 +698,12 @@ using DemaConsulting.Fonts;
 
 var cache = new Dictionary<FontFace, object>();          // your renderer font objects (a parsed font, a PDF font)
 
-FontFace a = FontFace.FromBytes(bytes, "Brand-Regular.ttf");
+FontFace a = FontFace.FromBytes(bytes, "Brand-Regular.ttf").WithFamily("Brand");
 FontFace b = FontFace.FromBytes((byte[])bytes.Clone(), "other-name.ttf").WithFamily("Brand");
 
 cache[a] = new object();
-bool found = cache.ContainsKey(b);                        // true: the same font data
-string key = a.DataKey;                                   // the same identity as a string, equal to b.DataKey
+bool found = cache.ContainsKey(b);                        // true: the same font data, family, and style
+bool original = cache.ContainsKey(FontFace.FromBytes(bytes, "Brand-Regular.ttf"));   // false: another family
 ```
 
 # Licensing and Attribution

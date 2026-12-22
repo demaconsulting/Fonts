@@ -15,14 +15,20 @@ sections:
                 title: >-
                   The GenericFontFamilies unit shall classify a family name, ignoring case, as sans-serif, serif, or
                   monospace when it is a CSS generic keyword, and also when it is a common alias if the caller asks for
-                  the aliases, and shall classify nothing else, including a null, an empty, or a padded name.
+                  the aliases (the aliases of CanvasNet plus the serif and monospace families Noto Serif, DejaVu Serif,
+                  Noto Sans Mono, Noto Mono, Source Code Pro, Fira Code, Cascadia Code, and similar names, but not Noto
+                  Sans), and shall classify nothing else, including a null, an empty, or a padded name.
                 justification: |
                   The generic keywords are reserved by CSS and must resolve the same way everywhere; the aliases are an
                   opt-in so that a caller that wants the names of the common fonts to give the same result on every
-                  machine can have it, and a caller that does not is not surprised.
+                  machine can have it, and a caller that does not is not surprised. A serif or monospace family that is
+                  not an alias would resolve silently to a sans-serif face, and Noto Sans is a real bundled font that
+                  must be found by name.
                 tests:
                   - GenericFontFamilies_TryClassify_Keywords_AreClassifiedWithAndWithoutAliases
                   - GenericFontFamilies_TryClassify_Aliases_AreClassifiedOnlyWhenRequested
+                  - GenericFontFamilies_TryClassify_AddedSerifAndMonospaceAliases_AreClassifiedOnlyWhenRequested
+                  - GenericFontFamilies_TryClassify_NotoSans_IsNotAnAlias
                   - GenericFontFamilies_TryClassify_OtherNames_AreNotClassified
 
               - id: Fonts-GenericFontFamilies-Split

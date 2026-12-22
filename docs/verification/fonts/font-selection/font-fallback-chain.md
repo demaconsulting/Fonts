@@ -67,21 +67,36 @@ over serif) and each style is the Liberation face of that design and style.
 `FontFallbackChain_GetCandidates_OneBestFacePerStageForTheDesignAndStyle`,
 `FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity`,
 `FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace`,
+`FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride`,
 `FontFallbackChain_GetCandidates_ConcurrentCalls_AreDeterministic`
 
 A stage that lacks the design or the style gives the closest face (a design mismatch outweighs any style difference) and
 of two equally close faces the first; the candidates for a bold monospace face start with Liberation Mono Bold, those
 for an italic serif face with Liberation Serif Italic, and for a face whose design the font does not say with Liberation
 Sans, with one face for each of the six stages and the five other families in order; the face of the chain that is the
-primary leaves its stage out, and so does the same font file read separately (the second object is equal to the first),
-an alias of it, and a copy of its bytes under another name (none of which `Append` or `Prepend` adds to the chain);
-sixty-four concurrent requests give the same list.
+primary leaves its stage out, and so does the same font file read separately, an alias of it, and a copy of its bytes
+under another name (none of which `Append` or `Prepend` adds to the chain, nor a copy that is restyled); a regular face
+that is restyled as bold italic gets the bold italic face of each stage, and a bold face restyled as regular gets the
+regular one, while a restyled copy of a face of the chain is a primary whose own style choice is another face of its
+stage, which is therefore offered; sixty-four concurrent requests give the same list.
+
+##### Fonts-FontFallbackChain-CandidatesByTraits: A Font Without A Face
+
+**Tests**: `FontFallbackChain_GetCandidates_DesignAndStyle_EqualThoseOfAPrimaryFaceWithThoseTraits`,
+`FontFallbackChain_GetCandidates_DesignAndStyle_StartWithTheDefaultFace`
+
+For all sixteen combinations of serif, fixed pitch, bold, and italic, and for the synthetic standard chain and the chain
+of the real font packages (32 checks), the list for the flags equals, face by face and in order, the list of
+`GetCandidates(FontFace)` for a synthetic primary face that is not in the chain and has those traits (fixed pitch wins
+over serif in both), and has one face for each stage; the list for a bold serif request starts with the default face
+`FindDefault` gives (Liberation Serif Bold), and the empty chain gives an empty list.
 
 #### Requirements Coverage
 
 - **`Fonts-FontFallbackChain-Standard`**: seven tests above
 - **`Fonts-FontFallbackChain-Custom`**: four tests above
-- **`Fonts-FontFallbackChain-Candidates`**: four tests above
+- **`Fonts-FontFallbackChain-Candidates`**: six tests above
+- **`Fonts-FontFallbackChain-CandidatesByTraits`**: two tests above
 
 #### Intentional Differences From The Source
 

@@ -250,10 +250,14 @@ Regular, and Mono Regular, read lazily from the resource.
 
 #### Fonts-FontFace-Embeddable: Embedding Permission
 
-**Test**: `FontFace_IsEmbeddable_FsTypeBits_ForbidRestrictedAndBitmapOnly` (theory, seven values)
+**Test**: `FontFace_IsEmbeddable_FsTypeBits_LeastRestrictiveUsagePermissionApplies` (theory, twelve values)
 
-Creates fonts with `fsType` 0, 2, 4, 8, 0x100, 0x200, and 0x202 and asserts the raw value and that only the restricted
-bit (0x2) and the bitmap-only bit (0x200) forbid embedding.
+Creates fonts with `fsType` 0, 2, 4, 6, 8, 10, 14, 0x100, 0x102, 0x200, 0x202, and 0x20E and asserts the raw value and
+the OpenType rule: the restricted-license bit (0x2) forbids embedding only without the preview-and-print (0x4) and
+editable (0x8) bits (so 6, 10, and 14 are embeddable), the bitmap-only bit (0x200) always forbids it, and the
+no-subsetting bit (0x100) changes nothing. The unit test of `StyleTable.AllowsEmbedding` repeats the rule for 23 values
+(see the StyleTable verification), and the differential test compares `IsEmbeddable` of the 17 bundled fonts with an
+independent implementation of the rule over the raw bits that the independent reader reads.
 
 #### Fonts-FontFace-Identity: The Same Face
 
@@ -264,51 +268,82 @@ equals another face read from the same path and the same collection member, that
 content equal each other whatever their names, that another resource, another path, another member, a null, an object of
 another type, and a face from a file and a face from bytes of the same content are not equal.
 
-**Tests**: `FontFace_Equals_BytesWithSameContent_AreEqualWithSameHashAndDataKey`,
+**Tests**: `FontFace_Equals_BytesWithSameContent_AreEqualWithSameHash`,
 `FontFace_Equals_Files_AreEqualByPathAndNeverEqualToBytes`,
 `FontFace_Equals_CollectionMembers_AreDistinguishedByFaceIndex`, `FontFace_Equals_EmbeddedFaces_AreEqualByResource`
 
-The same, per kind of source: equal faces have equal hash codes and equal `DataKey`s, the members of a collection (as a
-file and as bytes) differ by face index and the key ends with the index, and the bundled Liberation faces equal
-themselves and the face that the collection finds.
+The same, per kind of source: equal faces have equal hash codes, the members of a collection (as a file and as bytes,
+of one family and style, so that only the index differs) differ by face index, and the bundled Liberation faces equal
+themselves and the face that the collection finds. Two copies of equal bytes are equal; another content, another family
+(`WithFamily`), and another style (`WithStyle`) are not.
+
+**Tests**: `FontFace_Equals_FamilyDifferingInCase_IsEqualWithSameHash`, `FontFace_Equals_Style_IsPartOfTheIdentity`
+
+The family is compared ignoring case and the hash code agrees (`BRAND`, `brand`, and `Brand` are equal, another family
+is not); the style takes part (a bold copy and an italic copy differ from the original, bold and bold italic differ, a
+copy that sets the style it already has is equal), and the restyle and the alias give the same face in either order,
+with the same hash code.
 
 **Tests**: `FontFace_Equals_PathsDifferingInCase_FollowThePlatformRule`,
-`FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFontData`, `FontFace_Equals_NullAndOtherTypes_AreNotEqual`
+`FontFace_Equals_Resources_AreEqualByAssemblyAndName`,
+`FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFace`, `FontFace_Equals_NullAndOtherTypes_AreNotEqual`
 
 Two file sources over paths that differ only in case (never opened) compare equal exactly where
-`FontPathIdentity.IgnoreCase`; faces are keys of a dictionary and a hash set that a copy and an alias find; null and
-another type are not equal, and equality is symmetric.
+`FontPathIdentity.IgnoreCase`; two resource sources are the same data only for the same assembly and the same resource
+name (case-sensitive); faces are keys of a dictionary and a hash set that a copy, and an alias that is made the same way
+twice, find, while the alias is a different key from the original; null and another type are not equal, and equality is
+symmetric.
 
-**Test**: `FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace`
+**Test**: `FontFace_IsSameData_FamilyAndStyleCopies_AreTheSameData`
 
-An alias of a face of the chain, and a copy of its bytes under another name, are left out as the primary face and are
-not added to the chain.
+The internal data-only check, which the chain and the glyph fallback use to skip the primary face, is true for a face
+and its `WithFamily` and `WithStyle` copies (which are not equal to it) and for a copy of the bytes under another alias,
+and false for other content and for a bundled face. The chain behavior is verified by
+`FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace`.
 
-#### Fonts-FontFace-DataKey: Stable And Cheap
+#### Fonts-FontFace-IdentityCost: Stable And Cheap
 
-**Tests**: `FontFace_DataKey_EachKindOfFace_HasTheDocumentedFormat`,
-`FontFace_DataKey_RepeatedUse_ReturnsTheSameCachedString`, `FontFace_Equals_Bytes_ComputeTheChecksumLazilyAndOnce`,
+**Tests**: `FontFace_Equals_Bytes_ComputeTheChecksumLazilyAndOnce`,
+`FontFace_GetHashCode_Bytes_NeverComputesTheChecksum`,
 `FontFace_Equals_ConcurrentFirstUse_GivesTheSameAnswerOnEveryThread`
 
-Assert the format of the key of a file, bytes (the checksum and the length of the content), and an embedded face; that
-the key and the checksum are the same string instance on every use; that a comparison of a source with itself, with a
-source of another kind, or of another length computes no checksum (the internal seam `IsSha256Computed`), that equal
-lengths compute it once for each copy and reuse it however often they are compared; and that 64 concurrent first uses
-give the same equality, hash code, and key.
+Assert that a comparison of a source with itself, with a source of another kind, or of another length computes no
+checksum (the internal seams `IsSha256Computed` and `IsChecksumComputed`), that equal lengths compute it once for each
+copy and reuse it however often they are compared; that hashing a face (and a comparison that the family or the style
+decides) computes nothing, and that a comparison that needs the data computes the checksum once for the data that a
+face and its copies share; and that 64 concurrent first uses give the same equality and hash code.
 
 #### Fonts-FontFace-FamilyAlias: Family Alias
 
 **Tests**: `FontFace_WithFamily_ValidName_ReturnsTheSameFontUnderTheAlias`,
 `FontFace_WithFamily_FileAndEmbeddedFaces_KeepTheirDescriptionAndTheOriginalFamily`,
 `FontFace_WithFamily_SameName_ReturnsTheSameFace`, `FontFace_WithFamily_InvalidName_ThrowsArgumentExceptions`,
-`FontFace_WithFamily_Alias_IsEqualToTheOriginalAndSharesItsDataKey`,
+`FontFace_WithFamily_Alias_IsAnotherValueOverTheSameData`,
 `FontFace_WithFamily_InCollection_UsesTheAliasForUniqueness`
 
 Assert that the alias has the new `Family`, the original `OriginalFamily` (also through two aliases), and the style,
 file name, license, face index, file path, weight, embedding, length, checksum, bytes, and coverage of the original;
 that the same name returns the same face and another case a new one; that null, empty, and white-space names are refused
-with the documented exceptions; that the alias equals the original with the same hash code and `DataKey`; and that a
-collection accepts a face and its alias and refuses two different fonts with one alias and style.
+with the documented exceptions; that the alias is not equal to the original (and not to an alias of another name) but
+equals an alias of the same name made from a copy of the bytes, with the same hash code, and is the same data; and that
+a collection accepts a face and its alias and refuses two different fonts with one alias and style.
+
+#### Fonts-FontFace-StyleOverride: Style Override
+
+**Tests**: `FontFace_WithStyle_Flags_ReturnTheSameFontInTheGivenStyle`,
+`FontFace_WithStyle_SameStyleOrFileFace_ReturnsTheSameFaceOrKeepsTheDescription`,
+`FontFace_WithFamilyAndWithStyle_EitherOrder_GiveTheSameFace`,
+`FontFace_WithStyle_Override_IsHonoredByFindAndFindInFamily`,
+`FontFace_WithStyle_InCollection_UsesTheOverrideForUniqueness`
+
+Assert that the restyled face has the given flags and the family, original family, subfamily name, weight, file name,
+checksum, bytes, and coverage of the original; that the same style returns the same face and that the index and the path
+of a collection file are kept; that the order of `WithFamily` and `WithStyle` does not matter; that a collection and
+`SystemFontCatalog.FindInFamily` find a face by the overridden style (two regular files restyled as bold and italic are
+found for those styles and not for regular); and that the uniqueness rule of a collection uses the overridden style (one
+file in two styles is accepted, two files restyled into one style are refused). The resolver and the chain use the same
+flags and are verified by `FontResolver_Resolve_AdditionalFacesWithStyleOverride_AreMatchedByTheOverride` and
+`FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride`.
 
 #### Fonts-FontFace-Coverage: Character Map
 

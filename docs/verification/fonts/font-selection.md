@@ -77,6 +77,22 @@ Registers a theme face under the alias `Brand` that covers an ideograph: `Brand,
 `AdditionalFace`, while `serif` and the empty list still resolve to the faces of the chain; as the primary face it
 covers its ideograph and the chain supplies a math character that it lacks.
 
+#### Fonts-FontSelection-ResolveOrder: Explicit Faces Win Over The Alias Map
+
+**Test**: `FontSelection_AliasMap_ExplicitFacesWinOverTheAliases`
+
+With the aliases on, a Segoe UI among the additional faces and a Verdana appended to the chain are found by their names
+(sources `AdditionalFace` and `Bundled`) in lists that also name Arial, while `Arial` alone is Liberation Sans and
+`serif` is Liberation Serif.
+
+#### Fonts-FontSelection-GlyphFallback: Runs Of A Text
+
+**Test**: `FontSelection_SplitRuns_TextIsSplitByTheFacesOfTheChain`
+
+Splits a text with a letter, a math symbol with a combining mark, a dingbat, an emoji, and an ideograph, with spaces
+between, over the primary face that the resolver chose for `Arial` and the chain: one run for each face, the spaces and
+the mark with the run before them, and the ideograph as a run of the primary face that is not covered.
+
 #### Evidence Of The Decomposed Resolver And Chain Requirements
 
 Several subsystem requirements are verified mainly at the unit level, because the subsystem tests use synthetic fonts
@@ -86,11 +102,17 @@ and no host-dependent input. The records are kept here so that the trace is hone
   a lookup reaches the scan of the additional directories and the token is canceled) is verified by the unit test
   `FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo` (`Fonts-FontResolver-Cancellation`); the
   subsystem test above verifies that no family text is a reason to throw.
-- `Fonts-FontSelection-ResolveOptions`: the system-font opt-in and the embeddable-only filter (also for additional
-  faces) are verified by the unit tests of `Fonts-FontResolver-Options`; the subsystem test above shows that a
-  directory is consulted only because the options name it.
-- `Fonts-FontSelection-FallbackCandidates`: the exclusion of the chosen face by identity (`Fonts-FontFace-Identity`) is
-  verified by the unit tests `FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity`,
-  `FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace` (an alias and a copy of the bytes of a face of
-  the chain), and `FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace` and, with the real
-  fonts, by the system test `Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate`.
+- `Fonts-FontSelection-ResolveOptions`: the system-font opt-in and the embeddable-only filter (which applies to the
+  directory and system faces and not to the additional faces) are verified by the unit tests of
+  `Fonts-FontResolver-Options`; the subsystem test above shows that a directory is consulted only because the options
+  name it.
+- `Fonts-FontSelection-FallbackCandidates`: the exclusion of the chosen face by the font data
+  (`Fonts-FontFace-Identity`) is verified by the unit tests
+  `FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity`,
+  `FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace` (an alias, a restyled copy, and a copy of the
+  bytes of a face of the chain), and `FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace`
+  and, with the real fonts, by the system test
+  `Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate`; the candidates for a font that is
+  described by flags are verified by
+  `FontFallbackChain_GetCandidates_DesignAndStyle_EqualThoseOfAPrimaryFaceWithThoseTraits` (all sixteen combinations,
+  for the synthetic and the real chain).

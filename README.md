@@ -120,24 +120,37 @@ Console.WriteLine($"{r.Face.Family}, covered: {r.IsCovered}");   // Noto Sans Ma
 ```
 
 System fonts are never part of the result unless you opt in with `FontResolverOptions.UseSystemFonts` (and
-`EmbeddableOnly` leaves out the fonts whose license forbids embedding).
+`EmbeddableOnly` leaves out the fonts of folders and the installed fonts whose license forbids embedding).
 
 A theme or brand font is registered by name, as `FontResolverOptions.AdditionalFaces`, so that a family list finds it
-(`Brand, serif`) without the font becoming the default: `serif` is still Liberation Serif, and the standard chain draws
-what the theme font lacks. Faces are values: faces from the same font data are equal, so a cache keyed by `FontFace` (or
-by `FontFace.DataKey`) holds one renderer object for each font:
+(`Brand, Arial, sans-serif`) without the font becoming the default: `serif` is still Liberation Serif, and the standard
+chain draws what the theme font lacks. `WithFamily` and `WithStyle` give a face the name and the style of its slot of
+the theme without reading anything. Faces are values (the same face index, family, style, and font data are equal), so a
+cache keyed by `FontFace` holds one renderer object for each face, and `GlyphFallback.SplitRuns` gives the runs of a
+text that each have one face:
 
 ```csharp
-// bytes come from your own sandbox; WithFamily names the face as the theme does
+// bytes come from your own sandbox; WithFamily and WithStyle name the face as the theme does
+FontFace Theme(string file, bool bold, bool italic) =>
+    FontFace.FromBytes(sandbox.ReadAllBytes(file), file).WithFamily("Brand").WithStyle(bold, italic);
 FontFace[] brandFaces =
 [
-    FontFace.FromBytes(sandbox.ReadAllBytes("fonts/Brand-Regular.ttf"), "Brand-Regular.ttf").WithFamily("Brand"),
-    FontFace.FromBytes(sandbox.ReadAllBytes("fonts/Brand-Bold.ttf"), "Brand-Bold.ttf").WithFamily("Brand"),
+    Theme("fonts/Brand-Regular.ttf", bold: false, italic: false),
+    Theme("fonts/Brand-Bold.ttf", bold: true, italic: false),
 ];
-var themed = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces });
+var themed = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, MapCommonAliasesToBundled = true });
 
-ResolvedFont brand = themed.Resolve("Brand, serif", bold: true, italic: false, out _);   // Source: AdditionalFace
-ResolvedFont serif = themed.Resolve("serif", bold: false, italic: false, out _);         // Liberation Serif
+ResolvedFont brand = themed.Resolve("Brand, Arial, sans-serif", bold: true, italic: false, out _);   // Source: AdditionalFace
+ResolvedFont serif = themed.Resolve("serif", bold: false, italic: false, out _);                     // Liberation Serif
+
+var renderers = new Dictionary<FontFace, object>();   // one renderer font for each face
+foreach (GlyphRun run in GlyphFallback.SplitRuns(brand.Face, "Status \u2713 \u4E2D", chain))
+{
+    if (!renderers.ContainsKey(run.Face))
+    {
+        renderers[run.Face] = new object();   // for example the parsed font of run.Face.Open()
+    }
+}
 ```
 
 ## API Reference

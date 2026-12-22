@@ -60,11 +60,15 @@ without OS/2 the weight follows macStyle (700 when bold); a table cut to 4 bytes
 ##### Fonts-StyleTable-Embedding: Embedding Permission
 
 **Tests**: `StyleTable_Parse_Os2FsType_IsReported`, `StyleTable_Parse_Os2Absent_FsTypeZeroAndEmbeddable`,
-`StyleTable_AllowsEmbedding_FsTypeBits_RestrictedAndBitmapOnlyForbid`
+`StyleTable_AllowsEmbedding_FsTypeBits_LeastRestrictiveUsagePermissionApplies`
 
 The raw bits `0x0104` are reported and permit embedding; no OS/2 and an OS/2 cut before `fsType` give 0 and permit it;
-the rule is checked for the values `0`, `4`, `8`, `0x100` (permitted) and `2`, `0x200`, `0x202`, `0x30C`, `0xFFFF`
-(forbidden).
+the rule (the least restrictive usage permission applies; bitmap-only always forbids) is checked for 23 values: `0`, `1`
+(the reserved bit), `4`, `6`, `8`, `0xA`, `0xC`, `0xE` (fsType 14, several usage bits), `0x10`, `0x100`, `0x106`,
+`0x10E`, and `0xFC00` (permitted) and `2`, `3`, `0x102` (restricted alone, also with the no-subsetting bit), `0x200`,
+`0x202`, `0x204`, `0x208`, `0x20E`, `0x30C`, and `0xFFFF` (forbidden). The rule follows the OpenType specification
+(`OS/2`, `fsType`: when several of bits 1 to 3 are set, the least restrictive permission applies; bit 8 forbids
+subsetting; bit 9 allows bitmaps only) and PdfKit, which accepts `fsType` 14; CanvasNet does not read `fsType`.
 
 ##### Fonts-StyleTable-SerifClass: Serif Class
 

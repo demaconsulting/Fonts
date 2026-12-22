@@ -2,7 +2,7 @@ package Fonts_FontFallbackChain {
     private import SoftwareItemMetadata::*;
 
     part def FontFallbackChain {
-        doc /* An immutable ordered list of stages of faces: the standard chain built from font collections in the documented order, a chain in a caller-defined order, and faces that a caller adds before or after. Offers the default face and, for a face, the best face of each stage for its design and style. */
+        doc /* An immutable ordered list of stages of faces: the standard chain built from font collections in the documented order, a chain in a caller-defined order, and faces that a caller adds before or after. Offers the default face and the best face of each stage for the design and style of a face, or of a font that is described only by its design and style flags. */
 
         metadata info : SoftwareInfo {
             sourceFiles = ("src/DemaConsulting.Fonts/FontSelection/FontFallbackChain.cs");
