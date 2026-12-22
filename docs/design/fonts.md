@@ -166,11 +166,11 @@ applications:
 | `FontFace.Covers(...)` | Inbound/Outbound | `int` / `bool` | Any value; never throws |
 | `FontDirectoryScanner.Scan(...)` | Inbound/Outbound | Directories / faces | Roots in order; never fails on content |
 | `SystemFontCatalog.Faces` | Outbound | `IReadOnlyList<FontFace>` | Opt-in; scanned once per process |
-| `SystemFontCatalog.FindBestMatch` | Inbound/Outbound | Hint / `FontFace` or `null` | Two tiers; no bundled fonts |
-| `FontFallbackChain.CreateStandard`, `Append` | In and out | Collections or faces / chain | Fixed order; immutable |
+| `SystemFontCatalog.Find...` | Inbound/Outbound | Hint / `FontFace` or `null` | Two tiers; no bundled fonts |
+| `FontFallbackChain` factories | In and out | Collections or faces / chain | Fixed order; immutable |
 | `GlyphFallback.Resolve`, `FindMissing` | In and out | Face, character or text, chain | No input throws |
 | `FontResolver.Resolve` | In and out | Family list, style / `ResolvedFont` | Never fails |
-| `GenericFontFamilies.SplitFamilyList` | In and out | CSS text / names | Any text |
+| `GenericFontFamilies` split | In and out | CSS text / names | Any text |
 | `FontCollection(...)` | Inbound | Constructor call | At least one face; no duplicate family and style |
 | `FontCollection.Find(...)` | Inbound/Outbound | Method call / `FontFace` or `null` | Family non-null, non-empty |
 | `FontCollection.LicenseText`, `Provenance` | Outbound | UTF-8 `string` | Resource must exist |
