@@ -26,7 +26,8 @@ system is delivered as one NuGet package:
 
 - **Fonts (System, package `DemaConsulting.Fonts`)** — The core library: font face and font collection types; contains
   no font data
-  - **FontFace (Unit)** — One embedded font face with read-only access to its font file, length, and SHA-256 checksum
+  - **FontFace (Unit)** — One font face (embedded, from a file, or from bytes) with its header metadata, character
+    coverage, and read-only access to its font file, length, and SHA-256 checksum
   - **FontCollection (Unit)** — A set of faces with exact family and style lookup, the license text, and the provenance
   - **SfntReading (Subsystem)** — The internal reader of font files (TrueType and OpenType, with collections)
     - **SfntContainer (Unit)** — The table directory, the TrueType Collection header, and the big-endian primitive
@@ -134,7 +135,8 @@ follows:
 ```text
 src/Directory.Build.props                       — Settings shared by every package (metadata, quality, SBOM, ApiMark)
 src/DemaConsulting.Fonts/
-├── FontFace.cs                                 — One embedded font face with read-only access to its font file
+├── FontFace.cs                                 — One font face (embedded, file, or bytes): metadata, coverage, font data
+├── FontDataSource.cs                           — Where the font bytes come from: resource, file, or private copy (internal)
 ├── FontCollection.cs                           — A set of faces with exact lookup, license text, and provenance
 ├── SfntReading/                                — The internal reader of font files (subsystem)
 │   ├── SfntContainer.cs                        — Table directory, TrueType Collection header, big-endian readers

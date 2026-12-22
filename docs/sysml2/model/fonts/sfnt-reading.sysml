@@ -10,7 +10,7 @@ package Fonts_SfntReadingSubsystem {
         doc /* The internal reader of font files: finds the tables of a TrueType or OpenType file and of every face of a TrueType Collection, and reads names, style, and character coverage from them. */
 
         metadata info : SoftwareInfo {
-            testFiles = ("test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingTests.cs", "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingRobustnessTests.cs", "test/TestSupport/SyntheticFontBuilder.cs");
+            testFiles = ("test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingTests.cs", "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingRobustnessTests.cs", "test/DemaConsulting.Fonts.Tests/BundledFontData.cs", "test/TestSupport/SyntheticFontBuilder.cs");
             designFiles = ("docs/design/fonts/sfnt-reading.md");
             verificationFiles = ("docs/verification/fonts/sfnt-reading.md");
             requirementFiles = ("docs/reqstream/fonts/sfnt-reading.yaml");

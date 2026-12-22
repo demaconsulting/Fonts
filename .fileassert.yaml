@@ -55,6 +55,10 @@ tests:
               max: 1
               text:
                 - contains: "public sealed class FontFace"
+                - contains: "[FromFile(string path, int faceIndex = 0)](FontFace/FromFile.md)"
+                - contains: "[FromBytes(byte[] data, string name, int faceIndex = 0)](FontFace/FromBytes.md)"
+                - contains: "[ReadFaces (2 overloads)](FontFace/ReadFaces.md)"
+                - contains: "[Covers(int codePoint)](FontFace/Covers.md)"
             - pattern: "api/DemaConsulting.Fonts/FontCollection.md"
               min: 1
               max: 1

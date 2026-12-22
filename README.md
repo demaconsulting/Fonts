@@ -25,8 +25,9 @@ Fonts provides:
 - 🔤 **Liberation Fonts**: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic (12 faces)
 - 🧩 **Noto Fonts**: Noto Sans, Noto Sans Math, Noto Sans Symbols and Symbols 2, and monochrome Noto Emoji in separate
   packages, so an application takes only the fonts it needs
-- 🧱 **Small Core API**: `FontFace` (family, style, file name, license, length, SHA-256, read-only stream) and
-  `FontCollection` (faces, `Find` by family and style, license text, provenance)
+- 🧱 **Small Core API**: `FontFace` (family, style, file name, license, length, SHA-256, read-only stream; for a font
+  from a package, from a file, or from bytes: weight, serif, fixed pitch, embedding permission, and which characters it
+  covers) and `FontCollection` (faces, `Find` by family and style, license text, provenance)
 - 📦 **Embedded Resources**: the fonts are resources of the package assembly, so no file-system access or installed
   fonts are needed
 - 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream

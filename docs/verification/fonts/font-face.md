@@ -4,19 +4,36 @@ This document describes the unit-level verification strategy for the `FontFace` 
 
 ### Verification Approach
 
-The `FontFace` unit is verified through unit tests that exercise each public member in isolation. `FontFace` has no
-dependencies beyond the .NET base class library, so no mocking or stubbing is required: the tests use three tiny
-embedded sample files in the test assembly (`TestData/Sample-*.bin`, created through the `SampleFonts` helper) with a
-known content, length, and SHA-256 checksum, and a face that names a resource that does not exist.
+The `FontFace` unit is verified through unit tests that exercise each public member in isolation, in four groups:
 
-Unit tests reside in `FontFaceTests.cs` within the `DemaConsulting.Fonts.Tests` project.
+- **Embedded faces**: three tiny embedded sample files in the test assembly (`TestData/Sample-*.bin`, created through
+  the `SampleFonts` helper; they are text, not fonts) with a known content, length, and SHA-256 checksum, and a face
+  that names a resource that does not exist. They test the data members and the failure of the header members for a
+  resource that is not a font. Two Liberation faces (the core test project references the font packages as test data
+  only) test the lazy reading of the header of a real embedded font.
+- **Synthetic fonts**: valid fonts, collections, and damaged fonts built in memory by `SyntheticFontBuilder` (the table
+  contents are chosen per test, so each rule is tested in isolation) and handed to `FromBytes`, `FromFile`, and
+  `ReadFaces`. Files are written to a temporary directory that the test deletes.
+- **Differential**: for each of the 17 bundled fonts, `FontFaceDifferentialTests` compares the metadata and the coverage
+  that the embedded face, a face over a copy of the bytes, and a face over a file report with the independent test
+  reader `TrueTypeReader` (and, for coverage, with the in-memory readers of the SfntReading subsystem) for every code
+  point of the first two planes and for every 997th code point above.
+- **Robustness**: `FontFaceRobustnessTests` damages the 17 bundled fonts with seeded, bounded truncations (40 per font),
+  bit flips (200 per font), and random writes into the `cmap` table (40 per font), and asserts that `FromBytes` and
+  `ReadFaces` either accept the data or throw `InvalidDataException` and nothing else, that they agree with each other,
+  and that the header members and `Covers` of an accepted face never throw. Seeds and counts are constants of the tests;
+  no wall-clock assertion is made (the xUnit timeout is only a watchdog).
+
+`FontFace` has no dependencies that need mocking. Unit tests reside in `FontFaceTests.cs`,
+`FontFaceDifferentialTests.cs`, and `FontFaceRobustnessTests.cs` within the `DemaConsulting.Fonts.Tests` project.
 
 ### Test Environment
 
 - **Framework**: xUnit v3 running under the .NET SDK
-- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 and .NET 8 to 11
 - **Mocking**: None required; `FontFace` has no injectable dependencies
-- **Isolation**: Each test method constructs its own faces; no shared state between tests
+- **Isolation**: Each test method constructs its own faces and its own temporary directory; no shared state between
+  tests except the immutable bundled font data that the differential and robustness tests read
 
 ### Unit-Level Test Scenarios
 
@@ -26,6 +43,12 @@ Unit tests reside in `FontFaceTests.cs` within the `DemaConsulting.Fonts.Tests` 
 
 Creates a bold italic face and asserts that family, bold flag, italic flag, file name, and license identifier equal the
 constructor arguments.
+
+#### Fonts-FontFace-Collections: Embedded Face Has No File Identity
+
+**Test**: `FontFace_Constructor_EmbeddedFace_HasIndexZeroAndNoFilePath`
+
+Asserts that an embedded face has `FaceIndex` 0 and no `FilePath`.
 
 #### Fonts-FontFace-Validation: Constructor Rejects Null Arguments
 
@@ -38,6 +61,16 @@ Passes null for each reference argument in turn and asserts `ArgumentNullExcepti
 **Test**: `FontFace_Constructor_EmptyStrings_ThrowsArgumentException`
 
 Passes an empty string for the resource name, family, file name, and license in turn and asserts `ArgumentException`.
+
+#### Fonts-FontFace-Validation: Factory Methods Reject Bad Arguments
+
+**Tests**: `FontFace_FromBytes_InvalidArguments_ThrowArgumentExceptions`,
+`FontFace_ReadFaces_BytesInvalidArguments_ThrowArgumentExceptions`,
+`FontFace_FromFile_InvalidArguments_ThrowArgumentExceptions`
+
+Pass null data, null and empty names, null and empty paths, and a negative face index to `FromBytes`, `FromFile`, and
+both `ReadFaces` overloads, and assert `ArgumentNullException`, `ArgumentException`, and `ArgumentOutOfRangeException`
+(the face index of `FromFile` is rejected before the file is touched).
 
 #### Fonts-FontFace-Open: Open Returns Read-Only Seekable Stream
 
@@ -88,13 +121,172 @@ Reads the bytes and the content of an `Open` stream and asserts that they are eq
 
 #### Fonts-FontFace-ThreadSafe: Concurrent Access
 
-**Test**: `FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread`
+**Tests**: `FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread`,
+`FontFace_Covers_ConcurrentFirstCalls_ReturnSameAnswers`
 
-Requests the checksum and length of a new face from sixteen tasks at once and asserts that every task sees the known
-values (the complete, correct values rather than a partial result). Whether the values are computed once is a design
-decision (see *FontFace Design*), not something that a test relies on.
+Request the checksum and length of a new embedded face, and the coverage of a new face from bytes, from sixteen tasks at
+once and assert that every task sees the known values (the complete, correct values rather than a partial result).
+Whether the values are computed once is a design decision (see *FontFace Design*), not something that a test relies on.
+
+#### Fonts-FontFace-FromBytes: Valid Font
+
+**Test**: `FontFace_FromBytes_ValidFont_ReadsIdentityStyleAndMetadata`
+
+Creates a bold italic serif font with name, OS/2, and post tables and asserts every property of the face: family,
+subfamily, style flags, weight, pitch, serif, `FsType`, embeddable, face index 0, no path, the file name, `NOASSERTION`,
+the length, and the SHA-256 of the data.
+
+#### Fonts-FontFace-FromBytes: Family From The Name Of The Data
+
+**Test**: `FontFace_FromBytes_FontWithoutFamilyName_UsesNameWithoutExtension` (theory, seven names)
+
+Creates a font without a name table from names such as `Brand-Regular.ttf`, `fonts/Brand.otf`, `C:\fonts\Brand.ttf`,
+`a.b.ttf`, `.ttf`, and `dir/` and asserts the family (the name without directory and extension, or the whole name when
+that would leave nothing), the file name, and an empty subfamily.
+
+#### Fonts-FontFace-FromBytes: Private Copy
+
+**Test**: `FontFace_FromBytes_CallerChangesArray_FaceKeepsOriginalData`
+
+Creates a face, clears the caller's array, and asserts that `ReadAllBytes` still returns the original bytes, that the
+stream of `Open` is read-only and seekable, and that `Covers` still answers from the original data.
+
+#### Fonts-FontFace-FromBytes: Style From The Font
+
+**Test**: `FontFace_FromBytes_StyleBits_DeriveBoldAndItalic`
+
+Creates fonts that are bold through `head.macStyle`, italic through the `OS/2` selection bit, and italic through the
+italic angle of the `post` table, and asserts the flags of the faces.
+
+#### Fonts-FontFace-FromFile: Valid File
+
+**Test**: `FontFace_FromFile_ValidFile_ReadsFaceAndKeepsFileOnDisk`
+
+Writes a font into a subdirectory, passes a path with a `..` segment, and asserts the absolute path, the file name,
+the family, the license, the length, the SHA-256, the bytes, and the coverage.
+
+#### Fonts-FontFace-FromFile: File Is Not Held Open
+
+**Test**: `FontFace_FromFile_AfterCreation_DoesNotHoldFileOpen`
+
+Creates a face and deletes the file at once: the delete succeeds, the header members still answer, and `Open`,
+`ReadAllBytes`, and `Length` throw an `IOException`.
+
+#### Fonts-FontFace-FromFile: Missing File Or Directory
+
+**Test**: `FontFace_FromFile_MissingFileOrDirectory_ThrowsIoException`
+
+Asserts `FileNotFoundException` and `DirectoryNotFoundException` from `FromFile` and from `ReadFaces(string)`.
+
+#### Fonts-FontFace-Collections: Member By Face Index
+
+**Tests**: `FontFace_FromBytes_CollectionFaceIndex_SelectsMember`, `FontFace_FromFile_CollectionFaceIndex_SelectsMember`
+
+Create the second and the third face of a collection of three faces and assert the family, the face index, the style,
+the coverage of that member (and not of another), and that the length, the SHA-256, and the bytes describe the whole
+collection file.
+
+#### Fonts-FontFace-Collections: Face Index Outside The Data
+
+**Test**: `FontFace_FromBytes_FaceIndexOutsideData_ThrowsInvalidDataException`
+
+Asks for face 1 of a plain font and for face 3 and `int.MaxValue` of a collection of three faces and asserts
+`InvalidDataException`.
+
+#### Fonts-FontFace-Collections: ReadFaces
+
+**Tests**: `FontFace_ReadFaces_BytesOfPlainFont_ReturnsOneFace`,
+`FontFace_ReadFaces_BytesOfCollection_ReturnsEveryMemberWithFaceIndex`,
+`FontFace_ReadFaces_File_ReturnsEveryFaceWithPath`,
+`FontFace_ReadFaces_CollectionWithDamagedMember_SkipsTheDamagedMember`,
+`FontFace_ReadFaces_CollectionBeyondLimit_ReturnsFirst1024Faces`
+
+Assert one face for a plain font; three faces, in order, with their face indexes and the whole-file length, for a
+collection (from bytes and from a file, where every face has the path); that a collection whose middle member lacks a
+required table yields the first and the third member with their original face indexes; and that a collection of 1030
+faces yields 1024.
+
+#### Fonts-FontFace-Metadata: Weight, Pitch, And Serif
+
+**Tests**: `FontFace_WeightClass_FontData_ReportsOs2WeightOrDefault`, `FontFace_IsFixedPitch_FontData_FollowsPostTable`,
+`FontFace_IsSerif_FontData_FollowsFamilyClassThenPanose`
+
+Assert the weight of the `OS/2` table, 400 without an `OS/2` table or with a weight of 0, and 700 for a bold font
+without an `OS/2` table; the fixed-pitch flag from the `post` table (false without one); and serif-ness from the IBM
+family class, from PANOSE when the class says nothing, the precedence of the class over PANOSE, and null when the font
+says nothing or has no `OS/2` table.
+
+#### Fonts-FontFace-Metadata: Embedded Face Header
+
+**Test**: `FontFace_HeaderMembers_EmbeddedLiberationFaces_ReadFontHeader`
+
+Asserts the subfamily, weight, pitch, serif-ness, embedding, and coverage of embedded Liberation Sans Bold, Serif
+Regular, and Mono Regular, read lazily from the resource.
+
+#### Fonts-FontFace-Embeddable: Embedding Permission
+
+**Test**: `FontFace_IsEmbeddable_FsTypeBits_ForbidRestrictedAndBitmapOnly` (theory, seven values)
+
+Creates fonts with `fsType` 0, 2, 4, 8, 0x100, 0x200, and 0x202 and asserts the raw value and that only the restricted
+bit (0x2) and the bitmap-only bit (0x200) forbid embedding.
+
+#### Fonts-FontFace-Coverage: Character Map
+
+**Tests**: `FontFace_Covers_CharacterMap_ReportsMappedCodePoints`,
+`FontFace_Covers_InvalidCodePointsAndNoCharacterMap_ReturnsFalse`
+
+Assert coverage for a BMP map and a supplementary-plane map (inside and just outside a range), and `false` for negative
+values, surrogates, values above U+10FFFF, `int.MinValue`, `int.MaxValue`, and a font without a `cmap` table.
+
+#### Fonts-FontFace-Coverage: Caching And Retry
+
+**Test**: `FontFace_Covers_FileGoneAndBack_CachesSuccessAndRetriesFailure`
+
+Creates a face from a file, deletes the file, and asks: `false` and no exception. Restores the file: the next call is
+`true` (the failure was not cached). Deletes the file again: the answer stays `true` (the success is cached).
+
+#### Fonts-FontFace-Coverage: Differential Against The Independent Reader
+
+**Tests**: `FontFace_Differential_BundledFonts_MatchIndependentReader`,
+`FontFace_Differential_BundledFonts_NonScalarValuesAreNeverCovered`
+
+For each bundled font, read the font with `TrueTypeReader` and describe it as the embedded face, from bytes, and from a
+file. Assert that the subfamily, weight, `fsType`, embedding, pitch, bold, italic, family, and face index agree, and
+that `Covers` agrees with the reader for 0 to 0x1FFFF and for every 997th code point above (the in-memory `CmapTable` is
+compared too). Assert that no bundled font covers a surrogate, a negative value, or a value above U+10FFFF.
+
+#### Fonts-FontFace-LazyHeader: Resource Is Not A Font Or Is Missing
+
+**Tests**: `FontFace_HeaderMembers_EmbeddedResourceIsNotFont_ThrowsInvalidDataAndCoversNothing`,
+`FontFace_HeaderMembers_MissingResource_ThrowsInvalidOperationAndCoversNothing`
+
+For a sample resource that is text, assert that every header member throws `InvalidDataException`, that `Covers` is
+`false` without an exception, and that the face still reports its length and declared style. For a face that names a
+missing resource, assert `InvalidOperationException` from the header members and `false` from `Covers`.
+
+#### Fonts-FontFace-MalformedData: Malformed Data
+
+**Tests**: `FontFace_FromBytes_MalformedData_ThrowsInvalidDataException`,
+`FontFace_ReadFaces_NoReadableFace_ThrowsInvalidDataException`,
+`FontFace_FromFile_MalformedFile_ThrowsInvalidDataException`
+
+Pass empty data, a short header, text, a collection header with an impossible face count and with none, a font without a
+required table, an OpenType font without CFF data, and a font with a zero units-per-em to `FromBytes`; collections whose
+members are all damaged, a damaged plain font, and the impossible header to `ReadFaces`; and a text file, an empty file,
+and a truncated font to `FromFile` and `ReadFaces(string)`. Assert `InvalidDataException` exactly, every time.
+
+#### Fonts-FontFace-MalformedData: Robustness
+
+**Tests**: `FontFace_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData`,
+`FontFace_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData`,
+`FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers`, `FontFace_Robustness_UndamagedBundledFonts_AreAccepted`
+
+Damage the 17 bundled fonts as described under *Verification Approach* and assert that `FromBytes` and `ReadFaces` throw
+only `InvalidDataException`, that they agree, that an accepted face answers every header member, `Length`, and `Covers`
+for fixed and seeded probes (including invalid values) without an exception, and that the mutations both spared and
+broke fonts (so the test is neither vacuous nor hopeless). The undamaged fonts are accepted.
 
 ### Acceptance Criteria
 
-A unit test run passes when all eleven scenarios above pass without error or unexpected exception; any unexpected
-exception type or wrong return value constitutes a failure.
+A unit test run passes when all scenarios above pass without error or unexpected exception; any unexpected exception
+type or wrong return value constitutes a failure.

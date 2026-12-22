@@ -100,7 +100,8 @@ Nothing reads font data until a face is opened, and all members are immutable an
 
 ### FontFace
 
-`FontFace` (namespace `DemaConsulting.Fonts`, sealed class) describes one embedded font face.
+`FontFace` (namespace `DemaConsulting.Fonts`, sealed class) describes one font face: embedded in a font package, read
+from a font file, or read from bytes. All members are immutable and thread-safe.
 
 #### Properties
 
@@ -110,22 +111,53 @@ Nothing reads font data until a face is opened, and all members are immutable an
 | `IsBold` | `bool` | Whether the face is a bold face |
 | `IsItalic` | `bool` | Whether the face is an italic (or oblique) face |
 | `FileName` | `string` | The original file name, for example "LiberationSans-Bold.ttf" |
-| `License` | `string` | The SPDX license identifier, for example "OFL-1.1-no-RFN" |
-| `Length` | `long` | The length of the font file in bytes (computed once) |
+| `License` | `string` | The SPDX license identifier, for example "OFL-1.1-no-RFN"; `NOASSERTION` for a file or bytes |
+| `Length` | `long` | The length of the font file in bytes (computed once; the whole file for a collection) |
 | `Sha256` | `string` | The SHA-256 checksum as 64 lowercase hexadecimal characters (computed once) |
+| `FaceIndex` | `int` | The index of the face in its font file; 0 unless the file is a collection |
+| `FilePath` | `string?` | The absolute path of the font file; null for an embedded face and for a face from bytes |
+| `SubfamilyName` | `string` | The style name that the font declares, such as "Bold Italic"; empty when none |
+| `WeightClass` | `int` | The weight from 1 to 1000 (400 regular, 700 bold) |
+| `IsFixedPitch` | `bool` | Whether the font declares itself as monospaced |
+| `IsSerif` | `bool?` | Whether the font is a serif design; null when the font does not say |
+| `FsType` | `ushort` | The raw embedding permission bits of the font |
+| `IsEmbeddable` | `bool` | False when the font forbids embedding (restricted-license or bitmap-only bit) |
+
+The properties from `SubfamilyName` on are read from the header tables of the font, never from the glyph data: at once
+for a face from a file or from bytes, and on first use for an embedded face.
 
 #### Methods
 
 - `Stream Open()`: A new, independent, seekable, read-only stream over the font file. Dispose it when done. Throws
-  `InvalidOperationException` when the embedded resource does not exist.
+  `InvalidOperationException` when the embedded resource does not exist. A face from a file opens the file again.
 - `byte[] ReadAllBytes()`: The whole font file as a new array that you may change freely.
+- `bool Covers(int codePoint)`: Whether the font has a glyph for the Unicode code point. It never throws: a value that
+  is not a Unicode scalar value, a font without a character map, and a font that cannot be read all give `false`. The
+  character map is read on the first call and cached.
+- `static FontFace FromFile(string path, int faceIndex = 0)`: Describes one face of a font file on disk.
+- `static FontFace FromBytes(byte[] data, string name, int faceIndex = 0)`: Describes one face of a font file in memory
+  (the array is copied; `name` becomes the file name and, without extension, the family of a font that has none).
+- `static IReadOnlyList<FontFace> ReadFaces(string path)` and `ReadFaces(byte[] data, string name)`: Every readable face
+  of a font file (at most 1024): one for a plain font, one per member for a `.ttc` or `.otc` collection. A member whose
+  own tables are malformed is skipped.
+
+#### Exceptions
+
+Font files are untrusted input. A font whose data is malformed (an unknown format, a truncated header, a table that lies
+outside the data, a required table that is missing, a face index that the file does not have, or a file from which no
+face can be read) is reported as `InvalidDataException` and as no other exception type. Bad arguments throw
+`ArgumentNullException` (null data, name, or path), `ArgumentException` (an empty name or path), and
+`ArgumentOutOfRangeException` (a negative face index). A file that cannot be read throws what `FileStream` throws
+(`FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, and other `IOException`s). The
+header members of an embedded face throw `InvalidDataException` when the resource is not a font, and
+`InvalidOperationException` when it does not exist; `Covers` never throws.
 
 #### Constructor
 
 `FontFace(Assembly assembly, string resourceName, string family, bool isBold, bool isItalic, string fileName, string license)`
 describes a font file that is embedded as a manifest resource of `assembly`. The font packages call it for you; you only
-need it for fonts that your own assembly embeds. Null arguments throw `ArgumentNullException`, empty strings throw
-`ArgumentException`.
+need it for fonts that your own assembly embeds (for a font file or bytes use the factory methods). Null arguments throw
+`ArgumentNullException`, empty strings throw `ArgumentException`.
 
 ### FontCollection
 
@@ -271,6 +303,34 @@ byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open
 string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
 Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
 // pdf.AddTrueTypeFont(fontBytes, name);
+```
+
+## Example 5: Use a Font of Your Own
+
+`ReadFaces` describes every face of a font file, including every member of a `.ttc` collection; `FromFile` and
+`FromBytes` describe one face. Check `IsEmbeddable` before you embed a font in a document, and use `Covers` to find a
+face that can draw a character:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+try
+{
+    foreach (FontFace face in FontFace.ReadFaces("brand.ttc"))
+    {
+        Console.WriteLine($"#{face.FaceIndex} {face.Family} {face.SubfamilyName}: weight {face.WeightClass}, " +
+            $"serif {face.IsSerif?.ToString() ?? "unknown"}, embeddable {face.IsEmbeddable}");
+    }
+
+    FontFace brand = FontFace.FromFile("brand.ttf");
+    FontFace chosen = brand.Covers(0x20AC) ? brand : LiberationFonts.SansRegular;   // your own fallback
+    Console.WriteLine($"Draw the euro sign with {chosen.Family}");
+}
+catch (InvalidDataException exception)
+{
+    Console.WriteLine($"Not a usable font: {exception.Message}");   // the only exception for malformed font data
+}
 ```
 
 # Licensing and Attribution

@@ -83,8 +83,8 @@ base class library (`System.IO.Stream`; `ReadExactly` comes from the Polyfill pa
 
 #### Callers
 
-`FontFace` of the Fonts system (for the metadata and the coverage of a face of a file or of an embedded resource), and
-through it the discovery of system fonts.
+`FontFace` of the Fonts system (for the metadata and the coverage of every face: of a file, of bytes, and of an embedded
+resource), and through it the discovery of system fonts.
 
 #### Origin and Intentional Differences
 

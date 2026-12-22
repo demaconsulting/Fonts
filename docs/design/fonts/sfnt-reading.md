@@ -76,9 +76,9 @@ its work whatever the file declares (a name table above 1 MiB makes a face malfo
 ignored, at most 32 distinct `cmap` subtables are tried, and a format 12 subtable of more than 65536 groups is
 rejected), and reports malformed data as `InvalidDataException`. There are two paths that read the same format: the
 in-memory readers (the container with the table readers, for data that is already in memory) and the stream reader (for
-files and resources, reading header bytes only). They share the table readers and the primitives, and they must give the
-same answer for every face that the stream reader accepts; the subsystem tests (see *SfntReading Verification Design*)
-check this, and the exception contract, on damaged copies of the real fonts of the font packages and of synthetic
-collections.
+files, resources, and bytes alike, reading header bytes only; `FontFace` uses only this one, over a memory stream for
+bytes). They share the table readers and the primitives, and they must give the same answer for every face that the
+stream reader accepts; the subsystem tests (see *SfntReading Verification Design*) check this, and the exception
+contract, on damaged copies of the real fonts of the font packages and of synthetic collections.
 
 **Threading:** all units are immutable or stateless, so they are safe to use from several threads at once.

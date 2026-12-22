@@ -1,10 +1,11 @@
 namespace DemaConsulting.Fonts;
 
 /// <summary>
-///     Core API of the DEMA Consulting font packages: <c>FontFace</c> describes one embedded font face and gives
-///     read-only access to its bytes, and <c>FontCollection</c> groups faces, finds one by family and style, and
-///     carries the license text and the provenance document of the fonts. This package contains no font data; the
-///     font packages (<c>DemaConsulting.Fonts.Liberation</c>, <c>DemaConsulting.Fonts.NotoSymbols</c>,
+///     Core API of the DEMA Consulting font packages: <c>FontFace</c> describes one font face (embedded in a font
+///     package, read from a font file, or read from bytes), gives read-only access to its bytes, and reads its style,
+///     weight, embedding permission, and character coverage from the font; <c>FontCollection</c> groups faces, finds one
+///     by family and style, and carries the license text and the provenance document of the fonts. This package contains
+///     no font data; the font packages (<c>DemaConsulting.Fonts.Liberation</c>, <c>DemaConsulting.Fonts.NotoSymbols</c>,
 ///     <c>DemaConsulting.Fonts.NotoMath</c>, <c>DemaConsulting.Fonts.NotoSans</c>, and
 ///     <c>DemaConsulting.Fonts.NotoEmoji</c>) depend on it and provide the fonts.
 /// </summary>
@@ -16,8 +17,11 @@ namespace DemaConsulting.Fonts;
 ///         returning <see langword="null"/> for a missing style. All types are immutable and thread-safe.
 ///     </para>
 ///     <para>
-///         Fallback (which font to use for a character a font lacks) and shaping are not part of this library;
-///         consumers compose their own chain from the collections that the font packages expose.
+///         Font files are untrusted input: <c>FontFace.FromFile</c>, <c>FontFace.FromBytes</c>, and
+///         <c>FontFace.ReadFaces</c> report a font whose data is malformed as <see cref="System.IO.InvalidDataException"/>
+///         and as nothing else, and <c>FontFace.Covers</c> never throws. <c>FontFace.Covers</c> is the building block of
+///         a fallback chain (which font to use for a character a font lacks); the chain itself and shaping are not part
+///         of this library, and consumers compose their own chain from the collections that the font packages expose.
 ///     </para>
 ///     <para>
 ///         Licenses: this core package is MIT (the license of the repository code) and contains no font data. The font
@@ -68,6 +72,23 @@ namespace DemaConsulting.Fonts;
 /// string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
 /// Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
 /// // pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+/// </code>
+/// </example>
+/// <example>
+///     Use a font of your own, from a file or from bytes: every face of a font file (a <c>.ttc</c> collection has
+///     several) is described, and each face tells whether it covers a character.
+///     <code language="csharp">
+/// using System;
+/// using DemaConsulting.Fonts;
+///
+/// foreach (FontFace face in FontFace.ReadFaces("brand.ttc"))
+/// {
+///     Console.WriteLine($"#{face.FaceIndex} {face.Family} {face.SubfamilyName}: weight {face.WeightClass}, " +
+///         $"serif {face.IsSerif?.ToString() ?? "unknown"}, fixed pitch {face.IsFixedPitch}, embeddable {face.IsEmbeddable}");
+/// }
+///
+/// FontFace regular = FontFace.FromBytes(System.IO.File.ReadAllBytes("brand.ttf"), "brand.ttf");
+/// Console.WriteLine($"Covers the euro sign: {regular.Covers(0x20AC)}");
 /// </code>
 /// </example>
 internal static class NamespaceDoc

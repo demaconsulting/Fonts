@@ -243,8 +243,19 @@ public sealed class FontFace
     ///     is never read. The font bytes stay on disk: <see cref="Open"/>, <see cref="Length"/>, and <see cref="Sha256"/>
     ///     read the file again when they are used, so they describe the file as it is then. For a collection they describe
     ///     the whole collection file, and <see cref="FaceIndex"/> says which member this face is. The file is opened with
-    ///     read sharing for other readers, writers, and deleters and is not held open afterwards.
+    ///     read sharing for other readers, writers, and for deleting the file, and is not held open afterwards.
     /// </remarks>
+    /// <example>
+    ///     Describe a brand font and check that it may be embedded and has the character that the text needs.
+    ///     <code language="csharp">
+    /// using System;
+    /// using DemaConsulting.Fonts;
+    ///
+    /// FontFace face = FontFace.FromFile("brand.ttf");
+    /// Console.WriteLine($"{face.Family} {face.SubfamilyName} (weight {face.WeightClass}), embeddable: {face.IsEmbeddable}");
+    /// Console.WriteLine($"Has the euro sign: {face.Covers(0x20AC)}");
+    /// </code>
+    /// </example>
     public static FontFace FromFile(string path, int faceIndex = 0)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
@@ -475,6 +486,19 @@ public sealed class FontFace
     ///     locked or temporarily missing) is retried by the next call. Safe to call from several threads at once.
     ///     </para>
     /// </remarks>
+    /// <example>
+    ///     Choose the first face of a list that can draw a character (a simple fallback; the faces are yours to order).
+    ///     <code language="csharp">
+    /// using System.Collections.Generic;
+    /// using System.Linq;
+    /// using DemaConsulting.Fonts;
+    /// using DemaConsulting.Fonts.Liberation;
+    /// using DemaConsulting.Fonts.NotoMath;
+    ///
+    /// var candidates = new List&lt;FontFace&gt; { LiberationFonts.SansRegular, NotoMathFonts.Math };
+    /// FontFace? face = candidates.FirstOrDefault(candidate => candidate.Covers(0x221D));   // U+221D, proportional to
+    /// </code>
+    /// </example>
     public bool Covers(int codePoint)
     {
         return GetCmapTable().Covers(codePoint);

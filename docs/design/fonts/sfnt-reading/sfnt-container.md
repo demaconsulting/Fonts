@@ -99,7 +99,9 @@ N/A - `SfntContainer` has no dependencies beyond the .NET base class library (`S
 #### Callers
 
 The other units of the SfntReading subsystem (the table readers use the primitive readers; the stream reader shares the
-constants and `IsRecognizedVersion`), and `FontFace` of the Fonts system, which parses font data in memory.
+constants and `IsRecognizedVersion`), and the in-memory parser of data that is already in memory. `FontFace` of the
+Fonts system reads every source (a resource, a file, and bytes) through the stream reader, so the in-memory path is used
+by the subsystem tests as the reference that the stream path is compared with.
 
 #### Origin and Intentional Differences
 

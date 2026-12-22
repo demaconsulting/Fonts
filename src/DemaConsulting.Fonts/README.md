@@ -1,7 +1,8 @@
 # DemaConsulting.Fonts
 
-Core API of the [DEMA Consulting font packages][link-repo]: describes embedded font faces and collections of them.
-This package contains **no font data**. Install a font package for the fonts; each one depends on this package.
+Core API of the [DEMA Consulting font packages][link-repo]: describes font faces (embedded in a font package, read from
+a font file, or read from bytes) and collections of them. This package contains **no font data**. Install a font package
+for the fonts; each one depends on this package.
 
 ## Installation
 
@@ -30,11 +31,35 @@ Console.WriteLine(LiberationFonts.Collection.LicenseText);
 ```
 
 - `FontFace`: family, bold and italic flags, file name, SPDX license identifier, length, SHA-256 checksum, and
-  `Open()` for a read-only stream of the font file.
+  `Open()` for a read-only stream of the font file; from the font itself the subfamily, weight class, fixed pitch,
+  serif, and embedding permission, and `Covers(codePoint)`, which says whether the face has a glyph for a character.
 - `FontCollection`: the faces, `Find(family, bold, italic)` (exact style, family compared ignoring case, `null` when
   missing), the license text, and the provenance document.
 
 Fallback and shaping are not part of this library: consumers compose their own chain from the collections.
+
+## Using a Font of Your Own
+
+`FontFace` also describes a font that is not part of a font package, from a file or from bytes. `ReadFaces` returns
+every readable face of a file (a `.ttc` collection has several, each addressed by `FaceIndex`); `FromFile` and
+`FromBytes` describe one face. The header of the font is read at once, so a file that is not a usable font is refused
+where it is handed over, with `InvalidDataException` and with no other exception for malformed data:
+
+```csharp
+using DemaConsulting.Fonts;
+
+foreach (FontFace face in FontFace.ReadFaces("brand.ttc"))
+{
+    Console.WriteLine($"#{face.FaceIndex} {face.Family} {face.SubfamilyName}: weight {face.WeightClass}, " +
+        $"embeddable {face.IsEmbeddable}, has the euro sign: {face.Covers(0x20AC)}");
+}
+
+FontFace regular = FontFace.FromBytes(File.ReadAllBytes("brand.ttf"), "brand.ttf");
+```
+
+`IsEmbeddable` is false when the font forbids embedding (the restricted-license and bitmap-only bits of its `fsType`);
+`IsSerif` is `null` when the font does not say. `Covers` never throws: a damaged or unreadable font simply covers
+nothing.
 
 ## Embedding a Face in a PDF
 

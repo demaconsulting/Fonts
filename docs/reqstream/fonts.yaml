@@ -154,6 +154,7 @@ sections:
           - Fonts-SfntReading-Structure
           - Fonts-SfntReading-HeaderRead
           - Fonts-SfntReading-Robustness
+          - Fonts-FontFace-MalformedData
         tests:
           - Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData
 
@@ -169,6 +170,8 @@ sections:
         children:
           - Fonts-SfntReading-Identity
           - Fonts-SfntReading-HeaderRead
+          - Fonts-FontFace-Metadata
+          - Fonts-FontFace-LazyHeader
         tests:
           - Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle
 
@@ -184,5 +187,35 @@ sections:
         children:
           - Fonts-SfntReading-Coverage
           - Fonts-SfntReading-HeaderRead
+          - Fonts-FontFace-Coverage
         tests:
           - Fonts_SystemIntegration_FontCoverage_SyntheticFaces_ReportCoveredCharacters
+
+      - id: Fonts-Core-FontFiles
+        title: >-
+          The library shall describe a font that is not part of a font package, from a font file on disk or from the
+          bytes of a font file, as a face, including every member of a TrueType Collection, with the same properties,
+          data access, and coverage query as the faces of the font packages.
+        tags: [system]
+        justification: |
+          Applications bring their own fonts (a brand font, a theme, a font that the user chose, or the fonts of the
+          system); one face type for all of them lets the consumer treat every font alike.
+        children:
+          - Fonts-FontFace-FromBytes
+          - Fonts-FontFace-FromFile
+          - Fonts-FontFace-Collections
+        tests:
+          - Fonts_SystemIntegration_FontFile_Collection_DescribesEveryFace
+
+      - id: Fonts-Core-Embeddable
+        title: >-
+          The library shall report whether the license of a font, as the font declares it, permits embedding the font in
+          a document.
+        tags: [system]
+        justification: |
+          A PDF writer must not embed a font that forbids it; the font declares this in its header, and reading it
+          once, where the font is described, spares every consumer from parsing the table.
+        children:
+          - Fonts-FontFace-Embeddable
+        tests:
+          - Fonts_SystemIntegration_Embeddable_RestrictedLicenseFont_IsNotEmbeddable

@@ -12,7 +12,7 @@ package Fonts {
      */
 
     part def FontsSystem {
-        doc /* The core font library as a whole: FontFace and FontCollection, with no font data, and the internal SfntReading subsystem that reads font files. */
+        doc /* The core font library as a whole: FontFace (embedded, from a file, or from bytes) and FontCollection, with no font data, and the internal SfntReading subsystem that reads font files. */
 
         metadata info : SoftwareInfo {
             testFiles = ("test/DemaConsulting.Fonts.Tests/FontsTests.cs");

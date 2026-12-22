@@ -20,8 +20,8 @@ sections:
 
           - id: Fonts-FontFace-Open
             title: >-
-              The FontFace class shall return, on every call to Open, a new seekable stream over the embedded font file
-              that cannot be written.
+              The FontFace class shall return, on every call to Open, a new seekable stream over the font file (the
+              embedded resource, the file, or the copy of the bytes) that cannot be written.
             justification: |
               Independent read-only streams allow concurrent readers and make the shipped font data immutable for the
               consumer.
@@ -31,7 +31,7 @@ sections:
 
           - id: Fonts-FontFace-ReadAllBytes
             title: >-
-              The FontFace class shall return the whole embedded font file as a new byte array on every call to
+              The FontFace class shall return the whole font file as a new byte array on every call to
               ReadAllBytes.
             justification: |
               Consumers that need the font in memory get a copy they may modify without changing the font that later
@@ -41,7 +41,7 @@ sections:
               - FontFace_ReadAllBytes_ValidResource_MatchesOpenLengthAndSha256
 
           - id: Fonts-FontFace-Length
-            title: The FontFace class shall report the length in bytes of the embedded font file.
+            title: The FontFace class shall report the length in bytes of the font file.
             justification: |
               The length lets a consumer size buffers and report the size of a font without reading it.
             tests:
@@ -49,7 +49,7 @@ sections:
 
           - id: Fonts-FontFace-Digest
             title: >-
-              The FontFace class shall report the SHA-256 checksum of the embedded font file as 64 lowercase
+              The FontFace class shall report the SHA-256 checksum of the font file as 64 lowercase
               hexadecimal characters.
             justification: |
               The lowercase hexadecimal form is the format of the provenance documents, so a consumer or test can
@@ -68,20 +68,147 @@ sections:
 
           - id: Fonts-FontFace-ThreadSafe
             title: >-
-              The FontFace class shall report the same, complete length and checksum to every thread, also when several
-              threads request them for the first time at the same moment.
+              The FontFace class shall report the same, complete length, checksum, and character coverage to every
+              thread, also when several threads request them for the first time at the same moment.
             justification: |
               A half-computed value would be wrong, and callers must not need their own locking.
             tests:
               - FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread
+              - FontFace_Covers_ConcurrentFirstCalls_ReturnSameAnswers
 
           - id: Fonts-FontFace-Validation
             title: >-
-              The FontFace class shall reject a null argument of the constructor with ArgumentNullException and an empty
-              string argument with ArgumentException.
+              The FontFace class shall reject a null argument of the constructor and of the factory methods with
+              ArgumentNullException, an empty string argument with ArgumentException, and a negative face index with
+              ArgumentOutOfRangeException.
             justification: |
-              A face with a missing family, file name, license, or resource name could never work; refusing it at
-              construction reports the mistake where it was made.
+              A face with a missing family, file name, license, or resource name could never work, and a data array or
+              file path that is missing cannot be read; refusing them at the call reports the mistake where it was made.
             tests:
               - FontFace_Constructor_NullArguments_ThrowsArgumentNullException
               - FontFace_Constructor_EmptyStrings_ThrowsArgumentException
+              - FontFace_FromBytes_InvalidArguments_ThrowArgumentExceptions
+              - FontFace_ReadFaces_BytesInvalidArguments_ThrowArgumentExceptions
+              - FontFace_FromFile_InvalidArguments_ThrowArgumentExceptions
+
+          - id: Fonts-FontFace-FromBytes
+            title: >-
+              The FontFace class shall create a face from the bytes of a TrueType or OpenType font file over a private
+              copy of the bytes, reading the header of the face at once, and take the family of a font that has no
+              family name from the name that the caller gave to the data.
+            justification: |
+              Fonts that come from a network, a database, or a test are bytes and not files; a private copy keeps the
+              face immutable whatever the caller does with its array, and reading the header at once makes a malformed
+              font fail where it is handed over and not at a later, unrelated call.
+            tests:
+              - FontFace_FromBytes_ValidFont_ReadsIdentityStyleAndMetadata
+              - FontFace_FromBytes_FontWithoutFamilyName_UsesNameWithoutExtension
+              - FontFace_FromBytes_CallerChangesArray_FaceKeepsOriginalData
+              - FontFace_FromBytes_StyleBits_DeriveBoldAndItalic
+
+          - id: Fonts-FontFace-FromFile
+            title: >-
+              The FontFace class shall create a face from a font file on disk, reading the header of the face at once
+              without holding the file open, report the absolute path of the file, and read the file again for Open,
+              Length, and Sha256; the failures to read the file shall be those of FileStream.
+            justification: |
+              Applications offer the fonts that the user brings or that the system has; a face over a file must not
+              pin the file or load its megabytes of outlines, and an unreadable file must fail with the exception that
+              says why.
+            tests:
+              - FontFace_FromFile_ValidFile_ReadsFaceAndKeepsFileOnDisk
+              - FontFace_FromFile_AfterCreation_DoesNotHoldFileOpen
+              - FontFace_FromFile_MissingFileOrDirectory_ThrowsIoException
+
+          - id: Fonts-FontFace-Collections
+            title: >-
+              The FontFace class shall describe every readable member of a TrueType Collection as a face that is
+              addressed by its face index (at most 1024 faces per file), skip a member whose own tables are malformed,
+              and let Open, Length, and Sha256 describe the whole collection file.
+            justification: |
+              System fonts are often collections (.ttc); a consumer must be able to list and select each member, one
+              damaged member must not hide the others, and a collection header that declares millions of faces must not
+              decide how much work is done.
+            tests:
+              - FontFace_FromBytes_CollectionFaceIndex_SelectsMember
+              - FontFace_FromBytes_FaceIndexOutsideData_ThrowsInvalidDataException
+              - FontFace_FromFile_CollectionFaceIndex_SelectsMember
+              - FontFace_ReadFaces_BytesOfPlainFont_ReturnsOneFace
+              - FontFace_ReadFaces_BytesOfCollection_ReturnsEveryMemberWithFaceIndex
+              - FontFace_ReadFaces_CollectionWithDamagedMember_SkipsTheDamagedMember
+              - FontFace_ReadFaces_CollectionBeyondLimit_ReturnsFirst1024Faces
+              - FontFace_ReadFaces_File_ReturnsEveryFaceWithPath
+              - FontFace_Constructor_EmbeddedFace_HasIndexZeroAndNoFilePath
+
+          - id: Fonts-FontFace-Metadata
+            title: >-
+              The FontFace class shall report the subfamily name, the weight class, whether the font is fixed pitch, and
+              whether it is a serif design (or that this is unknown) from the header tables of the font, and the style
+              flags of a face that is created from font data from the font and not from the caller.
+            justification: |
+              Selecting a face for a document by style needs these values, and reading them from the font is the only
+              way to describe a font that arrives without a catalog entry.
+            tests:
+              - FontFace_WeightClass_FontData_ReportsOs2WeightOrDefault
+              - FontFace_IsFixedPitch_FontData_FollowsPostTable
+              - FontFace_IsSerif_FontData_FollowsFamilyClassThenPanose
+              - FontFace_FromBytes_ValidFont_ReadsIdentityStyleAndMetadata
+              - FontFace_HeaderMembers_EmbeddedLiberationFaces_ReadFontHeader
+              - FontFace_Differential_BundledFonts_MatchIndependentReader
+
+          - id: Fonts-FontFace-Embeddable
+            title: >-
+              The FontFace class shall report the raw embedding permission bits of the font and report that the font may
+              not be embedded when the restricted-license bit or the bitmap-only bit is set.
+            justification: |
+              A PDF writer must not embed a font whose license forbids it; the decision belongs with the font and is
+              made once, in one place.
+            tests:
+              - FontFace_IsEmbeddable_FsTypeBits_ForbidRestrictedAndBitmapOnly
+
+          - id: Fonts-FontFace-Coverage
+            title: >-
+              The FontFace class shall report whether the font has a glyph for a Unicode code point from its character
+              map, report no coverage for a value that is not a Unicode scalar value, for a font without a usable
+              character map, and for font data that cannot be read, never throw, and read the map once and cache it.
+            justification: |
+              Choosing the face that can draw a character is decided on every character of a document; the answer must
+              be cheap after the first call, must be wrong in the safe direction ("not covered") when a font is damaged,
+              and must never turn one broken candidate into a failure of the whole document.
+            tests:
+              - FontFace_Covers_CharacterMap_ReportsMappedCodePoints
+              - FontFace_Covers_InvalidCodePointsAndNoCharacterMap_ReturnsFalse
+              - FontFace_Covers_FileGoneAndBack_CachesSuccessAndRetriesFailure
+              - FontFace_Differential_BundledFonts_MatchIndependentReader
+              - FontFace_Differential_BundledFonts_NonScalarValuesAreNeverCovered
+              - FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers
+
+          - id: Fonts-FontFace-LazyHeader
+            title: >-
+              The FontFace class shall read the header members of an embedded face from its font resource on first use
+              and cache them, so that creating a face never reads the font, and shall report a resource that is not a
+              font as invalid data and a missing resource as an invalid operation.
+            justification: |
+              A font package creates a face for each of its fonts when it loads; reading every font then would cost
+              startup time that most applications never need, and a packaging defect must be reported as one.
+            tests:
+              - FontFace_HeaderMembers_EmbeddedLiberationFaces_ReadFontHeader
+              - FontFace_HeaderMembers_EmbeddedResourceIsNotFont_ThrowsInvalidDataAndCoversNothing
+              - FontFace_HeaderMembers_MissingResource_ThrowsInvalidOperationAndCoversNothing
+
+          - id: Fonts-FontFace-MalformedData
+            title: >-
+              The FontFace class shall report font data that is not a usable font, whatever the damage, as
+              InvalidDataException and as no other exception, including a face index that is not a face of the data and
+              a font file from which no face can be read.
+            justification: |
+              Font data is untrusted input; callers must be able to handle "this is not a usable font" with one catch,
+              and no other failure (an index error, an overflow, an out-of-memory error, a hang) may escape a parser.
+            tests:
+              - FontFace_FromBytes_MalformedData_ThrowsInvalidDataException
+              - FontFace_ReadFaces_NoReadableFace_ThrowsInvalidDataException
+              - FontFace_FromFile_MalformedFile_ThrowsInvalidDataException
+              - FontFace_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData
+              - FontFace_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData
+              - FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers
+              - FontFace_Robustness_UndamagedBundledFonts_AreAccepted
