@@ -223,9 +223,24 @@ time), and found no crash, timeout, or out-of-memory artifact:
 | `file` | 1,000,369 | 3,184 | 555 files | 0 |
 | `families` | 8,696,224 | 754 | 343 files | 0 |
 
-Total fuzz time: 140 minutes (2 h 20 min); round 2 alone executed 12,463,013 inputs (876,931 + 1,889,489 + 1,000,369 +
-8,696,224). Run the four targets in separate
-copies of the tree when you run them in parallel, as round 2 did.
+Total fuzz time of rounds 1 and 2: 140 minutes (2 h 20 min); round 2 alone executed 12,463,013 inputs (876,931 +
+1,889,489 + 1,000,369 + 8,696,224). Run the four targets in separate copies of the tree when you run them in
+parallel, as round 2 did.
+
+After the review fixes, the identity, alias, style, run-splitting, and embedding-rule changes were added to the `face`
+target, and two further rounds ran, again with one tree per target, 600 s each (40 minutes of fuzz time per round),
+after a replay of all seeds (98, 86, 29, and 70 inputs, 0 failures). Round 3 ran on commit `b3e0bdc` (7,258,761
+executions) and round 4 on the final API, commit `6485237` (white space rule of `SplitRuns` included). Both found no
+crash, timeout, or out-of-memory artifact:
+
+| Target | Round 3 executions | Round 4 executions | Round 4 features | Round 4 corpus | Crashes |
+| :----- | -----------------: | -----------------: | ---------------: | -------------: | ------: |
+| `face` | 973,519 | 783,146 | 4,198 | 694 files | 0 |
+| `collection` | 1,303,644 | 981,416 | 3,445 | 677 files | 0 |
+| `file` | 836,547 | 580,394 | 2,937 | 484 files | 0 |
+| `families` | 4,145,051 | 3,482,548 | 744 | 282 files | 0 |
+
+Round 4 executed 5,827,504 inputs. The total fuzz time of all four rounds is 220 minutes (3 h 40 min).
 
 ## Smoke run
 
