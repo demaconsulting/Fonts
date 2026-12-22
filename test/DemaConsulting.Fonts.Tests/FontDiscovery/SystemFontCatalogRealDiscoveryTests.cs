@@ -49,7 +49,7 @@ public class SystemFontCatalogRealDiscoveryTests
     [Fact]
     public void SystemFontCatalog_RealFilesystem_KnownPlatformFontFamily_ResolvesToRealFontWhenInstalled()
     {
-        // The same well-known generic-sans family list that FindBestMatch itself searches, so "installed" here is
+        // Arrange: the same well-known generic-sans family list that FindBestMatch itself searches, so "installed" here is
         // always consistent with what a made-up-name query would actually resolve to
         string[] platformTypicalSansFamilies =
         [
@@ -62,24 +62,26 @@ public class SystemFontCatalogRealDiscoveryTests
 
         if (installedFamily is not null)
         {
-            // Strong assertion: a real system font resolves for its own exact family name
+            // Act: look up the installed family by its own exact name
             var match = SystemFontCatalog.FindBestMatch(
                 installedFamily, bold: false, italic: false, serif: false, fixedPitch: false);
 
+            // Assert: strong assertion: a real system font resolves for its own exact family name
             Assert.NotNull(match);
             Assert.Equal(installedFamily, match.Family, ignoreCase: true);
 
-            // The option can only narrow the choice
+            // Act / Assert: the option can only narrow the choice
             var embeddable = SystemFontCatalog.FindBestMatch(
                 installedFamily, bold: false, italic: false, serif: false, fixedPitch: false, embeddableOnly: true);
             Assert.True(embeddable is null || embeddable.IsEmbeddable);
         }
         else
         {
-            // Weaker, always-true assertion: nothing in the OS-only catalog matches a made-up name
+            // Act: look up a made-up name
             var match = SystemFontCatalog.FindBestMatch(
                 "Totally-Unlikely-Font-Name-Nonexistent", bold: false, italic: false, serif: false, fixedPitch: false);
 
+            // Assert: weaker, always-true assertion: nothing in the OS-only catalog matches a made-up name
             Assert.Null(match);
         }
     }

@@ -29,12 +29,15 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_SyntheticFonts_ReportsFamilyStyleAndAbsolutePath()
     {
+        // Arrange: a directory with a bold sans and an italic serif face
         using var directory = new TempFontDirectory();
         directory.Write(Bold, "Bold.ttf");
         directory.Write(SerifItalic, "SerifItalic.ttf");
 
+        // Act: scan the directory
         var result = Scan(new[] { directory.Path });
 
+        // Assert: each face reports its family, style flags, names, and absolute path
         Assert.Equal(2, result.Count);
         var bold = Assert.Single(result, f => f.Family == "Alpha Sans");
         Assert.True(bold.IsBold);
@@ -59,6 +62,7 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_NestedDirectories_ResultIsDeterministicallyOrdered()
     {
+        // Arrange: fonts in nested directories, created out of path order
         using var directory = new TempFontDirectory();
         directory.Write(Mono, "z.ttf");
         directory.Write(Regular, "B.ttf");
@@ -67,10 +71,12 @@ public class FontDirectoryScannerTests
         directory.Write(Bold, Path.Join("Another", "m.ttf"));
         directory.Write(Regular, "a.ttf");
 
+        // Act: scan the directory twice
         var first = Scan(new[] { directory.Path });
         var second = Scan(new[] { directory.Path });
 
-        // Case-insensitive alphabetical (an ordinal order would put B.ttf and Another first)
+        // Assert: both scans give the traversal order, case-insensitive alphabetical (an ordinal order would put
+        // B.ttf and Another first)
         var expected = new[]
             {
                 "a.ttf", "B.ttf", "z.ttf",
@@ -90,13 +96,16 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_SeveralRoots_RootOrderKeptAndDuplicatesReportedOnce()
     {
+        // Arrange: two directories, one of which is also reachable by a second spelling
         using var first = new TempFontDirectory();
         using var second = new TempFontDirectory();
         first.Write(Regular, "z.ttf");
         second.Write(Bold, "a.ttf");
 
+        // Act: scan the roots, repeating the first one
         var result = Scan(new[] { first.Path, second.Path, first.Path, Path.Join(first.Path, ".") });
 
+        // Assert: root order is kept and each file appears once
         Assert.Equal(
             new[] { Path.Join(first.Path, "z.ttf"), Path.Join(second.Path, "a.ttf") },
             result.Select(f => f.FilePath));
@@ -118,10 +127,11 @@ public class FontDirectoryScannerTests
     public void FontDirectoryScanner_Scan_BoundReached_RemainingRootsAreNotEnumerated(
         int maxDirectories, int maxEntries, int maxFontFiles, int maxFaces)
     {
-        // One directory, one entry, one font file, one face: each bound is consumed exactly, never exceeded
+        // Arrange: one directory, one entry, one font file, one face: each bound is consumed exactly, never exceeded
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "a.ttf");
 
+        // Act: scan with the roots enumerated lazily, a second root failing if it is ever reached
         var result = FontDirectoryScanner.Scan(
             RootThenFail(directory.Path),
             new FontScanLimits
@@ -133,6 +143,7 @@ public class FontDirectoryScannerTests
             },
             cancellationToken: TestContext.Current.CancellationToken);
 
+        // Assert: the face that reached the bound is still reported
         Assert.Equal(Path.Join(directory.Path, "a.ttf"), Assert.Single(result).FilePath);
     }
 
@@ -142,13 +153,16 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_RepeatedRoot_DuplicatesDoNotConsumeTheFontFileBound()
     {
+        // Arrange: two directories with one font file each
         using var first = new TempFontDirectory();
         using var second = new TempFontDirectory();
         first.Write(Regular, "a.ttf");
         second.Write(Bold, "b.ttf");
 
+        // Act: scan with the first root repeated and a bound of two font files
         var result = Scan(new[] { first.Path, first.Path, second.Path }, new FontScanLimits { MaxFontFiles = 2 });
 
+        // Assert: both unique files are reported
         Assert.Equal(
             new[] { Path.Join(first.Path, "a.ttf"), Path.Join(second.Path, "b.ttf") },
             result.Select(f => f.FilePath));
@@ -162,14 +176,16 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_CraftedCollectionHeaders_AreBoundedByTheFileAndTheFaceLimit()
     {
+        // Arrange: a collection that declares too many faces for its size, one that declares many, and a plain font
         using var directory = new TempFontDirectory();
         directory.Write(CollectionHeader(uint.MaxValue, 0), "a-huge.ttc");
         directory.Write(CollectionHeader(10_000, 10_000), "b-big.ttc");
         directory.Write(Regular, "z.ttf");
 
+        // Act: scan with a face bound of two
         var result = Scan(new[] { directory.Path }, new FontScanLimits { MaxFaces = 2 });
 
-        // The huge declaration is rejected (and costs no face); the large one uses up the face bound
+        // Assert: the huge declaration is rejected (and costs no face); the large one uses up the face bound
         Assert.Empty(result);
         var unbound = Scan(new[] { directory.Path }, new FontScanLimits { MaxFaces = 10_003 });
         Assert.Equal(Path.Join(directory.Path, "z.ttf"), Assert.Single(unbound).FilePath);
@@ -182,12 +198,15 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_MissingEmptyAndNullRoots_AreSkipped()
     {
+        // Arrange: a directory with one font
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "Regular.ttf");
 
+        // Act: scan the unusable roots before the real one
         var result = Scan(
             new[] { Path.Join(directory.Path, "missing"), string.Empty, null!, "\0invalid", directory.Path });
 
+        // Assert: only the real root contributes
         Assert.Equal(Path.Join(directory.Path, "Regular.ttf"), Assert.Single(result).FilePath);
     }
 
@@ -198,6 +217,7 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_ExtensionsAndMalformedFiles_OnlyWellFormedFontsReported()
     {
+        // Arrange: font extensions in several cases, other extensions, and malformed font files
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "a.ttf");
         directory.Write(Regular, "b.OTF");
@@ -209,8 +229,10 @@ public class FontDirectoryScannerTests
         directory.Write(new byte[] { 0x00, 0x01, 0x02, 0x03, 0x04 }, "g.ttf");
         directory.Write(Array.Empty<byte>(), "h.ttf");
 
+        // Act: scan the directory
         var result = Scan(new[] { directory.Path });
 
+        // Assert: only the well-formed fonts with a font extension are reported
         Assert.Equal(
             new[] { "a.ttf", "b.OTF", "c.ttc", "d.OtC" },
             result.Select(f => Path.GetFileName(f.FilePath)));
@@ -222,14 +244,17 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_FontFileLimit_KeepsTheFirstFilesInPathOrder()
     {
+        // Arrange: four font files, created out of path order
         using var directory = new TempFontDirectory();
         foreach (var name in new[] { "d.ttf", "b.ttf", "a.ttf", "c.ttf" })
         {
             directory.Write(Regular, name);
         }
 
+        // Act: scan with a bound of two font files
         var result = Scan(new[] { directory.Path }, new FontScanLimits { MaxFontFiles = 2 });
 
+        // Assert: the first two files in path order are kept
         Assert.Equal(new[] { "a.ttf", "b.ttf" }, result.Select(f => Path.GetFileName(f.FilePath)));
     }
 
@@ -241,14 +266,17 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_RootFileAndChildFile_RootFileComesFirstAndCountsFirst()
     {
+        // Arrange: a font in the root directory and an equally good one in a subdirectory that sorts earlier
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "z.ttf");
         directory.Write(Regular, Path.Join("a", "a.ttf"));
         var rootFile = Path.Join(directory.Path, "z.ttf");
 
+        // Act: scan without a bound and with a bound of one font file
         var all = Scan(new[] { directory.Path });
         var limited = Scan(new[] { directory.Path }, new FontScanLimits { MaxFontFiles = 1 });
 
+        // Assert: the root file comes first, is found first, and is the one kept by the bound
         Assert.Equal(new[] { rootFile, Path.Join(directory.Path, "a", "a.ttf") }, all.Select(f => f.FilePath));
         Assert.Equal(rootFile, SystemFontCatalog.FindInFamily(all, "Alpha Sans", false, false)?.FilePath);
         Assert.Equal(rootFile, Assert.Single(limited).FilePath);
@@ -260,14 +288,17 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_FaceLimit_KeepsTheFirstFaces()
     {
+        // Arrange: four font files, created out of path order
         using var directory = new TempFontDirectory();
         foreach (var name in new[] { "d.ttf", "b.ttf", "a.ttf", "c.ttf" })
         {
             directory.Write(Regular, name);
         }
 
+        // Act: scan with a bound of three faces
         var result = Scan(new[] { directory.Path }, new FontScanLimits { MaxFaces = 3 });
 
+        // Assert: the first three faces in path order are kept
         Assert.Equal(new[] { "a.ttf", "b.ttf", "c.ttf" }, result.Select(f => Path.GetFileName(f.FilePath)));
     }
 
@@ -278,12 +309,15 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_DirectoryLimit_StopsTheDescent()
     {
+        // Arrange: a font in the root and one in a subdirectory
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "a.ttf");
         directory.Write(Bold, Path.Join("sub", "b.ttf"));
 
+        // Act: scan with a bound of one directory
         var result = Scan(new[] { directory.Path }, new FontScanLimits { MaxDirectories = 1 });
 
+        // Assert: only the root's font is reported
         Assert.Equal(Path.Join(directory.Path, "a.ttf"), Assert.Single(result).FilePath);
     }
 
@@ -295,6 +329,7 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_EntryLimit_StopsTheExamination()
     {
+        // Arrange: a directory of three fonts, and a directory with a font and a subdirectory of three fonts
         using var tooBig = new TempFontDirectory();
         foreach (var name in new[] { "a.ttf", "b.ttf", "c.ttf" })
         {
@@ -308,14 +343,16 @@ public class FontDirectoryScannerTests
             nested.Write(Bold, Path.Join("sub", name));
         }
 
-        // Three entries do not fit in a budget of one: none of them is used
+        // Act / Assert: three entries do not fit in a budget of one, so none of them is used
         Assert.Empty(Scan(new[] { tooBig.Path }, new FontScanLimits { MaxEntries = 1 }));
 
-        // The root's two entries (a font and the subdirectory) fit; the subdirectory's three do not
+        // Act: the root's two entries (a font and the subdirectory) fit; the subdirectory's three do not
         var result = Scan(new[] { nested.Path }, new FontScanLimits { MaxEntries = 2 });
+
+        // Assert: only the root's font is reported
         Assert.Equal(Path.Join(nested.Path, "a.ttf"), Assert.Single(result).FilePath);
 
-        // With room for everything, the subdirectory is read too
+        // Act / Assert: with room for everything, the subdirectory is read too
         Assert.Equal(4, Scan(new[] { nested.Path }, new FontScanLimits { MaxEntries = 5 }).Count);
     }
 
@@ -325,8 +362,10 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontScanLimits_Properties_RejectLessThanOneAndHaveDocumentedDefaults()
     {
+        // Act: create the default bounds
         var defaults = new FontScanLimits();
 
+        // Assert: the defaults are the documented ones and a bound below one is rejected
         Assert.Equal(10_000, defaults.MaxDirectories);
         Assert.Equal(200_000, defaults.MaxEntries);
         Assert.Equal(5_000, defaults.MaxFontFiles);
@@ -345,11 +384,13 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_CanceledTokenAndNullDirectories_Throw()
     {
+        // Arrange: a directory with a font and a canceled token
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "Regular.ttf");
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         canceled.Cancel();
 
+        // Act / Assert: the canceled token and the null directory list are both rejected
         Assert.Throws<OperationCanceledException>(
             () => FontDirectoryScanner.Scan(new[] { directory.Path }, cancellationToken: canceled.Token));
         Assert.Throws<ArgumentNullException>(
@@ -365,6 +406,7 @@ public class FontDirectoryScannerTests
     [InlineData(true)]
     public void FontDirectoryScanner_Scan_LinkedSubdirectory_IsNeverFollowed(bool trustLinkedFiles)
     {
+        // Arrange: a directory with a font and a link to another directory with a font
         using var outside = new TempFontDirectory();
         outside.Write(Bold, "Outside.ttf");
         using var directory = new TempFontDirectory();
@@ -374,8 +416,10 @@ public class FontDirectoryScannerTests
             return; // This environment cannot create directory links: nothing more to verify
         }
 
+        // Act: scan the directory
         var result = Scan(new[] { directory.Path }, trustLinkedFiles: trustLinkedFiles);
 
+        // Assert: only the font inside the directory is reported
         Assert.Equal(Path.Join(directory.Path, "Inside.ttf"), Assert.Single(result).FilePath);
     }
 
@@ -386,6 +430,7 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_LinkBackToParent_TerminatesAndFindsTheFont()
     {
+        // Arrange: a directory with a font and a link back to the directory itself
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "Inside.ttf");
         if (!DiscoveryTestFonts.TryCreateDirectoryLink(Path.Join(directory.Path, "loop"), directory.Path))
@@ -393,8 +438,10 @@ public class FontDirectoryScannerTests
             return;
         }
 
+        // Act: scan the directory, trusting links
         var result = Scan(new[] { directory.Path }, trustLinkedFiles: true);
 
+        // Assert: the scan ends and reports the font once
         Assert.Equal(Path.Join(directory.Path, "Inside.ttf"), Assert.Single(result).FilePath);
     }
 
@@ -404,6 +451,7 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_LinkedRoot_IsRefusedUnlessTrusted()
     {
+        // Arrange: a link to a directory with a font
         using var target = new TempFontDirectory();
         target.Write(Regular, "Target.ttf");
         using var holder = new TempFontDirectory();
@@ -413,9 +461,11 @@ public class FontDirectoryScannerTests
             return;
         }
 
+        // Act: scan the link without and with trust
         var refused = Scan(new[] { root });
         var trusted = Scan(new[] { root }, trustLinkedFiles: true);
 
+        // Assert: the link is refused unless trusted
         Assert.Empty(refused);
         Assert.Equal("Target.ttf", Path.GetFileName(Assert.Single(trusted).FilePath));
     }
@@ -428,6 +478,7 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_LinkedFile_IsSkippedUnlessTrusted()
     {
+        // Arrange: a directory with a plain font and a symbolic link to a font elsewhere
         using var outside = new TempFontDirectory();
         var real = outside.Write(Bold, "Real.ttf");
         using var directory = new TempFontDirectory();
@@ -441,9 +492,11 @@ public class FontDirectoryScannerTests
             return; // This environment cannot create file symbolic links
         }
 
+        // Act: scan the directory without and with trust
         var skipped = Scan(new[] { directory.Path });
         var trusted = Scan(new[] { directory.Path }, trustLinkedFiles: true);
 
+        // Assert: the linked file is skipped unless trusted
         Assert.Equal(new[] { "Plain.ttf" }, skipped.Select(f => Path.GetFileName(f.FilePath)));
         Assert.Equal(new[] { "Linked.ttf", "Plain.ttf" }, trusted.Select(f => Path.GetFileName(f.FilePath)));
     }
@@ -456,13 +509,16 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_Collection_ReportsEveryReadableFaceWithItsIndex()
     {
+        // Arrange: a collection of a regular face, a face without its hmtx table, and a bold italic fixed-pitch face
         using var directory = new TempFontDirectory();
         var broken = SyntheticFontBuilder.MinimalValid().RemoveTable("hmtx").Build();
         var collection = SyntheticFontBuilder.Ttc(new[] { Regular, broken, DiscoveryTestFonts.Font("Beta", bold: true, italic: true, fixedPitch: true) });
         var path = directory.Write(collection, "Collection.ttc");
 
+        // Act: scan the directory
         var result = Scan(new[] { directory.Path });
 
+        // Assert: the readable faces are reported with their own index and metadata, sharing the file
         Assert.Equal(2, result.Count);
         Assert.Equal(new[] { 0, 2 }, result.Select(f => f.FaceIndex));
         Assert.All(result, face => Assert.Equal(path, face.FilePath));
@@ -481,11 +537,14 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_FaceWithoutNameTable_UsesTheFileNameAsFamily()
     {
+        // Arrange: a font without a family name
         using var directory = new TempFontDirectory();
         directory.Write(DiscoveryTestFonts.Font(family: null), "Nameless.Regular.ttf");
 
+        // Act: scan the directory
         var face = Assert.Single(Scan(new[] { directory.Path }));
 
+        // Assert: the family comes from the file name
         Assert.Equal("Nameless.Regular", face.Family);
         Assert.Equal(string.Empty, face.SubfamilyName);
     }
@@ -498,12 +557,15 @@ public class FontDirectoryScannerTests
     [Fact]
     public void FontDirectoryScanner_Scan_ScannedFace_IsFileBackedAndNotHeldOpen()
     {
+        // Arrange: a font with a restricted embedding permission
         using var directory = new TempFontDirectory();
         var data = DiscoveryTestFonts.Font("Alpha Sans", fsType: 0x0002, codePoints: new[] { 0x41, 0x20AC });
         var path = directory.Write(data, "Restricted.ttf");
 
+        // Act: scan the directory
         var face = Assert.Single(Scan(new[] { directory.Path }));
 
+        // Assert: the face reports its permission, coverage, and bytes from the file
         Assert.False(face.IsEmbeddable);
         Assert.Equal(0x0002, face.FsType);
         Assert.True(face.Covers(0x20AC));
@@ -511,7 +573,7 @@ public class FontDirectoryScannerTests
         Assert.Equal(data.Length, face.Length);
         Assert.Equal(data, face.ReadAllBytes());
 
-        // Nothing holds the file: it can be deleted, and the face then reports its data as unavailable
+        // Act / Assert: nothing holds the file: it can be deleted, and the face then reports its data as unavailable
         File.Delete(path);
         Assert.Throws<FileNotFoundException>(() => face.Open());
     }

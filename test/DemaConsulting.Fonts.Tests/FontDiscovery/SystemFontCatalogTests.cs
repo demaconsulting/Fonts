@@ -47,15 +47,18 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_ExactFamilyNameCaseInsensitive_ReturnsMatch()
     {
+        // Arrange: a regular face of another family and a bold face of the requested family
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Some Other Family", name: "other.ttf"),
             DiscoveryTestFonts.Face("My Custom Font", bold: true, name: "custom-bold.ttf"),
         };
 
+        // Act: look up the family in a different case
         var match = SystemFontCatalog.FindBestMatchCore(
             candidates, "my custom font", bold: true, italic: false, serif: false, fixedPitch: false);
 
+        // Assert: the exact family match is returned
         Assert.Equal("custom-bold.ttf", match?.FileName);
     }
 
@@ -66,17 +69,18 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_ExactFamilyStyleMismatch_PrefersClosestStyleVariant()
     {
-        // Only Regular and Bold variants exist; Bold Italic is requested
+        // Arrange: only Regular and Bold variants exist; Bold Italic is requested
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("My Custom Font", name: "custom-regular.ttf"),
             DiscoveryTestFonts.Face("My Custom Font", bold: true, name: "custom-bold.ttf"),
         };
 
-        // Bold mismatches by one flag, Regular by two
+        // Act: look up Bold Italic (Bold mismatches by one flag, Regular by two)
         var match = SystemFontCatalog.FindBestMatchCore(
             candidates, "My Custom Font", bold: true, italic: true, serif: false, fixedPitch: false);
 
+        // Assert: the closest variant is returned
         Assert.Equal("custom-bold.ttf", match?.FileName);
     }
 
@@ -87,6 +91,7 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_NoExactFamily_FallsBackToGenericSansBucket()
     {
+        // Arrange: an unrelated family and two well-known sans-serif families
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Some Unrelated Family", name: "unrelated.ttf"),
@@ -94,10 +99,11 @@ public class SystemFontCatalogTests
             DiscoveryTestFonts.Face("Arial", name: "arial.ttf"),
         };
 
+        // Act: look up an unknown family
         var match = SystemFontCatalog.FindBestMatchCore(
             candidates, "Totally Unknown Font", bold: false, italic: false, serif: false, fixedPitch: false);
 
-        // Arial comes first in the list of well-known sans-serif families, whatever the order of the candidates
+        // Assert: Arial comes first in the list of well-known sans-serif families, whatever the order of the candidates
         Assert.Equal("arial.ttf", match?.FileName);
     }
 
@@ -108,15 +114,18 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_NoExactFamily_FallsBackToGenericSerifBucket()
     {
+        // Arrange: an unrelated family and a well-known serif family
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Some Unrelated Family", name: "unrelated.ttf"),
             DiscoveryTestFonts.Face("Times New Roman", name: "times.ttf"),
         };
 
+        // Act: look up an unknown family as a serif design
         var match = SystemFontCatalog.FindBestMatchCore(
             candidates, "Totally Unknown Font", bold: false, italic: false, serif: true, fixedPitch: false);
 
+        // Assert: the serif family is returned
         Assert.Equal("times.ttf", match?.FileName);
     }
 
@@ -127,6 +136,7 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_NoExactFamily_FallsBackToGenericFixedPitchBucket()
     {
+        // Arrange: an unrelated family, a serif family, and a fixed-pitch family
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Some Unrelated Family", name: "unrelated.ttf"),
@@ -134,9 +144,11 @@ public class SystemFontCatalogTests
             DiscoveryTestFonts.Face("Courier New", fixedPitch: true, name: "courier.ttf"),
         };
 
+        // Act: look up an unknown family as a serif, fixed-pitch design
         var match = SystemFontCatalog.FindBestMatchCore(
             candidates, "Totally Unknown Font", bold: false, italic: false, serif: true, fixedPitch: true);
 
+        // Assert: the fixed-pitch family is returned
         Assert.Equal("courier.ttf", match?.FileName);
     }
 
@@ -146,9 +158,12 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_EmptyCandidateList_ReturnsNull()
     {
+        // Arrange: an empty candidate list
+        // Act: look up a family
         var match = SystemFontCatalog.FindBestMatchCore(
             Array.Empty<FontFace>(), "Anything", bold: false, italic: false, serif: false, fixedPitch: false);
 
+        // Assert: nothing is found
         Assert.Null(match);
     }
 
@@ -159,14 +174,17 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_NullFamilyHint_FallsThroughToGenericBucket()
     {
+        // Arrange: an unrelated family and a well-known sans-serif family
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Some Wholly Unrelated Family", name: "unrelated.ttf"),
             DiscoveryTestFonts.Face("Arial", name: "arial.ttf"),
         };
 
+        // Act: look up a null family name
         var match = SystemFontCatalog.FindBestMatchCore(candidates, null!, false, false, false, false);
 
+        // Assert: the generic tier answers, and an empty list still gives nothing
         Assert.Equal("arial.ttf", match?.FileName);
         Assert.Null(SystemFontCatalog.FindBestMatchCore(Array.Empty<FontFace>(), null!, false, false, false, false));
     }
@@ -178,11 +196,14 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_NoFamilyAndNoBucketMatch_ReturnsNull()
     {
+        // Arrange: a single unrelated family
         var candidates = new[] { DiscoveryTestFonts.Face("Some Wholly Unrelated Family") };
 
+        // Act: look up an unknown family
         var match = SystemFontCatalog.FindBestMatchCore(
             candidates, "Totally Unknown Font", bold: false, italic: false, serif: false, fixedPitch: false);
 
+        // Assert: nothing is found
         Assert.Null(match);
     }
 
@@ -194,6 +215,7 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindInFamily_EmbeddableOnly_SkipsFacesThatForbidEmbedding()
     {
+        // Arrange: a restricted bold face and an embeddable regular face of one family, and a restricted-only family
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Alpha", bold: true, fsType: 0x0002, name: "alpha-bold-restricted.ttf"),
@@ -201,7 +223,8 @@ public class SystemFontCatalogTests
             DiscoveryTestFonts.Face("Beta", fsType: 0x0200, name: "beta-bitmap-only.ttf"),
         };
 
-        // Without the option the restricted face is the exact style match; with it, the closest embeddable face wins
+        // Act / Assert: without the option the restricted face is the exact style match; with it, the closest
+        // embeddable face wins
         Assert.Equal("alpha-bold-restricted.ttf", SystemFontCatalog.FindInFamily(candidates, "Alpha", true, false)?.FileName);
         Assert.Equal("alpha-regular.ttf", SystemFontCatalog.FindInFamily(candidates, "Alpha", true, false, embeddableOnly: true)?.FileName);
         Assert.Equal("beta-bitmap-only.ttf", SystemFontCatalog.FindInFamily(candidates, "Beta", false, false)?.FileName);
@@ -215,6 +238,7 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindBestMatch_EmbeddableOnly_AppliesToBothTiers()
     {
+        // Arrange: a restricted exact family, a restricted generic family, and an embeddable generic family
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Custom", fsType: 0x0002, name: "custom-restricted.ttf"),
@@ -222,6 +246,7 @@ public class SystemFontCatalogTests
             DiscoveryTestFonts.Face("Helvetica", name: "helvetica.ttf"),
         };
 
+        // Act / Assert: the restricted faces are used unless only embeddable faces are wanted
         Assert.Equal(
             "custom-restricted.ttf",
             SystemFontCatalog.FindBestMatchCore(candidates, "Custom", false, false, false, false)?.FileName);
@@ -239,12 +264,15 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_Faces_MissingScanDirectory_SkippedWithoutThrowing()
     {
+        // Arrange: a valid root and a nonexistent one
         using var valid = new TempFontDirectory();
         valid.Write(DiscoveryTestFonts.Font(), "Valid.ttf");
         var missing = Path.Join(Path.GetTempPath(), "fonts-test-missing-" + Guid.NewGuid());
 
+        // Act: build the catalog from both roots
         var result = SystemFontCatalog.BuildCatalogFromRoots(new[] { missing, valid.Path });
 
+        // Assert: the valid root's font is found
         Assert.Contains(result, f => f.FilePath == Path.Join(valid.Path, "Valid.ttf"));
     }
 
@@ -255,12 +283,15 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_Faces_MalformedCandidateFile_SkippedWithoutThrowing()
     {
+        // Arrange: a garbage file and a valid font
         using var root = new TempFontDirectory();
         root.Write(new byte[] { 0x00, 0x01, 0x02, 0x03, 0x04 }, "Garbage.ttf");
         root.Write(DiscoveryTestFonts.Font(), "Valid.ttf");
 
+        // Act: build the catalog
         var result = SystemFontCatalog.BuildCatalogFromRoots(new[] { root.Path });
 
+        // Assert: only the valid font is found
         Assert.Equal(Path.Join(root.Path, "Valid.ttf"), Assert.Single(result).FilePath);
     }
 
@@ -270,6 +301,7 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_Faces_TruncatedAndInconsistentHeaders_AreSkipped()
     {
+        // Arrange: truncated, empty, and inconsistent fonts and a valid font
         using var root = new TempFontDirectory();
         var valid = DiscoveryTestFonts.Font();
         root.Write(valid.Take(40).ToArray(), "Truncated.ttf");
@@ -283,8 +315,10 @@ public class SystemFontCatalogTests
         root.Write(ottoWithoutCff, "OttoWithoutCff.otf");
         root.Write(valid, "Valid.ttf");
 
+        // Act: build the catalog
         var result = SystemFontCatalog.BuildCatalogFromRoots(new[] { root.Path });
 
+        // Assert: only the valid font is found
         Assert.Equal(Path.Join(root.Path, "Valid.ttf"), Assert.Single(result).FilePath);
     }
 
@@ -295,12 +329,15 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_Faces_FaceThatForbidsEmbedding_IsListedAndReportsIt()
     {
+        // Arrange: a font that forbids embedding and one that allows it
         using var root = new TempFontDirectory();
         root.Write(DiscoveryTestFonts.Font("Restricted", fsType: 0x0002), "Restricted.ttf");
         root.Write(DiscoveryTestFonts.Font("Open"), "Open.ttf");
 
+        // Act: build the catalog
         var result = SystemFontCatalog.BuildCatalogFromRoots(new[] { root.Path });
 
+        // Assert: both are listed, each reporting its permission
         Assert.Equal(2, result.Count);
         Assert.False(Assert.Single(result, f => f.Family == "Restricted").IsEmbeddable);
         Assert.True(Assert.Single(result, f => f.Family == "Open").IsEmbeddable);
@@ -313,14 +350,17 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_Faces_HeaderOnlyScan_MatchesDirectReadForSyntheticFacesAndCollections()
     {
+        // Arrange: a single font and a collection of two faces
         using var root = new TempFontDirectory();
         var regular = DiscoveryTestFonts.Font("Alpha");
         var boldItalic = DiscoveryTestFonts.Font("Beta", bold: true, italic: true, fixedPitch: true);
         root.Write(regular, "Single.ttf");
         root.Write(SyntheticFontBuilder.Ttc(new[] { regular, boldItalic }), "Collection.ttc");
 
+        // Act: build the catalog
         var result = SystemFontCatalog.BuildCatalogFromRoots(new[] { root.Path });
 
+        // Assert: every entry matches the face read directly from the same file
         Assert.Equal(3, result.Count);
         foreach (var entry in result)
         {
@@ -343,14 +383,17 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_Faces_HeaderOnlyScan_MatchesBundledFonts()
     {
+        // Arrange: every bundled font written to a directory
         using var root = new TempFontDirectory();
         foreach (var bundled in BundledFontData.Faces)
         {
             root.Write(bundled.ReadAllBytes(), bundled.FileName);
         }
 
+        // Act: build the catalog
         var result = SystemFontCatalog.BuildCatalogFromRoots(new[] { root.Path });
 
+        // Assert: every entry reports the metadata of the bundled face
         Assert.Equal(BundledFontData.Faces.Count, result.Count);
         foreach (var bundled in BundledFontData.Faces)
         {
@@ -374,6 +417,7 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindInFamily_ExactFamilyClosestStyle_FirstWinsTie()
     {
+        // Arrange: faces of one family in several styles, in different cases, and another family
         var faces = new[]
         {
             DiscoveryTestFonts.Face("Other", name: "other.ttf"),
@@ -382,6 +426,7 @@ public class SystemFontCatalogTests
             DiscoveryTestFonts.Face("ALPHA", italic: true, name: "alpha-i.ttf"),
         };
 
+        // Act / Assert: the exact style, then the closest style, are found
         Assert.Equal("alpha-bi.ttf", SystemFontCatalog.FindInFamily(faces, "alpha", true, true)?.FileName);
         Assert.Equal("alpha-b.ttf", SystemFontCatalog.FindInFamily(faces, "Alpha", true, false)?.FileName);
 
@@ -396,8 +441,10 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_FindInFamily_UnknownFamilyOrEmptyList_ReturnsNullAndNullArgumentsThrow()
     {
+        // Arrange: a single face of one family
         var faces = new[] { DiscoveryTestFonts.Face("Arial", name: "arial.ttf") };
 
+        // Act / Assert: another family is never substituted, and null arguments are rejected
         Assert.Null(SystemFontCatalog.FindInFamily(faces, "Helvetica", false, false));
         Assert.Null(SystemFontCatalog.FindInFamily(Array.Empty<FontFace>(), "Arial", false, false));
         Assert.Throws<ArgumentNullException>(() => SystemFontCatalog.FindInFamily(null!, "Arial", false, false));
@@ -411,9 +458,12 @@ public class SystemFontCatalogTests
     [Fact]
     public void SystemFontCatalog_Faces_IsLazilyBuiltOnceAndCachedForProcessLifetime()
     {
+        // Arrange: nothing to prepare, the catalog is process-wide
+        // Act: read the catalog twice
         var first = SystemFontCatalog.Faces;
         var second = SystemFontCatalog.Faces;
 
+        // Assert: both reads return the same cached instance
         Assert.Same(first, second);
     }
 

@@ -27,10 +27,13 @@ public class GenericFontFamiliesTests
     [InlineData("MONOSPACE", false, true)]
     public void GenericFontFamilies_TryClassify_Keywords_AreClassifiedWithAndWithoutAliases(string name, bool serif, bool fixedPitch)
     {
+        // Arrange: the name, with and without the common aliases
         foreach (var includeAliases in new[] { false, true })
         {
+            // Act: classify the keyword
             var recognized = GenericFontFamilies.TryClassify(name, includeAliases, out var isSerif, out var isFixedPitch);
 
+            // Assert: the keyword is recognized with the expected design
             Assert.True(recognized);
             Assert.Equal((serif, fixedPitch), (isSerif, isFixedPitch));
         }
@@ -56,9 +59,12 @@ public class GenericFontFamiliesTests
     [InlineData("Liberation Mono", false, true)]
     public void GenericFontFamilies_TryClassify_Aliases_AreClassifiedOnlyWhenRequested(string name, bool serif, bool fixedPitch)
     {
+        // Arrange: the name, classified without and with the common aliases
+        // Act: classify the name both ways
         var without = GenericFontFamilies.TryClassify(name, includeCommonAliases: false, out var withoutSerif, out var withoutFixed);
         var with = GenericFontFamilies.TryClassify(name, includeCommonAliases: true, out var withSerif, out var withFixed);
 
+        // Assert: the name is recognized only when the aliases are included
         Assert.False(without);
         Assert.False(withoutSerif || withoutFixed);
         Assert.True(with);
@@ -77,8 +83,11 @@ public class GenericFontFamiliesTests
     [InlineData("'serif'")]
     public void GenericFontFamilies_TryClassify_OtherNames_AreNotClassified(string? name)
     {
+        // Arrange: the name, taken from the theory data
+        // Act: classify the name
         var recognized = GenericFontFamilies.TryClassify(name, includeCommonAliases: true, out var serif, out var fixedPitch);
 
+        // Assert: nothing is recognized
         Assert.False(recognized);
         Assert.False(serif);
         Assert.False(fixedPitch);
@@ -91,6 +100,8 @@ public class GenericFontFamiliesTests
     [Fact]
     public void GenericFontFamilies_SplitFamilyList_HonorsQuotesAndDropsEmptyNames()
     {
+        // Arrange: family lists with quotes, padding, and empty names
+        // Act / Assert: the list is split at commas outside quotes, with the quotes and padding dropped
         Assert.Equal(["Helvetica Neue", "Arial", "sans-serif"], GenericFontFamilies.SplitFamilyList("\"Helvetica Neue\", Arial ,  sans-serif"));
         Assert.Equal(["A, B", "serif"], GenericFontFamilies.SplitFamilyList("'A, B', serif"));
         Assert.Equal(["Times New Roman"], GenericFontFamilies.SplitFamilyList("  Times New Roman  "));
@@ -110,6 +121,8 @@ public class GenericFontFamiliesTests
     [Fact]
     public void GenericFontFamilies_SplitFamilyList_HonorsBackslashEscapes()
     {
+        // Arrange: family lists with backslash escapes
+        // Act / Assert: each escape is decoded as CSS defines it
         Assert.Equal(["Say \"hi\"", "serif"], GenericFontFamilies.SplitFamilyList("\"Say \\\"hi\\\"\", serif"));
         Assert.Equal(["It's"], GenericFontFamilies.SplitFamilyList("'It\\'s'"));
         Assert.Equal(["Acme, Sans", "serif"], GenericFontFamilies.SplitFamilyList("Acme\\, Sans, serif"));
@@ -130,7 +143,8 @@ public class GenericFontFamiliesTests
     [Fact]
     public void GenericFontFamilies_SplitFamilyList_HandlesBackslashNewline()
     {
-        // Line continuation inside strings: every newline form joins the lines, CR LF as one
+        // Arrange: family lists with a backslash before a newline
+        // Act / Assert: line continuation inside strings: every newline form joins the lines, CR LF as one
         Assert.Equal(["FooBar"], GenericFontFamilies.SplitFamilyList("\"Foo\\\nBar\""));
         Assert.Equal(["FooBar"], GenericFontFamilies.SplitFamilyList("\"Foo\\\rBar\""));
         Assert.Equal(["FooBar"], GenericFontFamilies.SplitFamilyList("\"Foo\\\fBar\""));
