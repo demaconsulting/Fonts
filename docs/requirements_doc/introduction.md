@@ -1,12 +1,12 @@
 # Introduction
 
-This document contains the requirements for the Template DotNet Library project.
+This document contains the requirements for the Fonts project.
 
 ## Purpose
 
-Template DotNet Library is a reference implementation demonstrating best practices for DEMA Consulting
-.NET libraries. It provides a standardized approach to library design, self-validation,
-and comprehensive documentation generation.
+Fonts is a set of NuGet packages that bundle OFL-licensed fonts for DEMA Consulting
+.NET libraries. It provides shared font packages so that libraries can reuse the same
+fonts without each bundling their own copies.
 
 ## Scope
 
@@ -23,7 +23,7 @@ This requirements document covers:
 
 This document is intended for:
 
-- Software developers working on Template DotNet Library
+- Software developers working on Fonts
 - Quality assurance teams validating requirements
 - Project stakeholders reviewing project scope
 - Users understanding the library's capabilities

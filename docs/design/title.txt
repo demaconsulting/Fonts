@@ -1,11 +1,11 @@
 ---
-title: Template DotNet Library Software Design Document
-subtitle: A .NET Reference Implementation for Libraries
+title: Fonts Software Design Document
+subtitle: Shared font packages for .NET libraries
 author: DEMA Consulting
-description: Detailed design document for the Template DotNet Library
+description: Detailed design document for Fonts
 lang: en-US
 keywords:
-  - Template DotNet Library
+  - Fonts
   - .NET
   - Library
   - Design

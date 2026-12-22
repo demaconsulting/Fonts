@@ -1,32 +1,41 @@
 # Project Overview
 
-> **Downstream customization required**: Replace the `TODO` values below with
-> values specific to the target repository. These values are the canonical source
-> for project-wide template placeholders used throughout the repository.
-
-- **project-name**: TODO — repository/project name (e.g., `ReqStream`)
-- **organization**: TODO — organization name for document authorship (e.g., `DEMA Consulting`)
-- **project-tagline**: TODO — document subtitle; 4–8 words, noun phrase, no period
-  (e.g., `Requirements traceability for .NET projects`)
-- **description**: TODO — full project description, may be multiple sentences
-- **languages**: TODO — programming languages used (e.g., `C#`, `C++`)
-- **technologies**: TODO — key technologies and frameworks (e.g., `.NET`, `CMake`)
-- **packages**: NuGet package `DemaConsulting.TemplateDotNetLibrary` (a library; no tool command)
-- **dotnet**: targets `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` and `net11.0`; users need a .NET Standard 2.0
-  runtime (tested on .NET Framework 4.8.1 and .NET 8 to 11)
+- **project-name**: Fonts
+- **organization**: DEMA Consulting
+- **project-tagline**: Shared font packages for .NET libraries
+- **description**: DEMA Consulting's single source of bundled fonts. One repository builds six NuGet packages that share
+  one version: `DemaConsulting.Fonts` (the core API, with no font data) and five font packages that embed the fonts as
+  resources of their own assembly. The fonts are the unmodified upstream files under the SIL Open Font License 1.1,
+  each package ships the license text and a provenance document (source, version, SHA-256 of every file), and the
+  tests prove that the fonts parse as TrueType, match the recorded checksums, and cover the characters that the
+  packages promise. The API is small (`FontFace` and `FontCollection`); fallback and shaping stay in the consuming
+  libraries, such as PrintMark and CanvasNet.
+- **languages**: C#
+- **technologies**: .NET (`netstandard2.0`, `net8.0` to `net11.0`), NuGet, embedded resources, xUnit v3, SIL Open Font
+  License 1.1 fonts (Liberation, Noto)
+- **packages**: NuGet packages `DemaConsulting.Fonts` (core API, no font data), `DemaConsulting.Fonts.Liberation`
+  (12 faces: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic), `DemaConsulting.Fonts.NotoSymbols`
+  (Noto Sans Symbols and Noto Sans Symbols 2), `DemaConsulting.Fonts.NotoMath` (Noto Sans Math),
+  `DemaConsulting.Fonts.NotoSans` (Noto Sans Regular), and `DemaConsulting.Fonts.NotoEmoji` (monochrome Noto Emoji);
+  libraries without a tool command, all released together with one shared version
+- **dotnet**: the core package targets `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` and `net11.0`; the font packages
+  target `netstandard2.0` only, so that the fonts are embedded once and not once per target framework; users need a
+  .NET Standard 2.0 runtime (tested on .NET Framework 4.8.1 and .NET 8 to 11)
 - **tests**: xUnit v3 on Microsoft.Testing.Platform (`global.json` `test.runner`), multi-targeted `net481` (Windows
-  only), `net8.0`, `net9.0`, `net10.0` and `net11.0`, in `test/DemaConsulting.TemplateDotNetLibrary.Tests/`; main
-  files `TemplateDotNetLibraryTests.cs` (system tests) and `DemoTests.cs` (unit tests)
-- **naming**: requirement IDs `Template-{Item}-{Feature}` (e.g., `Template-Lib-Greeting`, `Template-Demo-Prefix`,
-  `Template-OTS-xUnit-Execute`); test names `{Prefix}_{Functionality}_{Scenario}_{ExpectedBehavior}` with prefix
-  `TemplateDotNetLibrary` (system) or the class name (unit, e.g., `Demo`)
-- **self-hosted-tool**: `none` (a library; it is not a tool, so every shared `dotnet <tool>` command runs the pinned
-  tool)
+  only), `net8.0`, `net9.0`, `net10.0` and `net11.0`; one test project per package
+  (`test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.Fonts.Liberation.Tests/`, ...) with a system test file
+  `{System}Tests.cs` (for example `FontsTests.cs`, `FontsLiberationTests.cs`) and one unit test file per unit
+  (for example `FontFaceTests.cs`, `LiberationFontsTests.cs`); the runtime OTS items (the fonts) are verified by
+  `test/OtsSoftwareTests/` (one test file per font item plus a small TrueType reader); the contents of every `.nupkg`
+  are asserted by FileAssert (`.fileassert.yaml`, tag `package`)
+- **naming**: requirement IDs `Fonts-{Item}-{Feature}` (for example `Fonts-Core-Find`, `Fonts-FontFace-Open`,
+  `Fonts-Liberation-Faces`, `Fonts-OTS-LiberationFonts-Coverage`, `Fonts-OTS-xUnit-Execute`); test names
+  `{Prefix}_{Functionality}_{Scenario}_{ExpectedBehavior}` with prefix `Fonts`, `FontsLiberation`, ... (system) or the
+  class name (unit, for example `FontFace`, `LiberationFonts`)
+- **self-hosted-tool**: `none` (the packages are libraries; they are not tools, so every shared `dotnet <tool>` command
+  runs the pinned tool)
 
 # Project Structure
-
-> **Downstream customization required**: Replace `{project}` and
-> `{test-project}` with the actual source and test project folder names.
 
 ```text
 ├── docs/
@@ -43,10 +52,25 @@
 │   ├── user_guide/
 │   └── verification/
 ├── src/
-│   └── {project}/
+│   ├── Directory.Build.props           # settings shared by every package
+│   ├── DemaConsulting.Fonts/           # core API (FontFace, FontCollection); no font data
+│   ├── DemaConsulting.Fonts.Liberation/   # the 12 Liberation faces
+│   ├── DemaConsulting.Fonts.NotoSymbols/  # Noto Sans Symbols and Noto Sans Symbols 2
+│   ├── DemaConsulting.Fonts.NotoMath/     # Noto Sans Math
+│   ├── DemaConsulting.Fonts.NotoSans/     # Noto Sans Regular
+│   └── DemaConsulting.Fonts.NotoEmoji/    # Noto Emoji (monochrome) Regular
 └── test/
-    └── {test-project}/
+    ├── DemaConsulting.Fonts.Tests/
+    ├── DemaConsulting.Fonts.Liberation.Tests/
+    ├── DemaConsulting.Fonts.NotoSymbols.Tests/
+    ├── DemaConsulting.Fonts.NotoMath.Tests/
+    ├── DemaConsulting.Fonts.NotoSans.Tests/
+    ├── DemaConsulting.Fonts.NotoEmoji.Tests/
+    └── OtsSoftwareTests/               # integration tests of the runtime OTS items (the fonts)
 ```
+
+Each font package keeps its font files, license text, and provenance document under `thirdparty/` in its project
+folder; they are embedded in the assembly and the license and provenance files are also packed under `licenses/`.
 
 # Language and Spelling (ALL Agents)
 

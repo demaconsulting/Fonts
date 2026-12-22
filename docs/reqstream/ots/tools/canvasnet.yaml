@@ -9,7 +9,7 @@ sections:
     sections:
       - title: CanvasNet Requirements
         requirements:
-          - id: Template-OTS-CanvasNet
+          - id: Fonts-OTS-CanvasNet
             title: CanvasNet shall render SVG drawings to PNG images and compare images.
             justification: |
               'docs/images/render-hero.ps1' draws the README banner (docs/images/hero.png) from its SVG

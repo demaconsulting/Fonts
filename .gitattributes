@@ -2,6 +2,11 @@
 # This ensures consistent SHA256 fingerprints for reviewmark across all platforms.
 * text=auto eol=lf
 
+# Font files and the binary test data are never normalized: their SHA-256 checksums are recorded in the provenance
+# documents and asserted by the tests.
+*.ttf binary
+*.bin binary
+
 # Windows batch files require CRLF line endings to function correctly.
 *.bat text eol=crlf
 *.cmd text eol=crlf

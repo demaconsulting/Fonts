@@ -1,13 +1,13 @@
 ---
-title: Template DotNet Library User Guide
-subtitle: A .NET Reference Implementation for Libraries
+title: Fonts User Guide
+subtitle: Shared font packages for .NET libraries
 author: DEMA Consulting
-description: A .NET Reference Implementation for Libraries
+description: Shared font packages for .NET libraries
 lang: en-US
 keywords:
-  - Template DotNet Library
+  - Fonts
   - .NET
   - Library
   - Documentation
-  - Best Practices
+  - Fonts
 ---

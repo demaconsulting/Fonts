@@ -1,11 +1,11 @@
 ---
-title: Template DotNet Library Review Plan
-subtitle: File Review Plan for the Template DotNet Library
+title: Fonts Review Plan
+subtitle: File Review Plan for Fonts
 author: DEMA Consulting
-description: File Review Plan for the Template DotNet Library
+description: File Review Plan for Fonts
 lang: en-US
 keywords:
-  - Template DotNet Library
+  - Fonts
   - Review Plan
   - File Reviews
   - .NET

@@ -73,7 +73,15 @@
 
   <!-- Project References -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DemaConsulting.TemplateDotNetLibrary\DemaConsulting.TemplateDotNetLibrary.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
+  </ItemGroup>
+
+  <!-- Sample font data: tiny stand-ins (not fonts) that the tests embed in this assembly, so that the core library is
+       tested without any font package. The tests know the length and SHA-256 of each file. -->
+  <ItemGroup>
+    <EmbeddedResource Include="TestData\*.bin" LogicalName="DemaConsulting.Fonts.Tests.TestData.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="TestData\License.txt" LogicalName="DemaConsulting.Fonts.Tests.TestData.License.txt" />
+    <EmbeddedResource Include="TestData\Provenance.md" LogicalName="DemaConsulting.Fonts.Tests.TestData.Provenance.md" />
   </ItemGroup>
 
 </Project>

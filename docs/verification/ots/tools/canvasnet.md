@@ -27,7 +27,7 @@ the repository's own drawing.
 
 **Expected**: A valid SVG is written.
 
-**Requirement coverage**: `Template-OTS-CanvasNet`.
+**Requirement coverage**: `Fonts-OTS-CanvasNet`.
 
 #### CanvasNetTool_RenderPng
 
@@ -35,7 +35,7 @@ the repository's own drawing.
 
 **Expected**: A valid PNG image is written.
 
-**Requirement coverage**: `Template-OTS-CanvasNet`.
+**Requirement coverage**: `Fonts-OTS-CanvasNet`.
 
 #### CanvasNetTool_Compare
 
@@ -43,8 +43,8 @@ the repository's own drawing.
 
 **Expected**: Identical images pass and different images are reported with their differences.
 
-**Requirement coverage**: `Template-OTS-CanvasNet`.
+**Requirement coverage**: `Fonts-OTS-CanvasNet`.
 
 ### Requirements Coverage
 
-- **`Template-OTS-CanvasNet`**: CanvasNetTool_RenderSvg, CanvasNetTool_RenderPng, CanvasNetTool_Compare
+- **`Fonts-OTS-CanvasNet`**: CanvasNetTool_RenderSvg, CanvasNetTool_RenderPng, CanvasNetTool_Compare

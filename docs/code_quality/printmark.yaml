@@ -1,5 +1,5 @@
 ---
-# Template DotNet Library Code Quality report, built by PrintMark
+# Fonts Code Quality report, built by PrintMark
 printmark: 1
 language: en-US
 theme: [../theme/dema.theme.yaml]

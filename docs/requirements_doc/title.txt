@@ -1,11 +1,11 @@
 ---
-title: Template DotNet Library Requirements
-subtitle: Requirements Specification for the Template DotNet Library
+title: Fonts Requirements
+subtitle: Requirements Specification for Fonts
 author: DEMA Consulting
-description: Requirements Specification for the Template DotNet Library
+description: Requirements Specification for Fonts
 lang: en-US
 keywords:
-  - Template DotNet Library
+  - Fonts
   - Requirements
   - Specification
   - .NET

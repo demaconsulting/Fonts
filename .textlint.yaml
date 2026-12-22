@@ -47,15 +47,23 @@ files:
 words:
   - Allman
   - Cropp
+  - cmap
   - cyclonedx
   - DEMA
   - demaconsulting
   - distinguishability
+  - glyf
   - gmock
+  - hhea
+  - hmtx
   - lintmark
+  - loca
+  - maxp
   - ncipollo
   - nestings
   - netstandard
+  - Noto
+  - notdef
   - nullglob
   - pdfa
   - printmark
@@ -63,11 +71,13 @@ words:
   - sbommark
   - Sensmetry
   - Setext
+  - sfnt
   - shopt
   - snupkg
   - sonarscanner
+  - subtable
+  - subtables
   - Syside
-  - templatedotnetlibrary
   - thirdparty
   - unidirectionality
   - venv
