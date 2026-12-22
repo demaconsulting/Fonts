@@ -16,7 +16,9 @@ operation that a renderer repeats for every character.
 #### Data Model
 
 `GlyphFallback` has no state. `GlyphResolution` is a `readonly record struct` of a `FontFace Face` and a `bool
-IsCovered`.
+IsCovered`. `IsCovered` reports one thing: that `Face` maps the code point. It is deliberately not "the character is
+drawn": step 1 of `Resolve` (below) is coverage first, so a primary face that maps an invisible character (a variation
+selector, a joiner) gives `IsCovered` true; the caller decides whether a character is drawn with `NeedsGlyph`.
 
 #### Key Methods
 

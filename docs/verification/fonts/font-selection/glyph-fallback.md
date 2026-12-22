@@ -54,6 +54,7 @@ Unicode versions is not asserted.
 `GlyphFallback_Resolve_FirstStage_MatchesDesignAndStyleOfPrimary`,
 `GlyphFallback_Resolve_EmptyChain_OffersNoFallback`,
 `GlyphFallback_Resolve_InvisibleCharacterMissingInPrimary_ReturnsPrimaryNotCovered`,
+`GlyphFallback_Resolve_InvisibleCharacterMappedByPrimary_ReturnsPrimaryCoveredButNeedsNoGlyph`,
 `GlyphFallback_Resolve_ConcurrentCalls_AreDeterministic`, `GlyphFallback_NullArguments_ThrowArgumentNullException`,
 `GlyphResolution_Equality_ComparesFaceAndFlag`
 
@@ -62,7 +63,9 @@ character that two families cover goes to the earlier one); a character that the
 character that no face covers, including one outside the Basic Multilingual Plane, returns the primary face, not
 covered; a member of the chain used as the primary skips its own stage and finds the next; a bold serif primary gets
 Liberation Serif Bold and a monospace primary gets Liberation Mono; the empty chain offers nothing; a variation selector
-that a chain face maps is never used; sixty-four concurrent calls agree; null arguments are refused with their names;
+that a chain face maps is never used; a primary face that maps a variation selector or a zero width joiner gives the
+primary face, covered (the flag reports coverage only), while `NeedsGlyph` is false and `FindMissing` does not list it;
+sixty-four concurrent calls agree; null arguments are refused with their names;
 and the resolution compares by face and flag.
 
 ##### Fonts-GlyphFallback-FindMissing: The Characters No Face Covers

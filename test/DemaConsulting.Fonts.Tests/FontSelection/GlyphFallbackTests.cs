@@ -278,6 +278,32 @@ public class GlyphFallbackTests
     }
 
     /// <summary>
+    ///     Proves that <see cref="GlyphResolution.IsCovered"/> reports only whether the returned face maps the code point,
+    ///     also for an invisible character: a primary face that maps a variation selector or a zero width joiner gives a
+    ///     covered resolution, and <see cref="GlyphFallback.NeedsGlyph"/> is what says that the character is not drawn.
+    /// </summary>
+    /// <param name="codePoint">The invisible code point that the primary face maps.</param>
+    [Theory]
+    [InlineData(0xFE0F)]
+    [InlineData(0x200D)]
+    public void GlyphFallback_Resolve_InvisibleCharacterMappedByPrimary_ReturnsPrimaryCoveredButNeedsNoGlyph(int codePoint)
+    {
+        // Arrange: a primary face that maps the variation selector and the joiner, and a chain that does not
+        var primary = SelectionTestFonts.Face("Maps Invisible", codePoints: [0xFE0F, 0x200D, 0x41]);
+        var chain = SelectionTestFonts.StandardChain();
+
+        // Act: resolve the invisible character, and ask whether it needs a glyph
+        var resolution = GlyphFallback.Resolve(primary, codePoint, chain);
+        var needsGlyph = GlyphFallback.NeedsGlyph(codePoint);
+
+        // Assert: the coverage-first rule gives the primary face, covered, while the character is one that is not drawn
+        Assert.Same(primary, resolution.Face);
+        Assert.True(resolution.IsCovered);
+        Assert.False(needsGlyph);
+        Assert.Empty(GlyphFallback.FindMissing(primary, char.ConvertFromUtf32(codePoint), chain));
+    }
+
+    /// <summary>
     ///     Proves that an invisible character the primary face lacks is not looked up in the chain.
     /// </summary>
     [Fact]

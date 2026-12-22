@@ -44,6 +44,7 @@ sections:
                   - GlyphFallback_Resolve_FirstStage_MatchesDesignAndStyleOfPrimary
                   - GlyphFallback_Resolve_EmptyChain_OffersNoFallback
                   - GlyphFallback_Resolve_InvisibleCharacterMissingInPrimary_ReturnsPrimaryNotCovered
+                  - GlyphFallback_Resolve_InvisibleCharacterMappedByPrimary_ReturnsPrimaryCoveredButNeedsNoGlyph
                   - GlyphFallback_Resolve_ConcurrentCalls_AreDeterministic
                   - GlyphFallback_NullArguments_ThrowArgumentNullException
                   - GlyphResolution_Equality_ComparesFaceAndFlag
