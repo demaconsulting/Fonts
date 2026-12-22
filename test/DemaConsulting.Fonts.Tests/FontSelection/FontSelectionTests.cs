@@ -120,6 +120,61 @@ public class FontSelectionTests
     }
 
     /// <summary>
+    ///     Validates that the explicit faces of the caller win over the common-alias map when the aliases are on: a face
+    ///     of the additional faces and a face of the chain that have the name of an alias are found, the other aliases
+    ///     and the generic keywords are not affected.
+    /// </summary>
+    [Fact]
+    public void FontSelection_AliasMap_ExplicitFacesWinOverTheAliases()
+    {
+        // Arrange: a Segoe UI among the additional faces, a Verdana appended to the chain
+        var chain = SelectionTestFonts.StandardChain();
+        var segoe = SelectionTestFonts.Face("Segoe UI", name: "segoe-ui.ttf", codePoints: ['x']);
+        var verdana = SelectionTestFonts.Face("Verdana", name: "verdana.ttf", codePoints: ['x']);
+        var resolver = new FontResolver(
+            chain.Append([verdana]),
+            new FontResolverOptions { AdditionalFaces = [segoe], MapCommonAliasesToBundled = true });
+
+        // Act
+        var additional = resolver.Resolve("Segoe UI, Arial", false, false, out _);
+        var fromChain = resolver.Resolve("Verdana, Arial", false, false, out _);
+        var alias = resolver.Resolve("Arial", false, false, out _);
+        var keyword = resolver.Resolve("serif", false, false, out _);
+
+        // Assert
+        Assert.Equal((segoe, FontSource.AdditionalFace), (additional.Face, additional.Source));
+        Assert.Equal((verdana, FontSource.Bundled), (fromChain.Face, fromChain.Source));
+        Assert.Equal("Liberation Sans", alias.Family);
+        Assert.Equal("Liberation Serif", keyword.Family);
+    }
+
+    /// <summary>
+    ///     Validates that a text is split into runs of one face over the resolved primary face and the chain: the runs
+    ///     follow the resolution of each character, keep white space and marks with the previous run, and report the
+    ///     character that no face covers.
+    /// </summary>
+    [Fact]
+    public void FontSelection_SplitRuns_TextIsSplitByTheFacesOfTheChain()
+    {
+        // Arrange
+        var chain = SelectionTestFonts.StandardChain();
+        var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+        var primary = resolver.Resolve("Arial", false, false, out _).Face;
+        const string Text = "a \u221D\u0301 \u2717 \u274C \u4E2D";
+
+        // Act
+        var runs = GlyphFallback.SplitRuns(primary, Text, chain);
+
+        // Assert
+        Assert.Equal(
+            [
+                ("a ", "Liberation Sans", true), ("\u221D\u0301 ", "Noto Sans Math", true), ("\u2717 ", "Noto Sans Symbols 2", true),
+                ("\u274C ", "Noto Emoji", true), ("\u4E2D", "Liberation Sans", false),
+            ],
+            runs.Select(run => (Text.Substring(run.Start, run.Length), run.Face.Family, run.IsCovered)));
+    }
+
+    /// <summary>
     ///     Validates that a hostile family list never makes the resolver throw and always yields the default face.
     /// </summary>
     [Fact]

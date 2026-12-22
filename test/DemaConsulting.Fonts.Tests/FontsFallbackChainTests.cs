@@ -393,4 +393,100 @@ public class FontsFallbackChainTests
             () => Assert.Equal((regular, true), (own.Face, own.IsCovered)),
             () => Assert.False(notAsked.IsCovered));
     }
+
+    /// <summary>
+    ///     Validates the fallback list for a font that is not a face with the real chain: for a design and a style the
+    ///     list has the best face of each of the six stages, starting with the Liberation face of that design and style,
+    ///     and it is the list that a face with those traits gets.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FallbackCandidates_DesignAndStyle_AreTheBestFacesOfTheStages()
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+
+        // Act
+        var serifBold = chain.GetCandidates(serif: true, fixedPitch: false, bold: true, italic: false);
+        var monoItalic = chain.GetCandidates(serif: false, fixedPitch: true, bold: false, italic: true);
+        var forFace = chain.GetCandidates(SelectionTestFonts.Face("Some Font", bold: true, serif: true, name: "some.ttf"));
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(6, serifBold.Count),
+            () => Assert.Same(LiberationFonts.SerifBold, serifBold[0]),
+            () => Assert.Same(LiberationFonts.MonoItalic, monoItalic[0]),
+            () => Assert.Equal(serifBold, forFace),
+            () => Assert.Equal(
+                ["Noto Sans", "Noto Sans Math", "Noto Sans Symbols", "Noto Sans Symbols 2", "Noto Emoji"],
+                serifBold.Skip(1).Select(face => face.Family)));
+    }
+
+    /// <summary>
+    ///     Validates the explicit faces against the alias map with the real chain: a theme font that is called like a
+    ///     common font (Segoe UI) is found instead of Liberation Sans, whether it is registered as a named face or appended
+    ///     to the chain, while the other common names and the generic keywords still resolve to the bundled fonts.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FontResolver_ExplicitFaces_WinOverTheAliasMap()
+    {
+        // Arrange: a Segoe UI as bytes, as a named face and as a face that is appended to the chain
+        var segoe = FontFace.FromBytes(SelectionTestFonts.Font("Segoe UI", codePoints: ['x']), "segoe-ui.ttf");
+        var standard = FontFallbackChain.CreateStandard(Collections);
+        var named = new FontResolver(standard, new FontResolverOptions { AdditionalFaces = [segoe], MapCommonAliasesToBundled = true });
+        var appended = new FontResolver(standard.Append([segoe]), new FontResolverOptions { MapCommonAliasesToBundled = true });
+        var plain = new FontResolver(standard, new FontResolverOptions { MapCommonAliasesToBundled = true });
+
+        // Act
+        var fromNamed = named.Resolve("Segoe UI, Arial, sans-serif", false, false, out _);
+        var fromChain = appended.Resolve("Segoe UI, Arial, sans-serif", false, false, out _);
+        var withoutFace = plain.Resolve("Segoe UI, Arial, sans-serif", false, false, out _);
+        var helvetica = named.Resolve("Helvetica", false, false, out _);
+        var serif = named.Resolve("Georgia", false, false, out _);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal((segoe, FontSource.AdditionalFace), (fromNamed.Face, fromNamed.Source)),
+            () => Assert.Equal((segoe, FontSource.Bundled), (fromChain.Face, fromChain.Source)),
+            () => Assert.Same(LiberationFonts.SansRegular, withoutFace.Face),
+            () => Assert.Same(LiberationFonts.SansRegular, helvetica.Face),
+            () => Assert.Same(LiberationFonts.SerifRegular, serif.Face));
+    }
+
+    /// <summary>
+    ///     Validates the split of a text into runs with the real fonts, as a renderer uses it for a theme font that was
+    ///     read as bytes: the runs follow the characters that the theme font covers and those that the chain covers, the
+    ///     character that no face covers is reported as not covered, and a cache that is keyed by the face keeps one
+    ///     entry for each face, also for the same theme font read again.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_GlyphRuns_ThemeFontAndBundledFonts_AreSplitIntoRunsOfOneFace()
+    {
+        // Arrange: a theme font as bytes that covers x and a space, read twice, and the real chain
+        var content = SelectionTestFonts.Font("Brand Sans Pro", codePoints: ['x', ' ']);
+        var brand = FontFace.FromBytes(content, "Brand-Regular.ttf").WithFamily("Brand");
+        var again = FontFace.FromBytes((byte[])content.Clone(), "again.ttf").WithFamily("Brand");
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        const string Text = "x \u2713 \u274C \u4E2D x";
+
+        // Act
+        var runs = GlyphFallback.SplitRuns(brand, Text, chain);
+        var againRuns = GlyphFallback.SplitRuns(again, Text, chain);
+        var cache = new Dictionary<FontFace, int>();
+        foreach (var run in runs.Concat(againRuns))
+        {
+            cache[run.Face] = cache.GetValueOrDefault(run.Face) + 1;
+        }
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(
+                [
+                    ("x ", "Brand", true), ("\u2713 ", "Noto Sans Math", true), ("\u274C ", "Noto Emoji", true),
+                    ("\u4E2D ", "Brand", false), ("x", "Brand", true),
+                ],
+                runs.Select(run => (Text.Substring(run.Start, run.Length), run.Face.Family, run.IsCovered))),
+            () => Assert.Equal(runs, againRuns),
+            () => Assert.Equal(3, cache.Count),
+            () => Assert.Equal(6, cache[brand]));
+    }
 }

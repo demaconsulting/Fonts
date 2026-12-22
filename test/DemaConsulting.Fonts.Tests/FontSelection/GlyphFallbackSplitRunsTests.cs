@@ -157,7 +157,7 @@ public class GlyphFallbackSplitRunsTests
     ///     covers the mark, and that they do not change the coverage of the run.
     /// </summary>
     [Fact]
-    public void GlyphFallback_SplitRuns_CombiningMarksAndIgnorables_AttachToThePreviousRun()
+    public void GlyphFallback_SplitRuns_CombiningMarksAndInvisibleCharacters_AttachToThePreviousRun()
     {
         // Arrange: marks and invisible characters after a character of Liberation Sans, after a primary character, and
         // after a character that nobody covers

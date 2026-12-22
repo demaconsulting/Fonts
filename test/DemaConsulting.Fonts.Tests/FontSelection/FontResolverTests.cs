@@ -559,7 +559,7 @@ public class FontResolverTests
     public void FontResolver_Resolve_AdditionalFaceNamedLikeAnAlias_WinsOverTheAliasMap()
     {
         // Arrange: a real Segoe UI among the additional faces, and a face that is called "monospace"
-        var segoe = SelectionTestFonts.Face("Segoe UI", name: "segoeui.ttf", codePoints: ['x']);
+        var segoe = SelectionTestFonts.Face("Segoe UI", name: "segoe-ui.ttf", codePoints: ['x']);
         var monospace = SelectionTestFonts.Face("monospace", name: "mono.ttf");
         var resolver = new FontResolver(
             Chain,
@@ -589,8 +589,8 @@ public class FontResolverTests
     public void FontResolver_Resolve_ChainFaceNamedLikeAnAlias_WinsOverTheAliasMap()
     {
         // Arrange: a regular and a bold Segoe UI appended to the chain
-        var regular = SelectionTestFonts.Face("Segoe UI", name: "segoeui.ttf", codePoints: ['x']);
-        var bold = SelectionTestFonts.Face("Segoe UI", bold: true, name: "segoeuib.ttf", codePoints: ['x']);
+        var regular = SelectionTestFonts.Face("Segoe UI", name: "segoe-ui.ttf", codePoints: ['x']);
+        var bold = SelectionTestFonts.Face("Segoe UI", bold: true, name: "segoe-ui-bold.ttf", codePoints: ['x']);
         var chain = Chain.Append([regular, bold]);
         var options = new FontResolverOptions { MapCommonAliasesToBundled = true };
         var resolver = new FontResolver(chain, options);

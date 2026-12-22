@@ -354,15 +354,22 @@ public class FontsTests
     }
 
     /// <summary>
-    ///     Validates that a font that forbids embedding is reported as not embeddable, from the font data of a file, of
-    ///     bytes, and of a package.
+    ///     Validates that a font that forbids embedding is reported as not embeddable, and that a font that sets several
+    ///     usage permissions (the least restrictive applies) or none is embeddable, from the font data of bytes.
     /// </summary>
     [Fact]
     public void Fonts_SystemIntegration_Embeddable_RestrictedLicenseFont_IsNotEmbeddable()
     {
-        // Arrange: a font with the restricted-license embedding bit and one that allows embedding
+        // Arrange: a font with the restricted-license embedding bit, one that sets it with the editable and the
+        // preview-and-print bits too (fsType 14), one that allows embedding, and one with bitmap-only embedding
         var restricted = SyntheticFontBuilder.MinimalValid()
             .AddTable("OS/2", SyntheticFontBuilder.Os2(400, 0, fsType: 0x0002))
+            .Build();
+        var several = SyntheticFontBuilder.MinimalValid()
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(400, 0, fsType: 0x000E))
+            .Build();
+        var bitmapOnly = SyntheticFontBuilder.MinimalValid()
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(400, 0, fsType: 0x0200))
             .Build();
         var open = SyntheticFontBuilder.MinimalValid()
             .AddTable("OS/2", SyntheticFontBuilder.Os2(400, 0, fsType: 0))
@@ -370,12 +377,17 @@ public class FontsTests
 
         // Act
         var restrictedFace = FontFace.FromBytes(restricted, "Restricted.ttf");
+        var severalFace = FontFace.FromBytes(several, "Several.ttf");
+        var bitmapOnlyFace = FontFace.FromBytes(bitmapOnly, "BitmapOnly.ttf");
         var openFace = FontFace.FromBytes(open, "Open.ttf");
 
         // Assert: the raw bits and the decision
         Assert.Multiple(
             () => Assert.False(restrictedFace.IsEmbeddable),
             () => Assert.Equal((ushort)2, restrictedFace.FsType),
+            () => Assert.True(severalFace.IsEmbeddable),
+            () => Assert.Equal((ushort)14, severalFace.FsType),
+            () => Assert.False(bitmapOnlyFace.IsEmbeddable),
             () => Assert.True(openFace.IsEmbeddable));
     }
 

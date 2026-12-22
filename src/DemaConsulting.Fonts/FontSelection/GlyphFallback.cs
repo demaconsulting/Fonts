@@ -289,7 +289,7 @@ public static class GlyphFallback
     ///     Tells whether a code point is a combining mark (general category <c>Mn</c>, <c>Me</c>, or <c>Mc</c>).
     /// </summary>
     /// <param name="codePoint">The code point; a valid code point that is not a surrogate.</param>
-    /// <returns><see langword="true"/> for a nonspacing, enclosing, or spacing combining mark.</returns>
+    /// <returns><see langword="true"/> for a non-spacing, enclosing, or spacing combining mark.</returns>
     private static bool IsCombiningMark(int codePoint) =>
         GetCategory(codePoint) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.SpacingCombiningMark;
 
