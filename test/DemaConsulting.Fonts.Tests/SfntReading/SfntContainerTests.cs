@@ -607,16 +607,35 @@ public class SfntContainerTests
     }
 
     /// <summary>
-    ///     Proves that TryReadTtcHeader rejects a face offset that lies beyond the data.
+    ///     Proves that a face offset beyond the data is reported as it is and rejected when that face is parsed, without
+    ///     affecting the other faces.
     /// </summary>
     [Fact]
-    public void SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_ThrowsInvalidDataException()
+    public void SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_RejectedWhenThatFaceIsParsed()
     {
-        // Arrange: a one-face header whose single offset points far beyond the data
-        var buffer = new List<byte>(BuildTtcHeaderPrefix(1));
-        SyntheticFontBuilder.WriteUInt32(buffer, 0xFFFFFF00);
+        // Arrange: a two-face collection whose second face offset is overwritten with an offset far beyond the data, and a
+        // copy where it does not fit an int
+        var ttc = SyntheticFontBuilder.Ttc(new[] { BuildMinimalFont(), BuildMinimalFont() });
+        var beyond = (byte[])ttc.Clone();
+        beyond[16] = 0x00;
+        beyond[17] = 0x10;
+        beyond[18] = 0x00;
+        beyond[19] = 0x00;
+        var hugeOffset = (byte[])ttc.Clone();
+        hugeOffset[16] = 0xFF;
+        hugeOffset[17] = 0xFF;
+        hugeOffset[18] = 0xFF;
+        hugeOffset[19] = 0x00;
 
-        // Act/Assert: reading the header throws
-        Assert.Throws<InvalidDataException>(() => SfntContainer.TryReadTtcHeader(buffer.ToArray(), out _));
+        // Act: read the headers and parse every face
+        Assert.True(SfntContainer.TryReadTtcHeader(beyond, out var beyondOffsets));
+        Assert.True(SfntContainer.TryReadTtcHeader(hugeOffset, out var hugeOffsets));
+
+        // Assert: the header is accepted and reports the offsets, the first face parses, and the damaged face is rejected
+        Assert.Equal(0x00100000, beyondOffsets[1]);
+        Assert.Equal(int.MaxValue, hugeOffsets[1]);
+        Assert.True(SfntContainer.Parse(beyond, beyondOffsets[0]).TryGetTable("head", out _));
+        Assert.Throws<InvalidDataException>(() => SfntContainer.Parse(beyond, beyondOffsets[1]));
+        Assert.Throws<InvalidDataException>(() => SfntContainer.Parse(hugeOffset, hugeOffsets[1]));
     }
 }

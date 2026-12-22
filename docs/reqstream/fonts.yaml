@@ -153,6 +153,7 @@ sections:
         children:
           - Fonts-SfntReading-Structure
           - Fonts-SfntReading-HeaderRead
+          - Fonts-SfntReading-Robustness
         tests:
           - Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData
 

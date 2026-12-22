@@ -71,8 +71,14 @@ data, so that the face of a file or of a resource can be described without loadi
 an error; only a structural problem of the container, or a face that lacks the tables of a usable font, is an error.
 
 **Robustness is a design property of the subsystem.** Each unit validates every offset and every count against the data
-length before it sizes an allocation or a loop from it, never uses unchecked 32-bit arithmetic on file values, and
-reports malformed data as `InvalidDataException`. The subsystem tests (see *SfntReading Verification Design*) exercise
-this with malformed variants of synthetic fonts.
+length before it sizes an allocation or a loop from it, never uses unchecked 32-bit arithmetic on file values, bounds
+its work whatever the file declares (a name table above 1 MiB makes a face malformed, a `cmap` table above 4 MiB is
+ignored, at most 32 distinct `cmap` subtables are tried, and a format 12 subtable of more than 65536 groups is
+rejected), and reports malformed data as `InvalidDataException`. There are two paths that read the same format: the
+in-memory readers (the container with the table readers, for data that is already in memory) and the stream reader (for
+files and resources, reading header bytes only). They share the table readers and the primitives, and they must give the
+same answer for every face that the stream reader accepts; the subsystem tests (see *SfntReading Verification Design*)
+check this, and the exception contract, on damaged copies of the real fonts of the font packages and of synthetic
+collections.
 
 **Threading:** all units are immutable or stateless, so they are safe to use from several threads at once.

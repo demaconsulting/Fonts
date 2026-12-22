@@ -54,13 +54,14 @@ sections:
                 title: >-
                   The SfntContainer unit shall report the position of the offset table of every face of a TrueType
                   Collection, shall let each face be parsed on its own with table offsets that are absolute from the
-                  start of the file, shall report false for data that is not a collection, and shall throw
-                  InvalidDataException for a collection header that is truncated, declares no face, declares more faces
-                  than the data can hold, or points outside the data.
+                  start of the file, shall report false for data that is not a collection, shall throw
+                  InvalidDataException for a collection header that is truncated, declares no face, or declares more
+                  faces than the data can hold, and shall reject a face whose offset lies outside the data when that
+                  face is parsed, without affecting the other faces.
                 justification: |
                   A collection file holds several faces; a reader must be able to address each one, and a collection
                   header is untrusted input whose face count must never size an allocation before it is checked against
-                  the data.
+                  the data. One damaged face must not make the other faces of the collection unusable.
                 tests:
                   - SfntContainer_TryReadTtcHeader_WellFormedContainer_ReturnsFaceOffsets
                   - SfntContainer_TryReadTtcHeader_NonTtcFont_ReturnsFalse
@@ -71,7 +72,7 @@ sections:
                   - SfntContainer_TryReadTtcHeader_ZeroFonts_ThrowsInvalidDataException
                   - SfntContainer_TryReadTtcHeader_TruncatedFaceOffsetTable_ThrowsInvalidDataException
                   - SfntContainer_TryReadTtcHeader_FaceCountFarBeyondData_ThrowsInvalidDataException
-                  - SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_ThrowsInvalidDataException
+                  - SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_RejectedWhenThatFaceIsParsed
 
               - id: Fonts-SfntContainer-RangeCheck
                 title: >-

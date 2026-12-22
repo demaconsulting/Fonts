@@ -76,6 +76,16 @@
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
   </ItemGroup>
 
+  <!-- The font packages: used only as a source of real fonts for the robustness tests of the font readers (the bundled
+       fonts are the seeds that are truncated and corrupted); every unit test uses synthetic fonts or the sample files. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.Liberation\DemaConsulting.Fonts.Liberation.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoEmoji\DemaConsulting.Fonts.NotoEmoji.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoMath\DemaConsulting.Fonts.NotoMath.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSans\DemaConsulting.Fonts.NotoSans.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSymbols\DemaConsulting.Fonts.NotoSymbols.csproj" />
+  </ItemGroup>
+
   <!-- Sample font data: tiny stand-ins (not fonts) that the tests embed in this assembly, so that the core library is
        tested without any font package. The tests know the length and SHA-256 of each file. -->
   <ItemGroup>

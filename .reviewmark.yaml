@@ -143,6 +143,7 @@ reviews:
       - "docs/design/fonts/sfnt-reading.md"                                 # subsystem design
       - "docs/verification/fonts/sfnt-reading.md"                           # subsystem verification
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingTests.cs"   # subsystem tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingRobustnessTests.cs"  # robustness tests
       - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
 
   # Fonts-SfntReading-SfntContainer Review (one per unit)

@@ -23,7 +23,9 @@ System tests reside in `FontsTests.cs` within the `DemaConsulting.Fonts.Tests` p
   .NET Framework 4.8.1 (Windows only) and .NET 8 to 11
 - **Dependencies**: No external services, databases, or network access required; the sample data is embedded in the test
   assembly, and the readers of font files are also tested with synthetic fonts that the shared test support
-  (`test/TestSupport/SyntheticFontBuilder.cs`) builds in memory, so no third-party font file is needed
+  (`test/TestSupport/SyntheticFontBuilder.cs`) builds in memory, so no third-party font file is needed for the unit and
+  system tests. The test project references the five font packages as a source of real fonts for one purpose only: the
+  robustness tests of the SfntReading subsystem damage the bundled fonts (see *SfntReading Verification Design*)
 - **Isolation**: Each test method builds its own collection and faces; no shared state between tests
 - **Package assertion**: FileAssert (`.fileassert.yaml`, tag `package`) inspects the `.nupkg` archive after
   `dotnet pack`

@@ -74,6 +74,26 @@ sections:
               - SfntReading_Coverage_CollectionFaces_CoverageIsReadFromEachFace
               - SfntReading_Coverage_FaceWithoutUsableCmap_CoversNothing
 
+          - id: Fonts-SfntReading-Robustness
+            title: >-
+              The SfntReading subsystem shall, for font data that is damaged in any way (cut short, with bits flipped,
+              with the offset table or the table directory rewritten, with the bytes of a header table overwritten, or a
+              damaged collection), either accept it or report it as invalid data, from every reader and without any
+              other exception, and the stream reader and the in-memory readers shall agree on every face that the stream
+              reader accepts.
+            justification: |
+              Font files are untrusted and a defect in a binary parser is usually found by damaged input, not by the
+              inputs that the author thought of; the property that damaged data never causes anything but a clean
+              rejection, and never a different answer on the two reading paths, is verified with a deterministic,
+              bounded, seeded set of damaged real fonts.
+            tests:
+              - SfntReading_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_RewrittenDirectoryOfBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_CorruptedTablesOfBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_DamagedCollections_FailOnlyWithInvalidData
+              - SfntReading_Robustness_UndamagedBundledFonts_AreAcceptedAndReadersAgree
+
           - id: Fonts-SfntReading-HeaderRead
             title: >-
               The SfntReading subsystem shall report the number of faces of a font file, the names, style, and character

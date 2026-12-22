@@ -12,8 +12,22 @@ with no collaborators outside the subsystem. The subsystem is `internal`, so the
 visibility of the library to the test assembly; the public face API (verified in its own unit and in the system tests)
 reaches the same code.
 
-The subsystem tests reside in `SfntReadingTests.cs` within the `DemaConsulting.Fonts.Tests` project, in the folder
-`SfntReading/` next to the unit tests of the subsystem.
+The subsystem tests reside in `SfntReadingTests.cs` and `SfntReadingRobustnessTests.cs` within the
+`DemaConsulting.Fonts.Tests` project, in the folder `SfntReading/`.
+
+The robustness tests are property-style: they damage fonts in many deterministic ways and check one property of the
+whole subsystem, the exception contract, instead of one expected result. The 17 fonts of the five font packages are the
+seeds (real fonts are the best source of structurally rich input), so the test project references the font packages as a
+**source of test data only**; the code under test never depends on them, and the unit tests keep using synthetic fonts.
+Each test uses a fixed seed with a small hand-written generator (SplitMix64, so that the same damage is produced on
+every runtime) and a fixed number of mutations, so that the work is bounded by construction, and nothing is asserted
+about time: the xUnit timeout is only a watchdog against a reader that loops. A failure names the font, the mutation,
+and the seed, so that it can be reproduced and turned into a named regression test. The oracle is the contract of the
+subsystem: only `InvalidDataException` may come out of a reader, the table readers do not throw at all for a range that
+the directory validated, a face that the stream reader accepts is accepted by the in-memory readers too with identical
+names, style, and coverage (for 128 ASCII code points, samples of every range, invalid values, and 64 seeded random code
+points), and each test checks that its damage both spared and broke fonts, so that it cannot silently stop damaging
+anything.
 
 ### Test Environment
 
@@ -37,6 +51,25 @@ malformed input must fail with `InvalidDataException` and with no other exceptio
 Wraps three synthetic faces (one with a `name` table, one with CFF outlines) in a collection, reads the collection
 header, parses every face through its own offset, and asserts that each face reports its own tables and that every table
 range lies inside the file.
+
+#### Fonts-SfntReading-Robustness: Damaged Fonts
+
+**Tests**: `SfntReading_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData`,
+`SfntReading_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData`,
+`SfntReading_Robustness_RewrittenDirectoryOfBundledFonts_FailOnlyWithInvalidData`,
+`SfntReading_Robustness_CorruptedTablesOfBundledFonts_FailOnlyWithInvalidData`,
+`SfntReading_Robustness_DamagedCollections_FailOnlyWithInvalidData`,
+`SfntReading_Robustness_UndamagedBundledFonts_AreAcceptedAndReadersAgree`
+
+For each of the 17 bundled fonts: 60 cut lengths (twelve at structural boundaries: the offset table, the directory, the
+last byte; the rest seeded), 400 copies with one to three flipped bits (six in ten in the first 4 KB), 150 copies with
+the version, the table count, or the offset or length of one directory entry replaced by a value that tends to break
+bounds arithmetic (`0`, `0x7FFFFFFF`, `0xFFFFFFFF`, the file length plus or minus one, random), and 40 copies for each
+of the `name`, `cmap`, `OS/2`, `post`, `head`, and `maxp` tables with up to 16 bytes inside the table overwritten with
+random or extreme bytes. A synthetic collection of three faces is truncated, bit flipped, and overwritten in its header
+1500 times and every face (and a nonexistent fourth) is read. Every copy is read with the stream reader and with the
+in-memory readers. The last test asserts that the 17 undamaged fonts are accepted with a family name and that the two
+paths agree on them.
 
 #### Fonts-SfntReading-HeaderRead: Count, Names, Style, And Coverage From A Stream
 

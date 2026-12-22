@@ -185,7 +185,10 @@ internal sealed class SfntContainer
     /// <remarks>
     ///     Deliberately light: only the fixed header prefix and the face offset table are read; no face's own offset
     ///     table or table directory is parsed. Callers parse one face on demand with <see cref="Parse(byte[], int)"/>.
-    ///     The face offsets are only checked to lie within the data; the face itself is validated when it is parsed.
+    ///     The face offsets are not checked against the data here (a face offset that lies outside the data is reported
+    ///     when that face is parsed), so that one damaged face does not make the other faces of the collection unreadable,
+    ///     which is also how a stream reader that reads one face offset at a time behaves. An offset that does not fit an
+    ///     <see cref="int"/> is reported as <see cref="int.MaxValue"/>, which <see cref="Parse(byte[], int)"/> rejects.
     /// </remarks>
     /// <param name="data">The complete font file. Must not be null.</param>
     /// <param name="faceOffsets">
@@ -199,7 +202,7 @@ internal sealed class SfntContainer
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> is null.</exception>
     /// <exception cref="InvalidDataException">
     ///     Thrown when the data begins with the <c>ttcf</c> tag but is too short for the fixed header prefix or the
-    ///     declared face offset table, when it declares no faces, or when a face offset lies outside the data.
+    ///     declared face offset table, or when it declares no faces.
     /// </exception>
     public static bool TryReadTtcHeader(byte[] data, out IReadOnlyList<int> faceOffsets)
     {
@@ -231,13 +234,7 @@ internal sealed class SfntContainer
         var offsets = new int[numFonts];
         for (var index = 0; index < offsets.Length; index++)
         {
-            var offset = ReadUInt32(data, TtcHeaderPrefixSize + (index * 4));
-            if (offset > data.Length)
-            {
-                throw new InvalidDataException("A 'ttcf' face offset exceeds the font data bounds.");
-            }
-
-            offsets[index] = (int)offset;
+            offsets[index] = (int)Math.Min(ReadUInt32(data, TtcHeaderPrefixSize + (index * 4)), int.MaxValue);
         }
 
         faceOffsets = offsets;

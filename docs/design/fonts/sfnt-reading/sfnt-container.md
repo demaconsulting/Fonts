@@ -54,7 +54,10 @@ file are absolute, so only the start of the offset table selects the face. Preco
 Returns false (with an empty list) unless the data starts with `'ttcf'`. For a collection it reads the face count,
 requires at least one face and that the whole face offset table fits in the data (checked in `long` arithmetic
 **before** the array for the offsets is allocated, so a header that declares four billion faces cannot allocate
-anything), and returns the offset of each face after checking that it lies inside the data. It does not parse any face.
+anything), and returns the offset of each face. An offset is not checked against the data here: an offset that lies
+outside the data is reported as it is (clamped to `int.MaxValue` when it does not fit an `int`) and is rejected by
+`Parse` when that face is parsed, so that one damaged face does not make the other faces of the collection unusable. It
+does not parse any face.
 
 ##### TryGetTable(string tag, out (int Offset, int Length) range)
 
@@ -112,4 +115,8 @@ The unit is a port of the table directory reader of the font code of the CanvasN
 - `ReadTag` builds the tag with a character array because `string.Create` does not exist on .NET Standard 2.0, and the
   empty face offset list is `Array.Empty<int>()` because collection expressions for `IReadOnlyList<T>` are not used in
   the library.
+- `TryReadTtcHeader` does not reject a face offset that lies outside the data (the source did): the offset is reported
+  and `Parse` rejects it when that face is parsed. This makes the in-memory reader behave like the stream reader, which
+  reads one face offset at a time (reading the whole offset table of a collection would make the I/O depend on the
+  file), and one damaged face no longer makes the other faces of the collection unreadable.
 - The documentation no longer refers to renderer types.
