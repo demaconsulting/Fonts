@@ -72,6 +72,69 @@ public class GenericFontFamiliesTests
     }
 
     /// <summary>
+    ///     Proves that the serif and monospace families that this library adds to the alias table of CanvasNet (so that
+    ///     they do not fall back to the sans-serif design) are classified with the alias option only, in any case.
+    /// </summary>
+    /// <param name="name">The family name.</param>
+    /// <param name="serif">Whether the serif design is expected.</param>
+    /// <param name="fixedPitch">Whether the monospace design is expected.</param>
+    [Theory]
+    [InlineData("noto serif", true, false)]
+    [InlineData("Noto Serif", true, false)]
+    [InlineData("dejavu serif", true, false)]
+    [InlineData("DejaVu Serif", true, false)]
+    [InlineData("Constantia", true, false)]
+    [InlineData("Baskerville", true, false)]
+    [InlineData("Charter", true, false)]
+    [InlineData("Source Serif Pro", true, false)]
+    [InlineData("Droid Serif", true, false)]
+    [InlineData("Hoefler Text", true, false)]
+    [InlineData("Didot", true, false)]
+    [InlineData("Century Schoolbook", true, false)]
+    [InlineData("Bookman Old Style", true, false)]
+    [InlineData("noto sans mono", false, true)]
+    [InlineData("Noto Sans Mono", false, true)]
+    [InlineData("noto mono", false, true)]
+    [InlineData("Noto Mono", false, true)]
+    [InlineData("Source Code Pro", false, true)]
+    [InlineData("Fira Code", false, true)]
+    [InlineData("Fira Mono", false, true)]
+    [InlineData("Cascadia Code", false, true)]
+    [InlineData("Cascadia Mono", false, true)]
+    [InlineData("JetBrains Mono", false, true)]
+    [InlineData("Roboto Mono", false, true)]
+    [InlineData("Ubuntu Mono", false, true)]
+    [InlineData("SF Mono", false, true)]
+    [InlineData("Andale Mono", false, true)]
+    [InlineData("Lucida Sans Typewriter", false, true)]
+    public void GenericFontFamilies_TryClassify_AddedSerifAndMonospaceAliases_AreClassifiedOnlyWhenRequested(string name, bool serif, bool fixedPitch)
+    {
+        // Arrange: the name, classified without and with the common aliases
+        // Act: classify the name both ways
+        var without = GenericFontFamilies.TryClassify(name, includeCommonAliases: false, out _, out _);
+        var with = GenericFontFamilies.TryClassify(name, includeCommonAliases: true, out var withSerif, out var withFixed);
+
+        // Assert: the name is an alias of the expected design
+        Assert.False(without);
+        Assert.True(with);
+        Assert.Equal((serif, fixedPitch), (withSerif, withFixed));
+    }
+
+    /// <summary>
+    ///     Proves that <c>Noto Sans</c> is not an alias, so that a resolver finds the real bundled Noto Sans by name.
+    /// </summary>
+    [Fact]
+    public void GenericFontFamilies_TryClassify_NotoSans_IsNotAnAlias()
+    {
+        // Arrange: the family names of the bundled Noto fonts
+        // Act / Assert: none of the Noto Sans names is an alias (only the serif and monospace families are)
+        foreach (var name in new[] { "Noto Sans", "noto sans", "Noto Sans Math", "Noto Sans Symbols", "Noto Emoji" })
+        {
+            Assert.False(GenericFontFamilies.TryClassify(name, includeCommonAliases: true, out _, out _), name);
+        }
+    }
+
+    /// <summary>
     ///     Proves that an unknown, null, empty or padded name is not classified (nothing is trimmed or folded).
     /// </summary>
     /// <param name="name">The family name.</param>

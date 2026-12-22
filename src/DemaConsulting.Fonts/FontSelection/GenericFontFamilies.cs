@@ -15,9 +15,14 @@ namespace DemaConsulting.Fonts;
 ///         names. A caller that wants
 ///         well-known family names to resolve the same way on every machine can also ask for the <i>common
 ///         aliases</i>: names such as <c>Arial</c>, <c>Helvetica</c> and <c>Segoe UI</c> (sans-serif), <c>Times New
-///         Roman</c> and <c>Georgia</c> (serif), <c>Courier New</c> and <c>Consolas</c> (monospace), and the three
+///         Roman</c>, <c>Georgia</c>, <c>Noto Serif</c> and <c>DejaVu Serif</c> (serif), <c>Courier New</c>,
+///         <c>Consolas</c>, <c>Noto Sans Mono</c> and <c>Source Code Pro</c> (monospace), and the three
 ///         Liberation family names <c>Liberation Sans</c>, <c>Liberation Serif</c> and <c>Liberation Mono</c>. Names
-///         are compared ignoring case (ordinal), and nothing else is folded.
+///         are compared ignoring case (ordinal), and nothing else is folded. <c>Noto Sans</c> is not an alias: the Noto
+///         Sans package provides the real font, which a <see cref="FontResolver"/> finds by name. The alias table is the
+///         table of CanvasNet plus serif and monospace families that CanvasNet does not recognize, so that they would
+///         resolve to the sans-serif default (<c>Noto Serif</c>, <c>DejaVu Serif</c>, <c>Noto Sans Mono</c>,
+///         <c>Noto Mono</c>, <c>Source Code Pro</c>, <c>Fira Code</c>, <c>Cascadia Code</c>, and a few more).
 ///     </para>
 ///     <para>
 ///         <b>Splitting.</b> <see cref="SplitFamilyList"/> reads the list left to right: a comma ends a family
@@ -85,17 +90,30 @@ public static class GenericFontFamilies
     };
 
     /// <summary>The common alias names (beyond the keywords) that select serif.</summary>
+    /// <remarks>
+    ///     The first line of names is the list of CanvasNet; the names after it are additions of this library (see
+    ///     <see cref="TryClassify"/>), so that these serif families do not fall back silently to a sans-serif design.
+    ///     <c>noto sans</c> is deliberately not an alias: the Noto Sans package provides the real font.
+    /// </remarks>
     private static readonly HashSet<string> SerifAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         "times", "times new roman", "georgia", "liberation serif", "palatino", "palatino linotype", "book antiqua",
         "cambria", "garamond",
+        "noto serif", "dejavu serif", "constantia", "baskerville", "charter", "source serif pro", "droid serif",
+        "hoefler text", "didot", "century schoolbook", "bookman old style",
     };
 
     /// <summary>The common alias names (beyond the keywords) that select monospace.</summary>
+    /// <remarks>
+    ///     The first lines of names are the list of CanvasNet; the names after them are additions of this library (see
+    ///     <see cref="TryClassify"/>), so that these monospace families do not fall back silently to a sans-serif design.
+    /// </remarks>
     private static readonly HashSet<string> MonospaceAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         "courier", "courier new", "menlo", "consolas", "monaco", "lucida console", "liberation mono",
         "dejavu sans mono",
+        "noto sans mono", "noto mono", "source code pro", "fira code", "fira mono", "cascadia code", "cascadia mono",
+        "jetbrains mono", "roboto mono", "ubuntu mono", "sf mono", "andale mono", "lucida sans typewriter",
     };
 
     /// <summary>
