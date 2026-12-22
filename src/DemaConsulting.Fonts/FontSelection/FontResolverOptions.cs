@@ -33,15 +33,22 @@ namespace DemaConsulting.Fonts;
 public sealed record FontResolverOptions
 {
     /// <summary>
-    ///     Gets the named faces of the caller, searched by family name before the additional directories, the installed
-    ///     fonts, and the chain; empty by default. A theme or brand font goes here.
+    ///     Gets the named faces of the caller, searched by family name before a common alias, the additional directories,
+    ///     the installed fonts, and the chain; empty by default. A theme or brand font goes here.
     /// </summary>
     /// <remarks>
     ///     <para>
     ///     A face is found when a family list names its <see cref="FontFace.Family"/> (compared ignoring case; use
-    ///     <see cref="FontFace.WithFamily"/> to give a face the name that the documents use), in the style that is closest
+    ///     <see cref="FontFace.WithFamily"/> to give a face the name that the documents use and
+    ///     <see cref="FontFace.WithStyle"/> to give it the style of its slot), in the style that is closest
     ///     to the request, the first face of equal closeness winning, exactly as in the other sources. The result has the
     ///     source <see cref="FontSource.AdditionalFace"/>.
+    ///     </para>
+    ///     <para>
+    ///     The order of a lookup of one family is: a CSS generic keyword, these faces, a common alias (when
+    ///     <see cref="MapCommonAliasesToBundled"/> is set), the additional directories, the installed fonts, the chain.
+    ///     A face of this list therefore wins over the common alias of its name (a real <c>Segoe UI</c> here is found, and
+    ///     is not replaced by Liberation Sans), but not over a generic keyword (a face named <c>serif</c> is never used).
     ///     </para>
     ///     <para>
     ///     These faces are <b>never the default</b>: they are not part of the fallback chain, so they never answer the
@@ -55,10 +62,12 @@ public sealed record FontResolverOptions
     ///     fallback for every character; <see cref="FontFallbackChain.Prepend"/> would make it the default.)
     ///     </para>
     ///     <para>
-    ///     <see cref="EmbeddableOnly"/> applies: a face that forbids embedding is treated as not found. The faces must
-    ///     not contain <see langword="null"/>, and not two faces of the same family (ignoring case) and the same bold and
-    ///     italic flags, the rule of <see cref="FontCollection"/>; the resolver throws <see cref="ArgumentException"/>
-    ///     when it is created. The resolver copies the list, so changing it afterwards has no effect. Faces made by
+    ///     <see cref="EmbeddableOnly"/> does <b>not</b> filter these faces: the caller supplied them, and the caller
+    ///     reports a theme font that may not be embedded (check <see cref="FontFace.IsEmbeddable"/> of the result). The
+    ///     list is copied when the resolver is created, so changing it afterwards has no effect. A <see langword="null"/>
+    ///     list makes the resolver throw <see cref="ArgumentNullException"/> and a <see langword="null"/> face makes it
+    ///     throw <see cref="ArgumentException"/>. When two faces have the same family (ignoring case) and the same style,
+    ///     the first one in the list wins; this is not an error. Faces made by
     ///     <see cref="FontFace.FromBytes(byte[], string, int)"/>, <see cref="FontFace.FromFile"/>, and
     ///     <see cref="FontFace.ReadFaces(string)"/> have read their headers already.
     ///     </para>
@@ -87,7 +96,9 @@ public sealed record FontResolverOptions
     ///     <c>Times New Roman</c>, <c>Courier New</c>, ...) resolve to the bundled Liberation font of their design
     ///     <i>before</i> any directory or installed font is consulted, so that those names give the same result on
     ///     every machine; <see langword="false"/> by default (the names are then looked up like any other family).
-    ///     The CSS generic keywords always resolve to the bundled fonts.
+    ///     The CSS generic keywords always resolve to the bundled fonts. A face that the caller supplied under exactly
+    ///     the name of an alias (in <see cref="AdditionalFaces"/>, or in the fallback chain) is found instead of the
+    ///     alias: the explicit face wins.
     /// </summary>
     public bool MapCommonAliasesToBundled { get; init; }
 
@@ -98,11 +109,12 @@ public sealed record FontResolverOptions
     public FontScanLimits ScanLimits { get; init; } = new();
 
     /// <summary>
-    ///     Gets a value indicating whether a face from the additional faces, from an additional directory, or from the
-    ///     installed fonts is used only when its font license allows embedding (<see cref="FontFace.IsEmbeddable"/>);
+    ///     Gets a value indicating whether a face from an additional directory or from the installed fonts is used only
+    ///     when its font license allows embedding (<see cref="FontFace.IsEmbeddable"/>);
     ///     <see langword="false"/> by default. Set it when the result is embedded in a document (a PDF, for example): a
     ///     face that forbids embedding then behaves as if it were not found, and the resolver goes on with the next family
-    ///     of the list. The faces of the fallback chain are not filtered; the caller decides what the chain holds.
+    ///     of the list. The faces of the fallback chain and the <see cref="AdditionalFaces"/> are not filtered: the caller
+    ///     decides what they hold and reports the problem (see <see cref="FontFace.IsEmbeddable"/>).
     /// </summary>
     public bool EmbeddableOnly { get; init; }
 }

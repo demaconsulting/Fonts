@@ -110,7 +110,7 @@ public static class FontDirectoryScanner
     ///     reported; on the second, case variants of one file count as two. The paths that are compared are absolute and
     ///     normalized (<see cref="Path.GetFullPath(string)"/>), so a trailing separator, a <c>.</c> or <c>..</c> segment, or
     ///     a doubled separator in a root does not make a file a different one. The rule is defined once, in
-    ///     <c>FontPathIdentity</c>, which <see cref="FontFace.Equals(FontFace)"/> and <see cref="FontFace.DataKey"/> use too.
+    ///     <c>FontPathIdentity</c>, which <see cref="FontFace.Equals(FontFace)"/> uses too.
     /// </remarks>
     private static readonly StringComparer PathIdentity = FontPathIdentity.Comparer;
 

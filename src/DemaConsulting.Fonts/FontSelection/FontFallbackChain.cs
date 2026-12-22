@@ -12,7 +12,7 @@ namespace DemaConsulting.Fonts;
 ///         styles of Noto Sans, or the twelve Liberation faces). For a request, a stage offers <i>one</i> face: the one
 ///         whose design (sans-serif, serif, or monospace) and style (bold, italic) are closest to the face the caller
 ///         chose, the first of equals winning. The candidates of a chain are therefore the best face of each stage, in
-///         stage order, without the chosen face itself (see <see cref="GetCandidates"/>).
+///         stage order, without the chosen face itself (see <see cref="GetCandidates(FontFace)"/>).
 ///     </para>
 ///     <para>
 ///         <b>The standard chain.</b> <see cref="CreateStandard(FontCollection[])"/> builds the chain that this library
@@ -243,10 +243,12 @@ public sealed class FontFallbackChain
     ///     families decides which family wins where several cover a character. A large list (every installed font) makes a
     ///     long chain; the faces of a family are only asked when the earlier stages do not cover the character. The faces
     ///     of the chain take part in the glyph fallback for every request, and a <see cref="FontResolver"/> searches
-    ///     them by name only after its additional faces, directories, and installed fonts: a font that should be found
+    ///     them by name only after its additional faces, directories, and installed fonts (and a common alias such as
+    ///     <c>Segoe UI</c> does not hide a face of the chain with that family name): a font that should be found
     ///     by name first and take part in no fallback belongs in <see cref="FontResolverOptions.AdditionalFaces"/>. A
-    ///     face is equal to another face of the same font data whatever its family (<see cref="FontFace.Equals(FontFace)"/>),
-    ///     so a face whose font data the chain holds already is not added under another family name.
+    ///     face whose font data the chain holds already is not added again, whatever its family or style
+    ///     (<see cref="FontFace.WithFamily"/>, <see cref="FontFace.WithStyle"/>): the chain would add the same glyphs
+    ///     twice.
     /// </remarks>
     public FontFallbackChain Append(IEnumerable<FontFace> faces)
     {
@@ -299,17 +301,7 @@ public sealed class FontFallbackChain
             return null;
         }
 
-        var design = FaceDesign.Sans;
-        if (fixedPitch)
-        {
-            design = FaceDesign.Mono;
-        }
-        else if (serif)
-        {
-            design = FaceDesign.Serif;
-        }
-
-        return Choose(_stages[0], design, bold, italic);
+        return Choose(_stages[0], DesignOf(serif, fixedPitch), bold, italic);
     }
 
     /// <summary>
@@ -322,7 +314,8 @@ public sealed class FontFallbackChain
     ///     <see cref="FontFace.IsFixedPitch"/> is true, serif when <see cref="FontFace.IsSerif"/> is true, and sans-serif
     ///     otherwise (including when the face does not say); a stage chooses the face of that design whose bold and italic
     ///     flags differ least from those of <paramref name="primary"/>, the first of equals winning. A stage whose choice
-    ///     is <paramref name="primary"/> itself (the same face of the same font file) offers nothing.
+    ///     is <paramref name="primary"/> itself (the same face of the same font data, whatever its family or style
+    ///     override) offers nothing.
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="primary"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidDataException">Thrown when the font data of a face is malformed (only possible for an embedded face).</exception>
@@ -330,22 +323,60 @@ public sealed class FontFallbackChain
     public IReadOnlyList<FontFace> GetCandidates(FontFace primary)
     {
         ArgumentNullException.ThrowIfNull(primary);
-        return BestFaces(primary).Where(face => !face.Equals(primary)).ToList().AsReadOnly();
+        return BestFaces(primary).Where(face => !face.IsSameData(primary)).ToList().AsReadOnly();
     }
+
+    /// <summary>
+    ///     Gets the faces to try, in order, for a character that a font lacks, when the caller has no
+    ///     <see cref="FontFace"/> for that font but knows its design and style: the best face of each stage.
+    /// </summary>
+    /// <param name="serif"><see langword="true"/> when the font is a serif design.</param>
+    /// <param name="fixedPitch"><see langword="true"/> when the font is a monospace design; wins over <paramref name="serif"/>.</param>
+    /// <param name="bold"><see langword="true"/> when the font is bold.</param>
+    /// <param name="italic"><see langword="true"/> when the font is italic.</param>
+    /// <returns>
+    ///     The list that <see cref="GetCandidates(FontFace)"/> returns for a primary face that is not in the chain and
+    ///     has these traits (monospace when <paramref name="fixedPitch"/>, otherwise serif when
+    ///     <paramref name="serif"/>, otherwise sans-serif, and the style of <paramref name="bold"/> and
+    ///     <paramref name="italic"/>): at most one face for each stage, in stage order. Nothing is excluded, because
+    ///     there is no primary face to skip.
+    /// </returns>
+    /// <remarks>
+    ///     For a caller whose font is not a <see cref="FontFace"/>, such as a font that its own library loaded from bytes
+    ///     (CanvasNet holds a parsed font), and that reads the flags from that font. The choice is the one that
+    ///     <see cref="FindDefault"/> makes for the first stage, made for every stage. Never throws.
+    /// </remarks>
+    /// <example>
+    ///     <code language="csharp">
+    /// using System.Collections.Generic;
+    /// using DemaConsulting.Fonts;
+    /// using DemaConsulting.Fonts.Liberation;
+    ///
+    /// FontFallbackChain chain = FontFallbackChain.CreateStandard(LiberationFonts.Collection);
+    /// IReadOnlyList&lt;FontFace&gt; candidates = chain.GetCandidates(serif: false, fixedPitch: false, bold: true, italic: false);
+    /// </code>
+    /// </example>
+    public IReadOnlyList<FontFace> GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic) =>
+        BestFaces(DesignOf(serif, fixedPitch), bold, italic).ToList().AsReadOnly();
 
     /// <summary>
     ///     Gets the best face of every stage for the design and the style of a face, without removing the face itself.
     /// </summary>
     /// <param name="primary">The face that the caller chose.</param>
     /// <returns>The best face of each stage, in stage order; shared and not to be changed.</returns>
-    internal FontFace[] BestFaces(FontFace primary)
-    {
-        // The design of a face needs its header; reading it is cached by the face
-        var design = DesignOf(primary);
-        return _best.GetOrAdd(
-            (design, primary.IsBold, primary.IsItalic),
+    internal FontFace[] BestFaces(FontFace primary) => BestFaces(DesignOf(primary), primary.IsBold, primary.IsItalic);
+
+    /// <summary>
+    ///     Gets the best face of every stage for a design and a style.
+    /// </summary>
+    /// <param name="design">The design.</param>
+    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="italic">Whether italic is requested.</param>
+    /// <returns>The best face of each stage, in stage order; shared and not to be changed.</returns>
+    private FontFace[] BestFaces(FaceDesign design, bool bold, bool italic) =>
+        _best.GetOrAdd(
+            (design, bold, italic),
             key => _stages.Select(stage => Choose(stage, key.Design, key.Bold, key.Italic)).ToArray());
-    }
 
     /// <summary>
     ///     Chooses the face of a stage that is closest to a design and a style.
@@ -378,14 +409,22 @@ public sealed class FontFallbackChain
     /// </summary>
     /// <param name="face">The face.</param>
     /// <returns>Monospace for a fixed-pitch face, serif for a face that says it is serif, and sans-serif otherwise.</returns>
-    private static FaceDesign DesignOf(FontFace face)
+    private static FaceDesign DesignOf(FontFace face) => DesignOf(face.IsSerif == true, face.IsFixedPitch);
+
+    /// <summary>
+    ///     Gets the design that a request for a serif or monospace font stands for.
+    /// </summary>
+    /// <param name="serif">Whether the font is a serif design.</param>
+    /// <param name="fixedPitch">Whether the font is fixed pitch; wins over <paramref name="serif"/>.</param>
+    /// <returns>Monospace for a fixed-pitch font, serif for a serif font, and sans-serif otherwise.</returns>
+    private static FaceDesign DesignOf(bool serif, bool fixedPitch)
     {
-        if (face.IsFixedPitch)
+        if (fixedPitch)
         {
             return FaceDesign.Mono;
         }
 
-        return face.IsSerif == true ? FaceDesign.Serif : FaceDesign.Sans;
+        return serif ? FaceDesign.Serif : FaceDesign.Sans;
     }
 
     /// <summary>
@@ -467,7 +506,7 @@ public sealed class FontFallbackChain
                 throw new ArgumentException("The faces must not contain a null face.", nameof(faces));
             }
 
-            if (!knownFaces.Exists(existing => existing.Equals(face)))
+            if (!knownFaces.Exists(existing => existing.IsSameData(face)))
             {
                 knownFaces.Add(face);
                 result.Add(face);

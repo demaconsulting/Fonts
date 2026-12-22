@@ -15,21 +15,25 @@ namespace DemaConsulting.Fonts;
 ///     </para>
 ///     <para>
 ///         <b>Order.</b> The list is read from left to right and the first family that resolves wins. For each
-///         family: (1) a generic keyword (<c>sans-serif</c>, <c>serif</c>, <c>monospace</c>, ... - and, when
-///         <see cref="FontResolverOptions.MapCommonAliasesToBundled"/> is set, a common alias such as <c>Arial</c> or
-///         <c>Times New Roman</c>; see <see cref="GenericFontFamilies"/>) resolves to the default face of that design from
-///         the chain (<see cref="FontFallbackChain.FindDefault"/>, for the standard chain the Liberation font); (2)
-///         otherwise the family is looked up by exact name (ignoring case) among the
+///         family: (1) a CSS generic keyword (<c>sans-serif</c>, <c>serif</c>, <c>monospace</c>, ...; see
+///         <see cref="GenericFontFamilies"/>) resolves to the default face of that design from the chain
+///         (<see cref="FontFallbackChain.FindDefault"/>, for the standard chain the Liberation font); (2) otherwise the
+///         family is looked up by exact name (ignoring case) among the
 ///         <see cref="FontResolverOptions.AdditionalFaces"/>, the named faces of the caller (a theme or brand font); (3)
-///         then in the <see cref="FontResolverOptions.AdditionalDirectories"/>; (4) then, only when
-///         <see cref="FontResolverOptions.UseSystemFonts"/> is set, among the installed fonts; (5) then among the faces
-///         of the chain itself, by family name (for the standard chain: <c>Liberation Sans</c>,
-///         <c>Liberation Serif</c>, <c>Liberation Mono</c>, <c>Noto Sans</c>, and so on). A family that is found nowhere is
-///         skipped, and an empty list, or a list that is exhausted, resolves to the default sans-serif face of the chain.
-///         The generic substitution of <see cref="SystemFontCatalog.FindBestMatch"/> is deliberately not used, because it
-///         would make the result depend on what the host has installed. Generic keywords always resolve to the chain
-///         first (CSS reserves those names), so a font family literally named <c>serif</c> or <c>monospace</c> in a
-///         directory, among the additional faces, or among the installed fonts is never used.
+///         then, only when <see cref="FontResolverOptions.MapCommonAliasesToBundled"/> is set and the family is a common
+///         alias such as <c>Arial</c> or <c>Times New Roman</c>, it resolves to the default face of the design of the
+///         alias, unless the chain itself holds a face of exactly that family name (a font that the caller appended to
+///         the chain: it is more specific than the alias, so a real <c>Segoe UI</c> in the chain is found and is not
+///         replaced by Liberation Sans); (4) then in the <see cref="FontResolverOptions.AdditionalDirectories"/>; (5)
+///         then, only when <see cref="FontResolverOptions.UseSystemFonts"/> is set, among the installed fonts; (6) then
+///         among the faces of the chain itself, by family name (for the standard chain: <c>Liberation Sans</c>,
+///         <c>Liberation Serif</c>, <c>Liberation Mono</c>, <c>Noto Sans</c>, and so on). The first match wins. A family
+///         that is found nowhere is skipped, and an empty list, or a list that is exhausted, resolves to the default
+///         sans-serif face of the chain. The generic substitution of <see cref="SystemFontCatalog.FindBestMatch"/> is
+///         deliberately not used, because it would make the result depend on what the host has installed. Generic
+///         keywords always resolve to the chain first (CSS reserves those names), so a font family literally named
+///         <c>serif</c> or <c>monospace</c> in a directory, among the additional faces, or among the installed fonts is
+///         never used.
 ///     </para>
 ///     <para>
 ///         <b>Named faces are never the default.</b> A face in <see cref="FontResolverOptions.AdditionalFaces"/> is found
@@ -44,15 +48,18 @@ namespace DemaConsulting.Fonts;
 ///     <para>
 ///         <b>Style.</b> Within a family the face whose bold and italic flags differ from the request least wins, and
 ///         the first one found wins a tie (see <see cref="SystemFontCatalog.FindInFamily"/>); a family that lacks the
-///         requested style is used as it is. <see cref="ResolvedFont.Bold"/> and <see cref="ResolvedFont.Italic"/> tell
+///         requested style is used as it is. The flags are those of <see cref="FontFace.IsBold"/> and
+///         <see cref="FontFace.IsItalic"/>, so a face that <see cref="FontFace.WithStyle"/> restyled is found for the
+///         style that it was given. <see cref="ResolvedFont.Bold"/> and <see cref="ResolvedFont.Italic"/> tell
 ///         the style of the face that was chosen.
 ///     </para>
 ///     <para>
 ///         <b>System fonts are opt-in.</b> The operating system's font directories are not scanned unless
 ///         <see cref="FontResolverOptions.UseSystemFonts"/> is set and a lookup reaches that step; a program that never
 ///         sets it never depends on, or pays for, the fonts of the machine. With
-///         <see cref="FontResolverOptions.EmbeddableOnly"/> an additional face, a directory face, or a system face whose
-///         license forbids embedding is treated as not found (the faces of the chain are not filtered).
+///         <see cref="FontResolverOptions.EmbeddableOnly"/> a directory face or a system face whose license forbids
+///         embedding is treated as not found (the additional faces and the faces of the chain are not filtered: the
+///         caller supplied them and decides, for example by checking <see cref="FontFace.IsEmbeddable"/> of the result).
 ///     </para>
 ///     <para>
 ///         <b>Failure reporting.</b> A request that names a family that is found nowhere is reported through the
@@ -119,9 +126,9 @@ namespace DemaConsulting.Fonts;
 /// var withSystemFonts = new FontResolver(chain, new FontResolverOptions { UseSystemFonts = true, EmbeddableOnly = true });
 /// </code>
 ///     Use a theme font, as PrintMark does: the files of the theme are read as bytes through the sandbox of the caller
-///     (<c>sandbox</c> stands for the caller's own abstraction), given the family name that the theme uses, and registered
-///     as named faces. They are found by their name, but they are never the default and <c>serif</c> is still Liberation
-///     Serif.
+///     (<c>sandbox</c> stands for the caller's own abstraction), given the family name and the style of the theme slot
+///     that they fill, and registered as named faces. They are found by their name, but they are never the default and
+///     <c>serif</c> is still Liberation Serif.
 ///     <code language="csharp">
 /// using System;
 /// using System.Collections.Generic;
@@ -132,29 +139,41 @@ namespace DemaConsulting.Fonts;
 /// using DemaConsulting.Fonts.NotoSans;
 /// using DemaConsulting.Fonts.NotoSymbols;
 ///
-/// // The theme font files, read through the sandbox of the caller, one face for each file, with the name of the theme
-/// byte[] regularBytes = sandbox.ReadAllBytes("fonts/Brand-Regular.ttf");
-/// byte[] boldBytes = sandbox.ReadAllBytes("fonts/Brand-Bold.ttf");
+/// // The theme font files, read through the sandbox of the caller: one face for each slot of the theme, named "Brand"
+/// FontFace Theme(string file, bool bold, bool italic) =>
+///     FontFace.FromBytes(sandbox.ReadAllBytes(file), file).WithFamily("Brand").WithStyle(bold, italic);
 /// var brandFaces = new List&lt;FontFace&gt;
 /// {
-///     FontFace.FromBytes(regularBytes, "Brand-Regular.ttf").WithFamily("Brand"),
-///     FontFace.FromBytes(boldBytes, "Brand-Bold.ttf").WithFamily("Brand"),
+///     Theme("fonts/Brand-Regular.ttf", bold: false, italic: false),
+///     Theme("fonts/Brand-Bold.ttf", bold: true, italic: false),
 /// };
 ///
 /// // The standard chain gives the fallback and the generic families; the brand faces are only found by name
 /// FontFallbackChain chain = FontFallbackChain.CreateStandard(
 ///     LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
 ///     NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);
-/// var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, EmbeddableOnly = true });
+/// var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, MapCommonAliasesToBundled = true });
 ///
-/// ResolvedFont brand = resolver.Resolve("Brand, serif", bold: true, italic: false, out string? failure);
+/// ResolvedFont brand = resolver.Resolve("Brand, Arial, sans-serif", bold: true, italic: false, out string? failure);
 /// // brand.Family is "Brand", brand.Source is FontSource.AdditionalFace, brand.Bold is true, failure is null
+/// if (!brand.Face.IsEmbeddable)
+/// {
+///     // the additional faces are not filtered by EmbeddableOnly: report the problem of the theme here
+/// }
+///
 /// ResolvedFont serif = resolver.Resolve("serif", bold: false, italic: false, out failure);
 /// // serif.Family is "Liberation Serif": the brand font did not become the default or the serif face
 ///
-/// // A character that the brand face lacks is drawn by the standard chain; cache the renderer object for each font
-/// GlyphResolution r = GlyphFallback.Resolve(brand.Face, 0x221D, chain);   // r.Face is Noto Sans Math
-/// var renderers = new Dictionary&lt;FontFace, object&gt;();   // equal faces (the same font data) share one entry
+/// // The runs of a text: the brand face where it has the glyphs, the standard chain for the others; one renderer
+/// // object for each face (equal faces are the same key)
+/// var renderers = new Dictionary&lt;FontFace, object&gt;();
+/// foreach (GlyphRun run in GlyphFallback.SplitRuns(brand.Face, "Status \u2713 \u4E2D", chain))
+/// {
+///     if (!renderers.ContainsKey(run.Face))
+///     {
+///         renderers[run.Face] = new object();   // for example the parsed font of run.Face.Open()
+///     }
+/// }
 /// </code>
 /// </example>
 public sealed class FontResolver
@@ -174,7 +193,7 @@ public sealed class FontResolver
     /// <summary>Whether the installed fonts are consulted.</summary>
     private readonly bool _useSystemFonts;
 
-    /// <summary>Whether common aliases resolve to the chain before any lookup.</summary>
+    /// <summary>Whether common aliases resolve to the bundled design before the directories and the installed fonts.</summary>
     private readonly bool _mapAliases;
 
     /// <summary>Whether a face that forbids embedding is skipped.</summary>
@@ -219,8 +238,7 @@ public sealed class FontResolver
     /// </exception>
     /// <exception cref="ArgumentException">
     ///     Thrown when <paramref name="bundled"/> has no face, so that there is no last resort, and when
-    ///     <see cref="FontResolverOptions.AdditionalFaces"/> contains a <see langword="null"/> face or two faces of the
-    ///     same family (ignoring case) and style.
+    ///     <see cref="FontResolverOptions.AdditionalFaces"/> contains a <see langword="null"/> face.
     /// </exception>
     public FontResolver(
         FontFallbackChain bundled,
@@ -316,12 +334,7 @@ public sealed class FontResolver
         string? firstFailure = null;
         foreach (var family in GenericFontFamilies.SplitFamilyList(cssFamilyList))
         {
-            if (GenericFontFamilies.TryClassify(family, _mapAliases, out var serif, out var fixedPitch))
-            {
-                return new Resolution(Bundled(serif, fixedPitch, bold, italic), null);
-            }
-
-            var resolved = TryResolveNamed(family, bold, italic);
+            var resolved = TryResolveFamily(family, bold, italic);
             if (resolved is not null)
             {
                 return new Resolution(resolved, null);
@@ -335,8 +348,42 @@ public sealed class FontResolver
     }
 
     /// <summary>
-    ///     Looks a family up by name: the additional faces, the additional directories, then the installed fonts, then the
-    ///     chain.
+    ///     Looks one family name up, in the documented order: a generic keyword, the additional faces, a common alias
+    ///     (when enabled), the additional directories, the installed fonts, then the chain.
+    /// </summary>
+    /// <param name="family">The family name.</param>
+    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="italic">Whether italic is requested.</param>
+    /// <returns>The face, or <see langword="null"/> when the family is not found.</returns>
+    private ResolvedFont? TryResolveFamily(string family, bool bold, bool italic)
+    {
+        // CSS reserves the generic keywords, so they win over everything, including a face of that name
+        if (GenericFontFamilies.TryClassify(family, includeCommonAliases: false, out var serif, out var fixedPitch))
+        {
+            return Bundled(serif, fixedPitch, bold, italic);
+        }
+
+        // The faces that the caller named are never filtered: the caller supplied them and reports the problem
+        if (_additionalFaces.Length > 0
+            && SystemFontCatalog.FindInFamily(_additionalFaces, family, bold, italic) is { } named)
+        {
+            return From(named, FontSource.AdditionalFace);
+        }
+
+        // A common alias resolves to the bundled design before any directory or installed font, but a face of the chain
+        // that has this very family name (a font that the caller appended) is more specific than the alias
+        if (_mapAliases && GenericFontFamilies.TryClassify(family, includeCommonAliases: true, out serif, out fixedPitch))
+        {
+            return SystemFontCatalog.FindInFamily(_chain.Faces, family, bold, italic) is { } chainFace
+                ? From(chainFace, FontSource.Bundled)
+                : Bundled(serif, fixedPitch, bold, italic);
+        }
+
+        return TryResolveNamed(family, bold, italic);
+    }
+
+    /// <summary>
+    ///     Looks a family up by name: the additional directories, then the installed fonts, then the chain.
     /// </summary>
     /// <param name="family">The family name.</param>
     /// <param name="bold">Whether bold is requested.</param>
@@ -344,12 +391,6 @@ public sealed class FontResolver
     /// <returns>The face, or <see langword="null"/> when the family is not found.</returns>
     private ResolvedFont? TryResolveNamed(string family, bool bold, bool italic)
     {
-        if (_additionalFaces.Length > 0
-            && SystemFontCatalog.FindInFamily(_additionalFaces, family, bold, italic, _embeddableOnly) is { } named)
-        {
-            return From(named, FontSource.AdditionalFace);
-        }
-
         if (_directories.Length > 0
             && SystemFontCatalog.FindInFamily(DirectoryFaces(), family, bold, italic, _embeddableOnly) is { } fromDirectory)
         {
@@ -372,10 +413,7 @@ public sealed class FontResolver
     /// </summary>
     /// <param name="faces">The faces of the options.</param>
     /// <returns>A private copy of the faces, in the order given.</returns>
-    /// <exception cref="ArgumentException">
-    ///     Thrown when a face is <see langword="null"/>, or two faces have the same family (ignoring case) and the same bold
-    ///     and italic flags, so that a name could not choose between them.
-    /// </exception>
+    /// <exception cref="ArgumentException">Thrown when a face is <see langword="null"/>.</exception>
     private static FontFace[] CopyAdditionalFaces(IReadOnlyList<FontFace> faces)
     {
         var copy = new List<FontFace>(faces.Count);
@@ -386,17 +424,7 @@ public sealed class FontResolver
                 throw new ArgumentException("The additional faces must not contain a null face.", nameof(faces));
             }
 
-            // The same rule as FontCollection: one face for each family and style (a fixed, documented answer is better
-            // than a silent first-wins that hides a mistake in a theme)
-            if (copy.Exists(existing => existing.IsBold == face.IsBold
-                && existing.IsItalic == face.IsItalic
-                && string.Equals(existing.Family, face.Family, StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new ArgumentException(
-                    $"The additional faces contain more than one face of family '{face.Family}' with the same style.",
-                    nameof(faces));
-            }
-
+            // Two faces of one family and style are allowed: the first wins, as in every other source
             copy.Add(face);
         }
 

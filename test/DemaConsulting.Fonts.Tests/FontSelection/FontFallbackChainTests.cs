@@ -1,3 +1,9 @@
+using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.NotoEmoji;
+using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.NotoSymbols;
+
 namespace DemaConsulting.Fonts.Tests;
 
 /// <summary>
@@ -338,30 +344,127 @@ public class FontFallbackChainTests
     }
 
     /// <summary>
-    ///     Proves that a face is recognized by its font data and not by its family: the alias of a face of the chain, and
-    ///     a copy of the same bytes under another name, are excluded as the primary face and are not added to the chain
-    ///     again.
+    ///     Proves that a face is recognized by its font data and not by its family or style: the alias of a face of the
+    ///     chain, a restyled copy of it, and a copy of the same bytes under another name, are excluded as the primary face
+    ///     and are not added to the chain again.
     /// </summary>
     [Fact]
     public void FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace()
     {
-        // Arrange: the default face of the chain, an alias of it, and a copy of its bytes
+        // Arrange: the default face of the chain, an alias of it, a restyled copy, and a copy of its bytes
         var chain = SelectionTestFonts.StandardChain();
         var member = chain.FindDefault(false, false, false, false)!;
         var alias = member.WithFamily("Brand");
+        var restyled = member.WithStyle(bold: false, italic: true);
         var copy = FontFace.FromBytes(member.ReadAllBytes(), "copy.ttf");
 
         // Act
         var forAlias = chain.GetCandidates(alias);
+        var forRestyled = chain.GetCandidates(restyled);
         var forCopy = chain.GetCandidates(copy);
 
-        // Assert: the stage of the member offers nothing for either, and neither is added to the chain
+        // Assert: the stage of the member offers nothing for the alias and the copy, and for the restyled face the stage offers
+        // its own italic face (another font: the restyled face is the regular font), and none is added to the chain
         Assert.Equal(5, forAlias.Count);
         Assert.DoesNotContain(member, forAlias);
+        Assert.Equal(6, forRestyled.Count);
+        Assert.Equal(("Liberation Sans", false, true), (forRestyled[0].Family, forRestyled[0].IsBold, forRestyled[0].IsItalic));
         Assert.Equal(5, forCopy.Count);
         Assert.DoesNotContain(member, forCopy);
-        Assert.Same(chain, chain.Append([alias, copy]));
-        Assert.Same(chain, chain.Prepend([alias, copy]));
+        Assert.Same(chain, chain.Append([alias, restyled, copy]));
+        Assert.Same(chain, chain.Prepend([alias, restyled, copy]));
+    }
+
+    /// <summary>
+    ///     Proves that the candidates follow the style override of the primary face: a regular face that is restyled as
+    ///     bold italic gets the bold italic face of each stage, and a stage is offered by the style of its faces.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride()
+    {
+        // Arrange: a regular sans file that is used as bold italic, and a sans file that is used as regular
+        var chain = SelectionTestFonts.StandardChain();
+        var regularFile = SelectionTestFonts.Face("Theme", name: "theme.ttf");
+        var asBoldItalic = regularFile.WithStyle(bold: true, italic: true);
+        var boldFile = SelectionTestFonts.Face("Theme", bold: true, name: "theme-bold.ttf").WithStyle(bold: false, italic: false);
+
+        // Act
+        var boldItalic = chain.GetCandidates(asBoldItalic)[0];
+        var plain = chain.GetCandidates(boldFile)[0];
+        var unchanged = chain.GetCandidates(regularFile)[0];
+
+        // Assert
+        Assert.Equal(("Liberation Sans", true, true), (boldItalic.Family, boldItalic.IsBold, boldItalic.IsItalic));
+        Assert.Equal(("Liberation Sans", false, false), (plain.Family, plain.IsBold, plain.IsItalic));
+        Assert.Equal(("Liberation Sans", false, false), (unchanged.Family, unchanged.IsBold, unchanged.IsItalic));
+    }
+
+    /// <summary>
+    ///     Proves that the candidates for a design and a style (no primary face) are the candidates that a primary face
+    ///     of that design and style outside the chain gets, in all sixteen combinations of serif, fixed pitch, bold, and
+    ///     italic, for the synthetic standard chain and for the chain of the real font packages.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_GetCandidates_DesignAndStyle_EqualThoseOfAPrimaryFaceWithThoseTraits()
+    {
+        // Arrange: the synthetic standard chain and the chain of the real bundled fonts
+        var chains = new[]
+        {
+            SelectionTestFonts.StandardChain(),
+            FontFallbackChain.CreateStandard(
+                LiberationFonts.Collection,
+                NotoSansFonts.Collection,
+                NotoMathFonts.Collection,
+                NotoSymbolsFonts.Collection,
+                NotoEmojiFonts.Collection),
+        };
+        var combinations = 0;
+
+        foreach (var chain in chains)
+        {
+            foreach (var serif in new[] { false, true })
+            {
+                foreach (var fixedPitch in new[] { false, true })
+                {
+                    foreach (var bold in new[] { false, true })
+                    {
+                        foreach (var italic in new[] { false, true })
+                        {
+                            // Act: a primary face that is not in the chain, and the overload without a primary face
+                            var primary = SelectionTestFonts.Face("Synthetic Primary", bold, italic, fixedPitch, serif, name: "primary.ttf");
+                            var withPrimary = chain.GetCandidates(primary);
+                            var withTraits = chain.GetCandidates(serif, fixedPitch, bold, italic);
+
+                            // Assert: the same faces in the same order, and one for each stage
+                            Assert.Equal(withPrimary, withTraits);
+                            Assert.Equal(chain.StageCount, withTraits.Count);
+                            combinations++;
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.Equal(32, combinations);
+    }
+
+    /// <summary>
+    ///     Proves that the candidates for a design and a style are the first choice of each stage: the default face is the
+    ///     first candidate, and the empty chain has none.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_GetCandidates_DesignAndStyle_StartWithTheDefaultFace()
+    {
+        // Arrange
+        var chain = SelectionTestFonts.StandardChain();
+
+        // Act
+        var candidates = chain.GetCandidates(serif: true, fixedPitch: false, bold: true, italic: false);
+
+        // Assert
+        Assert.Same(chain.FindDefault(true, false, true, false), candidates[0]);
+        Assert.Equal(("Liberation Serif", true, false), (candidates[0].Family, candidates[0].IsBold, candidates[0].IsItalic));
+        Assert.Empty(FontFallbackChain.Empty.GetCandidates(serif: false, fixedPitch: true, bold: true, italic: true));
     }
 
     /// <summary>

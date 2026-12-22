@@ -4,19 +4,20 @@ using DemaConsulting.Fonts.TestSupport;
 namespace DemaConsulting.Fonts.Tests;
 
 /// <summary>
-///     Unit tests for the identity of <see cref="FontFace"/>: <see cref="FontFace.Equals(FontFace)"/>,
-///     <see cref="FontFace.GetHashCode"/>, and <see cref="FontFace.DataKey"/>.
+///     Unit tests for the identity of <see cref="FontFace"/>: <see cref="FontFace.Equals(FontFace)"/> and
+///     <see cref="FontFace.GetHashCode"/>.
 /// </summary>
 public class FontFaceIdentityTests
 {
     /// <summary>
-    ///     Validates that two faces made from separate arrays with the same content are equal, have the same hash code and
-    ///     the same data key, whatever name they were given, and that other content is not equal.
+    ///     Validates that two faces made from separate arrays with the same content, family, and style are equal and have
+    ///     the same hash code, whatever name they were given, and that other content, another family, and another style
+    ///     are not equal.
     /// </summary>
     [Fact]
-    public void FontFace_Equals_BytesWithSameContent_AreEqualWithSameHashAndDataKey()
+    public void FontFace_Equals_BytesWithSameContent_AreEqualWithSameHash()
     {
-        // Arrange: two arrays with the same content, a third with other content, and a face with another name
+        // Arrange: two arrays with the same content, a third with other content, and faces with another family and style
         var content = SelectionTestFonts.Font("Brand", codePoints: [0x41]);
         var first = FontFace.FromBytes(content, "Brand-Regular.ttf");
         var second = FontFace.FromBytes((byte[])content.Clone(), "Brand-Regular.ttf");
@@ -30,9 +31,9 @@ public class FontFaceIdentityTests
             () => Assert.Equal(first, renamed),
             () => Assert.Equal(first.GetHashCode(), second.GetHashCode()),
             () => Assert.Equal(first.GetHashCode(), renamed.GetHashCode()),
-            () => Assert.Equal(first.DataKey, second.DataKey),
             () => Assert.NotEqual(first, other),
-            () => Assert.NotEqual(first.DataKey, other.DataKey));
+            () => Assert.NotEqual(first, first.WithFamily("Other")),
+            () => Assert.NotEqual(first, first.WithStyle(bold: true, italic: false)));
     }
 
     /// <summary>
@@ -58,26 +59,24 @@ public class FontFaceIdentityTests
         Assert.Multiple(
             () => Assert.Equal(first, second),
             () => Assert.Equal(first.GetHashCode(), second.GetHashCode()),
-            () => Assert.Equal(first.DataKey, second.DataKey),
             () => Assert.NotEqual(first, otherFile),
             () => Assert.NotEqual(first, bytes),
-            () => Assert.NotEqual(bytes, first),
-            () => Assert.NotEqual(first.DataKey, bytes.DataKey));
+            () => Assert.NotEqual(bytes, first));
     }
 
     /// <summary>
-    ///     Validates that the faces of one collection file are different faces by their index, are equal to the face that
-    ///     is read again with the same index, and that the data key says the index.
+    ///     Validates that the faces of one collection file (of one family and style) are different faces by their index,
+    ///     and are equal to the face that is read again with the same index.
     /// </summary>
     [Fact]
     public void FontFace_Equals_CollectionMembers_AreDistinguishedByFaceIndex()
     {
-        // Arrange: a collection of three faces, as a file and as bytes
+        // Arrange: a collection of three faces of one family and style, as a file and as bytes
         var collection = SyntheticFontBuilder.Ttc(
         [
             SelectionTestFonts.Font("Alpha", codePoints: [0x41]),
-            SelectionTestFonts.Font("Beta", bold: true, codePoints: [0x42]),
-            SelectionTestFonts.Font("Gamma", codePoints: [0x43]),
+            SelectionTestFonts.Font("Alpha", codePoints: [0x42]),
+            SelectionTestFonts.Font("Alpha", codePoints: [0x43]),
         ]);
         using var directory = new TempFontDirectory();
         var path = directory.Write(collection, "c.ttc");
@@ -92,11 +91,7 @@ public class FontFaceIdentityTests
             () => Assert.NotEqual(fileFaces[0], fileFaces[1]),
             () => Assert.NotEqual(byteFaces[1], byteFaces[2]),
             () => Assert.Equal(fileFaces[1], FontFace.FromFile(path, 1)),
-            () => Assert.Equal(byteFaces[2], FontFace.FromBytes(collection, "other.ttc", 2)),
-            () => Assert.EndsWith("#1", fileFaces[1].DataKey),
-            () => Assert.EndsWith("#2", byteFaces[2].DataKey),
-            () => Assert.NotEqual(byteFaces[0].DataKey, byteFaces[1].DataKey),
-            () => Assert.Equal(byteFaces[0].DataKey.Replace("#0", "#1"), byteFaces[1].DataKey));
+            () => Assert.Equal(byteFaces[2], FontFace.FromBytes(collection, "other.ttc", 2)));
     }
 
     /// <summary>
@@ -114,36 +109,80 @@ public class FontFaceIdentityTests
             () => Assert.Same(LiberationFonts.SansRegular, fromCollection),
             () => Assert.Equal(LiberationFonts.SansRegular, fromCollection),
             () => Assert.Equal(LiberationFonts.SansRegular.GetHashCode(), fromCollection!.GetHashCode()),
-            () => Assert.NotEqual(LiberationFonts.SansRegular, LiberationFonts.SansBold),
-            () => Assert.StartsWith("resource:", LiberationFonts.SansRegular.DataKey),
-            () => Assert.EndsWith("#0", LiberationFonts.SansRegular.DataKey),
-            () => Assert.Contains("LiberationSans-Regular.ttf", LiberationFonts.SansRegular.DataKey));
+            () => Assert.NotEqual(LiberationFonts.SansRegular, LiberationFonts.SansBold));
     }
 
     /// <summary>
-    ///     Validates the documented format of the data key of each kind of face, and that the key of a face from bytes is
-    ///     made of the checksum and the length of the content.
+    ///     Validates that the family is compared ignoring case, and that the hash code agrees with it.
     /// </summary>
     [Fact]
-    public void FontFace_DataKey_EachKindOfFace_HasTheDocumentedFormat()
+    public void FontFace_Equals_FamilyDifferingInCase_IsEqualWithSameHash()
     {
-        // Arrange
-        using var directory = new TempFontDirectory();
-        var content = SelectionTestFonts.Font("Brand", codePoints: [0x41]);
-        var path = directory.Write(content, "a.ttf");
-        var fromFile = FontFace.FromFile(path);
-        var fromBytes = FontFace.FromBytes(content, "a.ttf");
-        var expectedPath = FontPathIdentity.Fold(fromFile.FilePath!);
+        // Arrange: the same font under two spellings of one family, and under another family
+        var original = SelectionTestFonts.Face("Brand", codePoints: [0x41]);
+        var upper = original.WithFamily("BRAND");
+        var lower = original.WithFamily("brand");
 
-        // Assert: the formats of the three kinds
-        Assert.Equal("file:" + expectedPath + "#0", fromFile.DataKey);
-        Assert.Equal($"bytes:{fromBytes.Sha256}:{content.Length}#0", fromBytes.DataKey);
-        Assert.StartsWith("resource:", LiberationFonts.SansRegular.DataKey);
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.NotSame(upper, lower),
+            () => Assert.Equal(upper, lower),
+            () => Assert.Equal(original, upper),
+            () => Assert.Equal(upper.GetHashCode(), lower.GetHashCode()),
+            () => Assert.Equal(original.GetHashCode(), upper.GetHashCode()),
+            () => Assert.NotEqual(original, original.WithFamily("Brand2")));
+    }
+
+    /// <summary>
+    ///     Validates the rule for the style: the bold and italic flags are part of the identity, whether they come from the
+    ///     font or from <see cref="FontFace.WithStyle"/>, and the order of the calls does not matter.
+    /// </summary>
+    [Fact]
+    public void FontFace_Equals_Style_IsPartOfTheIdentity()
+    {
+        // Arrange: a regular font, restyled, and the same restyle made in the other order
+        var original = SelectionTestFonts.Face("Brand", codePoints: [0x41]);
+        var boldFirst = original.WithStyle(bold: true, italic: false).WithFamily("Alias");
+        var aliasFirst = original.WithFamily("Alias").WithStyle(bold: true, italic: false);
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Equal(boldFirst, aliasFirst),
+            () => Assert.Equal(boldFirst.GetHashCode(), aliasFirst.GetHashCode()),
+            () => Assert.NotEqual(original, original.WithStyle(bold: false, italic: true)),
+            () => Assert.NotEqual(original.WithStyle(bold: true, italic: false), original.WithStyle(bold: true, italic: true)),
+            () => Assert.Equal(original, original.WithStyle(bold: false, italic: false)));
+    }
+
+    /// <summary>
+    ///     Validates that the data-only check, which the chain and the fallback use to skip the primary face, recognizes
+    ///     the copies of a face under another family or style as the same data, and not another font.
+    /// </summary>
+    [Fact]
+    public void FontFace_IsSameData_FamilyAndStyleCopies_AreTheSameData()
+    {
+        // Arrange: a face, its copies, a copy of the bytes, and other content
+        var content = SelectionTestFonts.Font("Brand", codePoints: [0x41]);
+        var original = FontFace.FromBytes(content, "a.ttf");
+        var alias = original.WithFamily("Alias");
+        var restyled = original.WithStyle(bold: true, italic: true);
+        var copy = FontFace.FromBytes((byte[])content.Clone(), "b.ttf").WithFamily("Other");
+        var other = FontFace.FromBytes(SelectionTestFonts.Font("Brand", codePoints: [0x42]), "c.ttf");
+
+        // Act / Assert: equal faces are the same data, and so are the copies that are not equal
+        Assert.Multiple(
+            () => Assert.NotEqual(original, alias),
+            () => Assert.True(original.IsSameData(alias)),
+            () => Assert.True(alias.IsSameData(original)),
+            () => Assert.True(original.IsSameData(restyled)),
+            () => Assert.True(original.IsSameData(copy)),
+            () => Assert.False(original.IsSameData(other)),
+            () => Assert.False(original.IsSameData(LiberationFonts.SansRegular)));
     }
 
     /// <summary>
     ///     Validates that paths are compared by the rule of the platform: ignoring case on Windows and macOS, exactly
-    ///     elsewhere, and that the data key follows the same rule.
+    ///     elsewhere.
     /// </summary>
     [Fact]
     public void FontFace_Equals_PathsDifferingInCase_FollowThePlatformRule()
@@ -155,17 +194,38 @@ public class FontFaceIdentityTests
         // Act
         var same = lower.IsSameData(upper);
 
-        // Assert: equal exactly where paths ignore case, and the identity agrees with the comparison
+        // Assert: equal exactly where paths ignore case
         Assert.Equal(FontPathIdentity.IgnoreCase, same);
-        Assert.Equal(FontPathIdentity.IgnoreCase, string.Equals(lower.Identity, upper.Identity, StringComparison.Ordinal));
     }
 
     /// <summary>
-    ///     Validates that faces can be keys of a dictionary and a hash set: a second face of the same font data finds the
-    ///     entry, and a face with another family name does too.
+    ///     Validates that two resource sources are the same data only for the same assembly and the same resource name.
     /// </summary>
     [Fact]
-    public void FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFontData()
+    public void FontFace_Equals_Resources_AreEqualByAssemblyAndName()
+    {
+        // Arrange: sources over the same and over different resources (nothing is opened)
+        var assembly = typeof(FontFace).Assembly;
+        var first = new ResourceFontSource(assembly, "A.ttf");
+        var same = new ResourceFontSource(assembly, "A.ttf");
+        var otherName = new ResourceFontSource(assembly, "B.ttf");
+        var otherAssembly = new ResourceFontSource(typeof(FontFaceIdentityTests).Assembly, "A.ttf");
+        var otherCase = new ResourceFontSource(assembly, "a.ttf");
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.True(first.IsSameData(same)),
+            () => Assert.False(first.IsSameData(otherName)),
+            () => Assert.False(first.IsSameData(otherAssembly)),
+            () => Assert.False(first.IsSameData(otherCase)));
+    }
+
+    /// <summary>
+    ///     Validates that faces can be keys of a dictionary and a hash set: a second face of the same font data, family,
+    ///     and style finds the entry, and a face with another family name does not.
+    /// </summary>
+    [Fact]
+    public void FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFace()
     {
         // Arrange: a renderer cache keyed by face
         var content = SelectionTestFonts.Font("Brand", codePoints: [0x41]);
@@ -173,16 +233,20 @@ public class FontFaceIdentityTests
         var cache = new Dictionary<FontFace, string> { [original] = "renderer" };
         var set = new HashSet<FontFace> { original };
 
-        // Act: look the font up with a copy and with an alias
+        // Act: look the face up with a copy, and with aliases (one made the same way twice)
         var copy = FontFace.FromBytes((byte[])content.Clone(), "copy.ttf");
         var alias = original.WithFamily("Alias");
+        cache[alias] = "alias renderer";
+        var aliasAgain = FontFace.FromBytes((byte[])content.Clone(), "again.ttf").WithFamily("Alias");
 
         // Assert
         Assert.Multiple(
             () => Assert.Equal("renderer", cache[copy]),
-            () => Assert.Equal("renderer", cache[alias]),
+            () => Assert.Equal("alias renderer", cache[aliasAgain]),
+            () => Assert.Equal(2, cache.Count),
             () => Assert.Contains(copy, set),
-            () => Assert.False(set.Add(alias)),
+            () => Assert.DoesNotContain(alias, set),
+            () => Assert.True(set.Add(alias)),
             () => Assert.True(set.Add(FontFace.FromBytes(SelectionTestFonts.Font("Brand", bold: true), "bold.ttf"))));
     }
 
@@ -223,37 +287,49 @@ public class FontFaceIdentityTests
         Assert.True(same.IsSha256Computed);
         Assert.False(other.IsSha256Computed);
         Assert.Same(checksum, first.Sha256);
-        Assert.Same(first.Identity, first.Identity);
     }
 
     /// <summary>
-    ///     Validates that the faces of one source (the faces of one collection file) are compared and keyed without
-    ///     computing a checksum, and that the key and the checksum of a face are the same strings on every use.
+    ///     Validates that the hash code never computes the checksum of the bytes (it uses the face index, the family, and
+    ///     the style only), that a comparison that the family or the style decides does not either, and that comparing two
+    ///     faces of equal content computes it, once, for the data that a face and its copies share.
     /// </summary>
     [Fact]
-    public void FontFace_DataKey_RepeatedUse_ReturnsTheSameCachedString()
+    public void FontFace_GetHashCode_Bytes_NeverComputesTheChecksum()
     {
-        // Arrange: a collection read from bytes, and a face read from bytes
-        var collection = SyntheticFontBuilder.Ttc(
-        [
-            SelectionTestFonts.Font("Alpha", codePoints: [0x41]),
-            SelectionTestFonts.Font("Beta", bold: true, codePoints: [0x42]),
-        ]);
-        var faces = FontFace.ReadFaces(collection, "c.ttc");
-        var single = FontFace.FromBytes(SelectionTestFonts.Font("Brand"), "brand.ttf");
+        // Arrange: faces over two copies of one content, an alias that shares the data, and a face of other content
+        var content = SelectionTestFonts.Font("Brand", codePoints: [0x41]);
+        var first = FontFace.FromBytes(content, "a.ttf");
+        var second = FontFace.FromBytes((byte[])content.Clone(), "b.ttf");
+        var alias = first.WithFamily("Alias");
+        var other = FontFace.FromBytes(SelectionTestFonts.Font("Brand", codePoints: [0x42, 0x43]), "c.ttf");
 
-        // Act / Assert: the key and the checksum are built once
-        Assert.Same(faces[0].DataKey, faces[0].DataKey);
-        Assert.Same(single.DataKey, single.DataKey);
-        Assert.Same(single.Sha256, single.Sha256);
-        Assert.Contains(single.Sha256, single.DataKey);
-        Assert.NotEqual(faces[0], faces[1]);
-        Assert.Equal(faces[1], faces[1]);
+        // Act: hash, and compare with a face that differs in what the hash covers
+        var hashes = new[] { first.GetHashCode(), second.GetHashCode(), alias.GetHashCode(), other.GetHashCode() };
+        var differentFamily = first.Equals(alias);
+
+        // Assert: nothing was computed by hashing or by a comparison that the family and the style decide
+        Assert.False(differentFamily);
+        Assert.False(first.IsChecksumComputed);
+        Assert.False(second.IsChecksumComputed);
+        Assert.False(other.IsChecksumComputed);
+        Assert.Equal(hashes[0], hashes[1]);
+        Assert.Equal(hashes[0], hashes[3]);
+
+        // Act: a comparison that needs the data computes the checksum, once, for the data of each face
+        var equal = first.Equals(second);
+
+        // Assert
+        Assert.True(equal);
+        Assert.True(first.IsChecksumComputed);
+        Assert.True(second.IsChecksumComputed);
+        Assert.True(alias.IsChecksumComputed);
+        Assert.False(other.IsChecksumComputed);
     }
 
     /// <summary>
-    ///     Validates that equality, hash codes, and data keys are the same on every thread when several threads ask for
-    ///     them for the first time at the same moment.
+    ///     Validates that equality and hash codes are the same on every thread when several threads ask for them for the
+    ///     first time at the same moment.
     /// </summary>
     [Fact]
     public void FontFace_Equals_ConcurrentFirstUse_GivesTheSameAnswerOnEveryThread()
@@ -262,14 +338,13 @@ public class FontFaceIdentityTests
         var content = SelectionTestFonts.Font("Brand", codePoints: [0x41]);
         var first = FontFace.FromBytes(content, "a.ttf");
         var second = FontFace.FromBytes((byte[])content.Clone(), "b.ttf");
-        var results = new (bool Equal, int Hash, string Key)[64];
+        var results = new (bool Equal, int Hash)[64];
 
         // Act
-        Parallel.For(0, results.Length, index => results[index] = (first.Equals(second), second.GetHashCode(), first.DataKey));
+        Parallel.For(0, results.Length, index => results[index] = (first.Equals(second), second.GetHashCode()));
 
         // Assert
-        Assert.All(results, result => Assert.Equal((true, first.GetHashCode(), first.DataKey), result));
-        Assert.Equal(first.DataKey, second.DataKey);
+        Assert.All(results, result => Assert.Equal((true, first.GetHashCode()), result));
     }
 
     /// <summary>
@@ -287,7 +362,7 @@ public class FontFaceIdentityTests
         Assert.Multiple(
             () => Assert.False(face.Equals((FontFace?)null)),
             () => Assert.False(face.Equals((object?)null)),
-            () => Assert.False(face.Equals((object)face.DataKey)),
+            () => Assert.False(face.Equals((object)face.Family)),
             () => Assert.True(face.Equals((object)copy)),
             () => Assert.True(copy.Equals((object)face)),
             () => Assert.IsAssignableFrom<IEquatable<FontFace>>(face));

@@ -36,23 +36,28 @@ namespace DemaConsulting.Fonts;
 ///     </para>
 ///     <para>
 ///         <b>Identity.</b> A face is a value: two faces are equal (<see cref="Equals(FontFace)"/>,
-///         <see cref="GetHashCode"/>, <see cref="IEquatable{T}"/>) when they are the same face index of the same font
-///         data, and <see cref="DataKey"/> is the string that says the same, for a cache that is keyed by a string. What
-///         "the same data" means depends on where the face comes from: an embedded face is the same resource of the same
-///         assembly; a face from a file is the same file (the absolute, normalized path, compared ignoring case on Windows
-///         and macOS and exactly elsewhere; the file is never read to decide it); a face from bytes is the same content
-///         (the SHA-256 checksum and the length of the bytes, computed once for the face and kept), whichever array the
-///         bytes were in. A face from a file and a face from bytes are never equal, even when the file holds the same
-///         bytes: deciding it would mean reading the file, and a file can change. The family is <b>not</b> part of the
-///         identity, so a face and the same face with another family (<see cref="WithFamily"/>) are equal and have the
-///         same <see cref="DataKey"/>: the identity is the identity of the font, which is what a renderer caches its font
-///         objects by.
+///         <see cref="GetHashCode"/>, <see cref="IEquatable{T}"/>) when they have the same face index, the same
+///         <see cref="Family"/> (compared ignoring case), the same <see cref="IsBold"/> and <see cref="IsItalic"/>
+///         flags, and the same font data. What "the same data" means depends on where the face comes from: an embedded
+///         face is the same resource of the same assembly; a face from a file is the same file (the absolute, normalized
+///         path, compared ignoring case on Windows and macOS and exactly elsewhere; the file is never read to decide
+///         it); a face from bytes is the same content (the same length and the same SHA-256 checksum, computed once for
+///         the data and kept), whichever array the bytes were in. A face from a file and a face from bytes are never
+///         equal, even when the file holds the same bytes: deciding it would mean reading the file, and a file can
+///         change. The family and the style are part of the identity, so a face and the same face under another family
+///         or style (<see cref="WithFamily"/>, <see cref="WithStyle"/>) are different values over the same font data; a
+///         renderer that caches one object for each font file can key its cache by the face when it makes its faces the
+///         same way each time (two <see cref="FromBytes"/> calls with the same bytes and the same alias give equal
+///         faces). The hash code uses the face index, the family, and the style only, so it never reads a file or
+///         computes a checksum.
 ///     </para>
 ///     <para>
-///         <b>Family alias.</b> Selection (<see cref="FontCollection.Find"/>, <see cref="FontResolver"/>,
-///         <see cref="FontFallbackChain"/>) goes by <see cref="Family"/>. It is what the font declares, unless
-///         <see cref="WithFamily"/> gave the face another name; <see cref="OriginalFamily"/> keeps the name that the face
-///         was created with.
+///         <b>Family and style override.</b> Selection (<see cref="FontCollection.Find"/>, <see cref="FontResolver"/>,
+///         <see cref="FontFallbackChain"/>, <see cref="SystemFontCatalog.FindInFamily"/>) goes by <see cref="Family"/>,
+///         <see cref="IsBold"/>, and <see cref="IsItalic"/>. They are what the font declares, unless
+///         <see cref="WithFamily"/> or <see cref="WithStyle"/> gave the face another name or style (a theme assigns the
+///         style by its slot, whatever the font file says); <see cref="OriginalFamily"/> keeps the name that the face
+///         was created with. Both calls return a face over the same data, which shares everything that was read from it.
 ///     </para>
 /// </remarks>
 /// <example>
@@ -83,19 +88,21 @@ namespace DemaConsulting.Fonts;
 ///     Console.WriteLine($"Covers U+221E: {face.Covers(0x221E)}");
 /// }
 /// </code>
-///     Give a brand font the family name that a style sheet uses, and keep one renderer object for each font: faces
-///     that are made from the same bytes are equal, so a dictionary keyed by the face finds the object again.
+///     Give a brand font the family name and the style that a style sheet uses, and keep one renderer object for each
+///     face: faces that are made from the same bytes in the same way are equal, so a dictionary keyed by the face finds
+///     the object again.
 ///     <code language="csharp">
 /// using System.Collections.Generic;
 /// using DemaConsulting.Fonts;
 ///
-/// byte[] bytes = System.IO.File.ReadAllBytes("fonts/Brand-Regular.ttf");   // for example through your own sandbox
-/// FontFace brand = FontFace.FromBytes(bytes, "Brand-Regular.ttf").WithFamily("Brand");
+/// byte[] bytes = System.IO.File.ReadAllBytes("fonts/Brand-Bold.ttf");   // for example through your own sandbox
+/// FontFace brand = FontFace.FromBytes(bytes, "Brand-Bold.ttf").WithFamily("Brand").WithStyle(bold: true, italic: false);
 /// // brand.Family is "Brand"; brand.OriginalFamily is the family name that the font declares
 ///
-/// var renderers = new Dictionary&lt;FontFace, object&gt;();   // your renderer font objects, one for each font
+/// var renderers = new Dictionary&lt;FontFace, object&gt;();   // your renderer font objects, one for each face
 /// renderers[brand] = new object();
-/// bool cached = renderers.ContainsKey(FontFace.FromBytes(bytes, "Brand-Regular.ttf"));   // true: the same font data
+/// FontFace again = FontFace.FromBytes(bytes, "Brand-Bold.ttf").WithFamily("Brand").WithStyle(bold: true, italic: false);
+/// bool cached = renderers.ContainsKey(again);   // true: the same data, family, and style
 /// </code>
 /// </example>
 public sealed class FontFace : IEquatable<FontFace>
@@ -141,12 +148,6 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     <see cref="WithFamily"/> makes of one face (they describe the same font, so the table is read once).
     /// </summary>
     private readonly CmapCache _cmapCache;
-
-    /// <summary>
-    ///     The <see cref="DataKey"/>, built on first use; a string is immutable, so racing first uses build the same value
-    ///     and either result may be kept.
-    /// </summary>
-    private string? _dataKey;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="FontFace"/> class.
@@ -250,22 +251,25 @@ public sealed class FontFace : IEquatable<FontFace>
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="FontFace"/> class as the same face under another family name.
+    ///     Initializes a new instance of the <see cref="FontFace"/> class as the same font data under another family name
+    ///     and style.
     /// </summary>
     /// <param name="original">The face to copy. It has been validated.</param>
     /// <param name="family">The family name of the new face. It has been validated.</param>
+    /// <param name="isBold">The bold flag of the new face.</param>
+    /// <param name="isItalic">The italic flag of the new face.</param>
     /// <remarks>
     ///     Shares everything that describes the font data (the source, the header, the length, the checksum, and the
     ///     character map) with the original, so nothing is read or computed twice, and keeps the original family name.
     /// </remarks>
-    private FontFace(FontFace original, string family)
+    private FontFace(FontFace original, string family, bool isBold, bool isItalic)
     {
         _source = original._source;
         FaceIndex = original.FaceIndex;
         Family = family;
         OriginalFamily = original.OriginalFamily;
-        IsBold = original.IsBold;
-        IsItalic = original.IsItalic;
+        IsBold = isBold;
+        IsItalic = isItalic;
         FileName = original.FileName;
         License = original.License;
         FilePath = original.FilePath;
@@ -273,7 +277,6 @@ public sealed class FontFace : IEquatable<FontFace>
         _length = original._length;
         _sha256 = original._sha256;
         _cmapCache = original._cmapCache;
-        _dataKey = original._dataKey;
     }
 
     /// <summary>
@@ -367,11 +370,12 @@ public sealed class FontFace : IEquatable<FontFace>
     /// </exception>
     /// <remarks>
     ///     The array is copied, so the face stays the same whatever the caller does with the array afterwards (the
-    ///     identity of the face, <see cref="DataKey"/>, is computed once from these bytes and would be wrong if they could
+    ///     identity of the face is computed once from these bytes and would be wrong if they could
     ///     change; this is why there is no overload that takes ownership of the array); the header is read at once.
     ///     <see cref="Open"/> returns a read-only stream over the copy. Two faces made from arrays with the same content
-    ///     and the same <paramref name="faceIndex"/> are equal (<see cref="Equals(FontFace)"/>), whatever their
-    ///     <paramref name="name"/>.
+    ///     and the same <paramref name="faceIndex"/> have the same font data, and they are equal
+    ///     (<see cref="Equals(FontFace)"/>) when they also have the same family and style (the family comes from the font,
+    ///     not from <paramref name="name"/>, unless the font has none).
     /// </remarks>
     public static FontFace FromBytes(byte[] data, string name, int faceIndex = 0)
     {
@@ -517,7 +521,8 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     without an <c>OS/2</c> table.
     /// </summary>
     /// <remarks>
-    ///     <see cref="IsEmbeddable"/> interprets the bits that matter most; the raw value is here for callers that apply a
+    ///     <see cref="IsEmbeddable"/> interprets the bits that matter most (including the rule that the least restrictive
+    ///     of the usage permissions applies); the raw value is here for callers that apply a
     ///     stricter policy (for example the preview-and-print or the editable-embedding levels).
     /// </remarks>
     /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
@@ -528,9 +533,20 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     Gets a value indicating whether the font license permits embedding the font in a document.
     /// </summary>
     /// <remarks>
-    ///     False when <see cref="FsType"/> sets the restricted-license bit (<c>0x0002</c>) or the bitmap-only bit
-    ///     (<c>0x0200</c>); true otherwise. The flag reflects what the font declares and is not legal advice: the license
+    ///     <para>
+    ///     Applies the OpenType rule for the usage permissions (<see cref="FsType"/> bits 1 to 3: restricted license,
+    ///     preview and print, editable): when several are set, the least restrictive one applies. The value is
+    ///     <see langword="false"/> when the restricted-license bit (<c>0x0002</c>) is set and neither the preview-and-print
+    ///     bit (<c>0x0004</c>) nor the editable bit (<c>0x0008</c>) is (so <c>fsType</c> 2 and 3 forbid embedding, while 6,
+    ///     10, and 14, which some fonts use, allow it), and <see langword="false"/> when the bitmap-only bit
+    ///     (<c>0x0200</c>) is set, because no outline may be embedded then; it is <see langword="true"/> otherwise. The
+    ///     reserved bit 0 and the no-subsetting bit (<c>0x0100</c>) do not change the result: a font that forbids
+    ///     subsetting may be embedded, but as a whole (check <c>(FsType &amp; 0x0100) != 0</c> when you subset).
+    ///     </para>
+    ///     <para>
+    ///     The flag reflects what the font declares and is not legal advice: the license
     ///     of the font file (<see cref="License"/>) is what governs its use.
+    ///     </para>
     /// </remarks>
     /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
@@ -584,7 +600,7 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     For an embedded face the name that the font package declared; for a face from a file or from bytes the family
     ///     name of the font (the file name without its extension when the font has none); and, for a face that
     ///     <see cref="WithFamily"/> returned, the name that was given there. <see cref="OriginalFamily"/> is the name the
-    ///     face was created with.
+    ///     face was created with. Part of the identity of the face (<see cref="Equals(FontFace)"/>), compared ignoring case.
     /// </remarks>
     public string Family { get; }
 
@@ -595,51 +611,9 @@ public sealed class FontFace : IEquatable<FontFace>
     /// </summary>
     /// <remarks>
     ///     Equal to <see cref="Family"/> for a face that has no alias; it stays the same through any number of
-    ///     <see cref="WithFamily"/> calls.
+    ///     <see cref="WithFamily"/> and <see cref="WithStyle"/> calls. It is not part of the identity of the face.
     /// </remarks>
     public string OriginalFamily { get; }
-
-    /// <summary>
-    ///     Gets a string that identifies the font data and the face in it: equal for two faces exactly when they are equal
-    ///     (<see cref="Equals(FontFace)"/>), whatever their <see cref="Family"/>.
-    /// </summary>
-    /// <value>
-    ///     <c>resource:{assembly full name}!{resource name}#{face index}</c> for an embedded face,
-    ///     <c>file:{absolute normalized path}#{face index}</c> for a face from a file (in upper case on Windows and macOS,
-    ///     where paths ignore case), and <c>bytes:{SHA-256 of the content}:{length}#{face index}</c> for a face from bytes.
-    /// </value>
-    /// <remarks>
-    ///     <para>
-    ///     The key is the identity of the font file and the face index, not of the family: a face and the same face with
-    ///     an alias (<see cref="WithFamily"/>) have the same key, so a renderer that caches its font objects (a parsed
-    ///     TrueType font, an embedded PDF font) by this key reuses one object for them. The key of a face from bytes
-    ///     depends on the content only, so it is the same in every process and for every copy of the bytes; the key of a
-    ///     file depends on the path, so a file that has been replaced by another font keeps its key.
-    ///     </para>
-    ///     <para>
-    ///     Reading the key is cheap and never reads a file: it is built once, from the path, the resource name, or the
-    ///     checksum of the bytes (computed once for the data of the face and kept, also for the faces of one collection
-    ///     file and the aliases of a face). The text is meant for comparing and for dictionary keys, not for display, and
-    ///     its format may gain information in a later version, so do not parse it.
-    ///     </para>
-    /// </remarks>
-    /// <example>
-    ///     Keep one parsed font for each font file, however many faces or aliases refer to it.
-    ///     <code language="csharp">
-    /// using System.Collections.Generic;
-    /// using DemaConsulting.Fonts;
-    ///
-    /// var parsedFonts = new Dictionary&lt;string, object&gt;();   // your renderer font objects, by DataKey
-    /// foreach (FontFace face in FontFace.ReadFaces("brand.ttf"))
-    /// {
-    ///     if (!parsedFonts.ContainsKey(face.DataKey))
-    ///     {
-    ///         parsedFonts[face.DataKey] = new object();   // for example the parsed font of face.ReadAllBytes()
-    ///     }
-    /// }
-    /// </code>
-    /// </example>
-    public string DataKey => _dataKey ??= _source.Identity + "#" + FaceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
     ///     Returns this face under another family name: a new face over the same font data, with the same index, style,
@@ -651,11 +625,11 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     Must not be <see langword="null"/>, empty, or white space.
     /// </param>
     /// <returns>
-    ///     A face with the family <paramref name="family"/> and <see cref="OriginalFamily"/> unchanged; this face itself
-    ///     when <paramref name="family"/> is already the family of this face (compared exactly). The new face shares the
-    ///     font data, the header, the checksum, and the character map with this face, so nothing is read twice, and it
-    ///     is <see cref="Equals(FontFace)"/> to this face with the same <see cref="DataKey"/>: the alias is a name, not
-    ///     another font.
+    ///     A face with the family <paramref name="family"/>, <see cref="OriginalFamily"/> and the style unchanged; this
+    ///     face itself when <paramref name="family"/> is already the family of this face (compared exactly). The new face
+    ///     shares the font data, the header, the checksum, and the character map with this face, so nothing is read or
+    ///     computed again, and it does not read a file. It is not <see cref="Equals(FontFace)"/> to this face (another
+    ///     family) unless the names differ in case only, but it has the same font data.
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="family"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="family"/> is empty or contains only white space.</exception>
@@ -665,13 +639,14 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     sheet calls "Brand"), and for faces that came from <see cref="ReadFaces(string)"/>,
     ///     <see cref="FontDirectoryScanner"/> or a <see cref="FontCollection"/>. Add the result to
     ///     <see cref="FontResolverOptions.AdditionalFaces"/> (or to a <see cref="FontFallbackChain"/>) to make a
-    ///     <see cref="FontResolver"/> find it under that name.
+    ///     <see cref="FontResolver"/> find it under that name. It can be combined with <see cref="WithStyle"/> in either
+    ///     order, with the same result.
     ///     </para>
     ///     <para>
-    ///     Because the equality of faces ignores the family, a list of faces that must not contain the same font twice
-    ///     (a <see cref="FontFallbackChain"/>) keeps only the first of a face and its aliases. The uniqueness rule of
-    ///     <see cref="FontCollection"/> (one face of a family and style) uses <see cref="Family"/>, so a face and its alias
-    ///     can both be in a collection, and two different fonts with one alias and one style cannot.
+    ///     A list of faces that must not contain the same font twice (a <see cref="FontFallbackChain"/>) compares the font
+    ///     data only, so it keeps the first of a face and its aliases. The uniqueness rule of
+    ///     <see cref="FontCollection"/> (one face of a family and style) uses <see cref="Family"/>, so a face and its
+    ///     alias can both be in a collection, and two different fonts with one alias and one style cannot.
     ///     </para>
     /// </remarks>
     /// <example>
@@ -680,7 +655,7 @@ public sealed class FontFace : IEquatable<FontFace>
     ///
     /// FontFace file = FontFace.FromFile("fonts/BrandSansPro-Regular.ttf");   // the font declares "Brand Sans Pro"
     /// FontFace brand = file.WithFamily("Brand");
-    /// // brand.Family is "Brand", brand.OriginalFamily is "Brand Sans Pro", and brand.Equals(file) is true
+    /// // brand.Family is "Brand", brand.OriginalFamily is "Brand Sans Pro", and brand.Equals(file) is false
     /// </code>
     /// </example>
     public FontFace WithFamily(string family)
@@ -691,32 +666,80 @@ public sealed class FontFace : IEquatable<FontFace>
             throw new ArgumentException("The family name must not be white space.", nameof(family));
         }
 
-        return string.Equals(family, Family, StringComparison.Ordinal) ? this : new FontFace(this, family);
+        return string.Equals(family, Family, StringComparison.Ordinal) ? this : new FontFace(this, family, IsBold, IsItalic);
     }
 
     /// <summary>
-    ///     Determines whether another face is the same face of the same font data: the same face index of the same
-    ///     embedded resource, the same file, or bytes with the same content.
+    ///     Returns this face with another bold and italic style: a new face over the same font data, with the same index,
+    ///     family, metadata, file name, and license, whose <see cref="IsBold"/> and <see cref="IsItalic"/> are the given
+    ///     flags.
+    /// </summary>
+    /// <param name="bold"><see langword="true"/> to treat the face as a bold face.</param>
+    /// <param name="italic"><see langword="true"/> to treat the face as an italic (or oblique) face.</param>
+    /// <returns>
+    ///     A face with the given style and <see cref="Family"/> and <see cref="OriginalFamily"/> unchanged; this face
+    ///     itself when it has that style already. The new face shares the font data, the header, the checksum, and the
+    ///     character map with this face and does not read a file.
+    /// </returns>
+    /// <remarks>
+    ///     <para>
+    ///     Use it when the style does not come from the font file but from the place where the face is used, for example
+    ///     the regular, bold, italic, and bold italic slots of a theme. The override is what every selection sees:
+    ///     <see cref="FontCollection.Find"/>, <see cref="SystemFontCatalog.FindInFamily"/>, a
+    ///     <see cref="FontResolver"/> (its additional faces, directories, and chain), and the choice of a stage of a
+    ///     <see cref="FontFallbackChain"/> for the style of a primary face all read <see cref="IsBold"/> and
+    ///     <see cref="IsItalic"/>. The properties that describe the font data itself (<see cref="SubfamilyName"/>,
+    ///     <see cref="WeightClass"/>, <see cref="IsFixedPitch"/>, <see cref="IsSerif"/>, <see cref="FsType"/>) are not
+    ///     changed, and nothing is synthesized: the glyphs are those of the font.
+    ///     </para>
+    ///     <para>
+    ///     The style is part of the identity of the face (<see cref="Equals(FontFace)"/>), so a face and the same face with
+    ///     another style are different values over the same font data. It can be combined with
+    ///     <see cref="WithFamily"/> in either order, with the same result.
+    ///     </para>
+    /// </remarks>
+    /// <example>
+    ///     <code language="csharp">
+    /// using DemaConsulting.Fonts;
+    ///
+    /// // The file of the bold slot of a theme is found as "Brand" in the bold style, whatever the file declares
+    /// FontFace bold = FontFace.FromFile("fonts/Brand-Heavy.ttf").WithFamily("Brand").WithStyle(bold: true, italic: false);
+    /// // bold.Family is "Brand", bold.IsBold is true, bold.IsItalic is false
+    /// </code>
+    /// </example>
+    public FontFace WithStyle(bool bold, bool italic) =>
+        bold == IsBold && italic == IsItalic ? this : new FontFace(this, Family, bold, italic);
+
+    /// <summary>
+    ///     Determines whether another face is equal to this face: the same face index, the same family (ignoring case),
+    ///     the same bold and italic flags, and the same font data.
     /// </summary>
     /// <param name="other">The other face; may be <see langword="null"/>.</param>
     /// <returns>
-    ///     <see langword="true"/> when <see cref="DataKey"/> of both faces is the same: the same object, a face and its
-    ///     <see cref="WithFamily"/> alias, the same file read twice, or two arrays with the same content; the
-    ///     <see cref="Family"/> is not compared. <see langword="false"/> for another face index of the same file, for a
-    ///     face from a file and a face from bytes (even with the same content), and for <see langword="null"/>.
+    ///     <see langword="true"/> when the faces are the same object, or have the same <see cref="FaceIndex"/>,
+    ///     <see cref="Family"/> (compared ignoring case), <see cref="IsBold"/>, and <see cref="IsItalic"/>, and the same
+    ///     font data: the same resource of the same assembly, the same file (the same normalized absolute path), or bytes
+    ///     of the same length and the same SHA-256 checksum. <see langword="false"/> for another face index of the same
+    ///     file, for a face under another family or style (<see cref="WithFamily"/>, <see cref="WithStyle"/>), for a face
+    ///     from a file and a face from bytes (even with the same content), and for <see langword="null"/>.
     /// </returns>
     /// <remarks>
     ///     Cheap and thread-safe: faces of one source (the faces of one collection file) are compared without computing
     ///     anything, a face from a file is compared by its path without reading the file, and a face from bytes is
-    ///     compared by length and then by the checksum of its bytes, which each face computes once and keeps. The font
-    ///     selection uses this equality to skip the face that the caller chose when it meets that face again in a
-    ///     fallback chain, and not to add a face to a chain twice.
+    ///     compared by length and then by the checksum of its bytes, which is computed on the first comparison of two
+    ///     copies, once for the data, and kept. The font selection does not use this equality to skip a face
+    ///     of the caller in a fallback chain: it compares the font data alone, so an alias or a restyled copy of the
+    ///     primary face is still recognized as the primary face.
     /// </remarks>
     public bool Equals(FontFace? other)
     {
         return other is not null
             && (ReferenceEquals(this, other)
-                || (FaceIndex == other.FaceIndex && _source.IsSameData(other._source)));
+                || (FaceIndex == other.FaceIndex
+                    && IsBold == other.IsBold
+                    && IsItalic == other.IsItalic
+                    && string.Equals(Family, other.Family, StringComparison.OrdinalIgnoreCase)
+                    && _source.IsSameData(other._source)));
     }
 
     /// <summary>
@@ -727,25 +750,71 @@ public sealed class FontFace : IEquatable<FontFace>
     public override bool Equals(object? obj) => Equals(obj as FontFace);
 
     /// <summary>
-    ///     Gets a hash code that agrees with <see cref="Equals(FontFace)"/>: the same for equal faces, whatever their
-    ///     <see cref="Family"/>.
+    ///     Gets a hash code that agrees with <see cref="Equals(FontFace)"/>: the same for equal faces.
     /// </summary>
-    /// <returns>The hash code of <see cref="DataKey"/>; it is not stable between processes.</returns>
+    /// <returns>
+    ///     A hash code of <see cref="FaceIndex"/>, <see cref="Family"/> (ignoring case), <see cref="IsBold"/>, and
+    ///     <see cref="IsItalic"/>; it is not stable between processes.
+    /// </returns>
     /// <remarks>
-    ///     For a face from bytes the first call computes the checksum of the bytes (once for the data, then kept); every
-    ///     later call, and every <see cref="Equals(FontFace)"/> against a face of another length, costs no more than a
-    ///     hash of a short string.
+    ///     Never reads a file, never computes a checksum, and never throws: the font data is not part of the hash code, so
+    ///     faces of one family and style over different data share a hash code and are told apart by
+    ///     <see cref="Equals(FontFace)"/>.
     /// </remarks>
-    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(DataKey);
+    public override int GetHashCode()
+    {
+        // System.HashCode does not exist on .NET Standard 2.0 and .NET Framework, so the same kind of combination is
+        // written out (a fixed multiplier, as the usual hand-written hash codes use)
+        unchecked
+        {
+            var hash = 17;
+            hash = (hash * 31) + FaceIndex;
+            hash = (hash * 31) + StringComparer.OrdinalIgnoreCase.GetHashCode(Family);
+            hash = (hash * 31) + (IsBold ? 1 : 0);
+            hash = (hash * 31) + (IsItalic ? 1 : 0);
+            return hash;
+        }
+    }
+
+    /// <summary>
+    ///     Determines whether another face is the same face index of the same font data, whatever the family and the
+    ///     style.
+    /// </summary>
+    /// <param name="other">The other face. Must not be <see langword="null"/>.</param>
+    /// <returns>
+    ///     <see langword="true"/> when the face index and the font data are the same, so that a face and its
+    ///     <see cref="WithFamily"/> or <see cref="WithStyle"/> copies are the same data.
+    /// </returns>
+    /// <remarks>
+    ///     The check that the font selection uses to skip the primary face in a fallback chain and not to add the same font
+    ///     to a chain twice: a copy under another name or style has the same glyphs.
+    /// </remarks>
+    internal bool IsSameData(FontFace other) =>
+        ReferenceEquals(this, other) || (FaceIndex == other.FaceIndex && _source.IsSameData(other._source));
+
+    /// <summary>
+    ///     Gets a value indicating whether the checksum of the bytes of this face has been computed: a seam that lets a test
+    ///     prove that hashing and a comparison that the family or the style decides do not compute it. Always false for a
+    ///     face that is not made from bytes.
+    /// </summary>
+    internal bool IsChecksumComputed => _source is BytesFontSource { IsSha256Computed: true };
 
     /// <summary>
     ///     Gets a value indicating whether this face is a bold face.
     /// </summary>
+    /// <remarks>
+    ///     What the font declares, unless <see cref="WithStyle"/> gave the face another style. Selection and
+    ///     <see cref="Equals(FontFace)"/> use this value.
+    /// </remarks>
     public bool IsBold { get; }
 
     /// <summary>
     ///     Gets a value indicating whether this face is an italic (or oblique) face.
     /// </summary>
+    /// <remarks>
+    ///     What the font declares, unless <see cref="WithStyle"/> gave the face another style. Selection and
+    ///     <see cref="Equals(FontFace)"/> use this value.
+    /// </remarks>
     public bool IsItalic { get; }
 
     /// <summary>

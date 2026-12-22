@@ -778,18 +778,24 @@ public class FontFaceTests
     }
 
     /// <summary>
-    ///     Validates that the embedding permission bits are reported raw and that the restricted-license and bitmap-only
-    ///     bits forbid embedding.
+    ///     Validates that the embedding permission bits are reported raw and that embedding is forbidden by the restricted
+    ///     license alone (not when preview and print or editable embedding is also set: the least restrictive usage
+    ///     permission applies) and by the bitmap-only bit.
     /// </summary>
     [Theory]
     [InlineData(0x0000, true)]
     [InlineData(0x0002, false)]
     [InlineData(0x0004, true)]
+    [InlineData(0x0006, true)]
     [InlineData(0x0008, true)]
+    [InlineData(0x000A, true)]
+    [InlineData(0x000E, true)]
     [InlineData(0x0100, true)]
+    [InlineData(0x0102, false)]
     [InlineData(0x0200, false)]
     [InlineData(0x0202, false)]
-    public void FontFace_IsEmbeddable_FsTypeBits_ForbidRestrictedAndBitmapOnly(int fsType, bool expected)
+    [InlineData(0x020E, false)]
+    public void FontFace_IsEmbeddable_FsTypeBits_LeastRestrictiveUsagePermissionApplies(int fsType, bool expected)
     {
         // Arrange / Act
         var face = FontFace.FromBytes(BuildFont("E", "R", fsType: fsType), "e.ttf");

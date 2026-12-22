@@ -41,27 +41,16 @@ internal interface IFontDataSource
     long MaxReadBytes { get; }
 
     /// <summary>
-    ///     Gets the identity of the font file: a string that is equal for two sources exactly when they describe the same
-    ///     font file, and different otherwise. It is the base of <see cref="FontFace.DataKey"/>.
-    /// </summary>
-    /// <remarks>
-    ///     <c>resource:{assembly full name}!{resource name}</c> for an embedded font, <c>file:{normalized full path}</c> for
-    ///     a file (folded to upper case where the platform ignores case in paths), and
-    ///     <c>bytes:{SHA-256 of the content}:{length}</c> for a private copy of bytes. Computed once on first use and kept;
-    ///     reading it never throws, and for a file it never reads the file.
-    /// </remarks>
-    string Identity { get; }
-
-    /// <summary>
-    ///     Determines whether another source describes the same font file: the same embedded resource, the same path, or
-    ///     bytes with the same content.
+    ///     Determines whether another source describes the same font file: the same embedded resource (the same assembly
+    ///     and resource name), the same path, or bytes with the same content.
     /// </summary>
     /// <param name="other">The other source.</param>
-    /// <returns><see langword="true"/> when both sources have the same <see cref="Identity"/>.</returns>
+    /// <returns><see langword="true"/> when both sources hold the same font data.</returns>
     /// <remarks>
-    ///     Used by <see cref="FontFace.Equals(FontFace)"/>. It rejects without computing a checksum whenever it can (two
-    ///     sources of different kinds, or two byte copies of different lengths), and two faces of one source are the
-    ///     same source without any computation.
+    ///     Used by <see cref="FontFace.Equals(FontFace)"/> and the font selection. It rejects without computing a
+    ///     checksum whenever it can (two sources of different kinds, or two byte copies of different lengths), and two
+    ///     faces of one source are the same source without any computation. A path is compared by
+    ///     <see cref="FontPathIdentity.Comparer"/> and never opens the file. Never throws.
     /// </remarks>
     bool IsSameData(IFontDataSource other);
 }
@@ -121,11 +110,6 @@ internal sealed class ResourceFontSource : IFontDataSource
     private readonly string _resourceName;
 
     /// <summary>
-    ///     The identity of the resource, computed on first use.
-    /// </summary>
-    private readonly Lazy<string> _identity;
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="ResourceFontSource"/> class.
     /// </summary>
     /// <param name="assembly">The assembly that holds the resource. Must not be null.</param>
@@ -134,7 +118,6 @@ internal sealed class ResourceFontSource : IFontDataSource
     {
         _assembly = assembly;
         _resourceName = resourceName;
-        _identity = new Lazy<string>(() => "resource:" + assembly.FullName + "!" + resourceName);
     }
 
     /// <inheritdoc/>
@@ -144,12 +127,10 @@ internal sealed class ResourceFontSource : IFontDataSource
     public long MaxReadBytes => FontDataLimits.MaxArrayBytes;
 
     /// <inheritdoc/>
-    public string Identity => _identity.Value;
-
-    /// <inheritdoc/>
     public bool IsSameData(IFontDataSource other) =>
         other is ResourceFontSource resource
-        && (ReferenceEquals(this, resource) || string.Equals(Identity, resource.Identity, StringComparison.Ordinal));
+        && (ReferenceEquals(this, resource)
+            || (_assembly.Equals(resource._assembly) && string.Equals(_resourceName, resource._resourceName, StringComparison.Ordinal)));
 }
 
 /// <summary>
@@ -174,11 +155,6 @@ internal sealed class FileFontSource : IFontDataSource
     private readonly long _maxReadBytes;
 
     /// <summary>
-    ///     The identity of the file, computed on first use (from the path only; the file is never read).
-    /// </summary>
-    private readonly Lazy<string> _identity;
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="FileFontSource"/> class.
     /// </summary>
     /// <param name="path">The absolute path of the font file. Must not be null or empty.</param>
@@ -191,7 +167,6 @@ internal sealed class FileFontSource : IFontDataSource
     {
         _path = path;
         _maxReadBytes = Math.Min(maxReadBytes, FontDataLimits.MaxArrayBytes);
-        _identity = new Lazy<string>(() => "file:" + FontPathIdentity.Fold(path));
     }
 
     /// <inheritdoc/>
@@ -212,12 +187,9 @@ internal sealed class FileFontSource : IFontDataSource
     }
 
     /// <inheritdoc/>
-    public string Identity => _identity.Value;
-
-    /// <inheritdoc/>
     public bool IsSameData(IFontDataSource other) =>
         other is FileFontSource file
-        && (ReferenceEquals(this, file) || string.Equals(Identity, file.Identity, StringComparison.Ordinal));
+        && (ReferenceEquals(this, file) || FontPathIdentity.Comparer.Equals(_path, file._path));
 }
 
 /// <summary>
@@ -237,11 +209,6 @@ internal sealed class BytesFontSource : IFontDataSource
     private readonly Lazy<string> _sha256;
 
     /// <summary>
-    ///     The identity of the copy, computed on first use.
-    /// </summary>
-    private readonly Lazy<string> _identity;
-
-    /// <summary>
     ///     Initializes a new instance of the <see cref="BytesFontSource"/> class.
     /// </summary>
     /// <param name="data">The font file. The source keeps this array, so the caller passes its own copy.</param>
@@ -253,7 +220,6 @@ internal sealed class BytesFontSource : IFontDataSource
             using var sha256 = SHA256.Create();
             return FontFace.ToHex(sha256.ComputeHash(data));
         });
-        _identity = new Lazy<string>(() => "bytes:" + _sha256.Value + ":" + data.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -276,9 +242,6 @@ internal sealed class BytesFontSource : IFontDataSource
 
     /// <inheritdoc/>
     public long MaxReadBytes => FontDataLimits.MaxArrayBytes;
-
-    /// <inheritdoc/>
-    public string Identity => _identity.Value;
 
     /// <inheritdoc/>
     public bool IsSameData(IFontDataSource other)

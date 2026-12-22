@@ -464,11 +464,11 @@ public class FontsTests
 
     /// <summary>
     ///     Validates the identity of faces through the public API, as a renderer uses it to cache its font objects: the
-    ///     same font data gives equal faces whether it comes from bytes (two copies), a file (read twice), or a font
-    ///     package, a face with another family name is the same font, and a different font is not.
+    ///     same font data with the same family and style gives equal faces whether it comes from bytes (two copies), a
+    ///     file (read twice), or a font package, and a face with another family name or style, or another font, is not.
     /// </summary>
     [Fact]
-    public void Fonts_SystemIntegration_FaceIdentity_SameFontData_IsOneCacheEntry()
+    public void Fonts_SystemIntegration_FaceIdentity_SameFace_IsOneCacheEntry()
     {
         // Arrange: one font as two copies of bytes and as a file, and a different font
         using var directory = new TempFontDirectory();
@@ -476,11 +476,13 @@ public class FontsTests
         var path = directory.Write(content, "Brand-Regular.ttf");
         var cache = new Dictionary<FontFace, string>();
 
-        // Act: cache a renderer object for each font once, asking again with another object for the same font data
+        // Act: cache a renderer object for each face once, asking again with another object for the same face
         foreach (var face in new[]
         {
             FontFace.FromBytes(content, "Brand-Regular.ttf"),
+            FontFace.FromBytes((byte[])content.Clone(), "copy.ttf"),
             FontFace.FromBytes((byte[])content.Clone(), "copy.ttf").WithFamily("Alias"),
+            FontFace.FromBytes(content, "Brand-Regular.ttf").WithFamily("Alias"),
             FontFace.FromFile(path),
             FontFace.FromFile(path),
             LiberationFonts.SansRegular,
@@ -488,17 +490,16 @@ public class FontsTests
             LiberationFonts.SansBold,
         })
         {
-            cache.TryAdd(face, face.DataKey);
+            cache.TryAdd(face, face.Family);
         }
 
-        // Assert: the bytes (and the alias) are one entry, the file one, and the two Liberation faces one each
-        Assert.Equal(4, cache.Count);
-        Assert.Equal(cache.Count, cache.Keys.Select(face => face.DataKey).Distinct().Count());
+        // Assert: the bytes are one entry, the alias one, the file one, and the two Liberation faces one each
+        Assert.Equal(5, cache.Count);
     }
 
     /// <summary>
-    ///     Validates that a face can be given the family name that a document uses, that the family that the font
-    ///     declares stays available, and that the new face describes the same font data.
+    ///     Validates that a face can be given the family name and the style that a document uses, that the family that
+    ///     the font declares stays available, and that the new face describes the same font data.
     /// </summary>
     [Fact]
     public void Fonts_SystemIntegration_FaceFamilyAlias_GivesTheFontTheNameOfTheDocument()
@@ -508,17 +509,19 @@ public class FontsTests
         var face = FontFace.FromBytes(content, "BrandSansPro-Bold.ttf");
 
         // Act
-        var alias = face.WithFamily("Brand");
+        var alias = face.WithFamily("Brand").WithStyle(bold: false, italic: true);
 
         // Assert
         Assert.Multiple(
             () => Assert.Equal("Brand", alias.Family),
             () => Assert.Equal("Brand Sans Pro", alias.OriginalFamily),
             () => Assert.Equal("Brand Sans Pro", face.Family),
-            () => Assert.Equal((true, false), (alias.IsBold, alias.IsItalic)),
+            () => Assert.Equal((true, false), (face.IsBold, face.IsItalic)),
+            () => Assert.Equal((false, true), (alias.IsBold, alias.IsItalic)),
             () => Assert.Equal(content, alias.ReadAllBytes()),
             () => Assert.True(alias.Covers(0x41)),
-            () => Assert.Equal(face.DataKey, alias.DataKey),
+            () => Assert.True(face.IsSameData(alias)),
+            () => Assert.NotEqual(face, alias),
             () => Assert.Throws<ArgumentException>(() => alias.WithFamily(" ")));
     }
 }

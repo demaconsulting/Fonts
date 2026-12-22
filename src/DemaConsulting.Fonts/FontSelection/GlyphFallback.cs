@@ -30,7 +30,7 @@ namespace DemaConsulting.Fonts;
 ///     </para>
 ///     <para>
 ///         This class selects faces only. It does not shape text and does not read glyph outlines: what to draw with the
-///         chosen face is the job of the consumer.
+///         chosen face is the job of the consumer. <see cref="SplitRuns"/> gives the runs of a whole text.
 ///     </para>
 ///     <para>
 ///         <b>Thread safety</b>: every member is pure and thread-safe (the chain is immutable and the faces are
@@ -142,7 +142,7 @@ public static class GlyphFallback
     /// <returns>
     ///     The primary face, covered, when it has a glyph for the code point; otherwise, when
     ///     <see cref="NeedsGlyph"/> accepts the code point, the first face of
-    ///     <see cref="FontFallbackChain.GetCandidates"/> that covers it, covered; otherwise the primary face,
+    ///     <see cref="FontFallbackChain.GetCandidates(FontFace)"/> that covers it, covered; otherwise the primary face,
     ///     not covered (its missing-glyph glyph is the one to draw).
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="primary"/> or <paramref name="chain"/> is <see langword="null"/>.</exception>
@@ -162,9 +162,136 @@ public static class GlyphFallback
             return new GlyphResolution(primary, false);
         }
 
-        var covering = chain.BestFaces(primary).FirstOrDefault(candidate => !candidate.Equals(primary) && candidate.Covers(codePoint));
+        var covering = chain.BestFaces(primary).FirstOrDefault(candidate => !candidate.IsSameData(primary) && candidate.Covers(codePoint));
         return covering is null ? new GlyphResolution(primary, false) : new GlyphResolution(covering, true);
     }
+
+    /// <summary>
+    ///     Splits a text into runs that are each drawn with one face: the primary face where it has the glyphs, and the
+    ///     face of the chain that <see cref="Resolve"/> chooses for the characters that it lacks.
+    /// </summary>
+    /// <param name="primary">The face the caller chose. Must not be <see langword="null"/>.</param>
+    /// <param name="text">The text to split. Must not be <see langword="null"/>; it may be empty and may hold any characters.</param>
+    /// <param name="chain">The fallback chain. Must not be <see langword="null"/>; <see cref="FontFallbackChain.Empty"/> offers no fallback.</param>
+    /// <returns>
+    ///     The runs in text order; they follow each other without a gap and together hold every character of
+    ///     <paramref name="text"/> (the lengths add up to its length), so an empty list for an empty text. The rules:
+    ///     <list type="bullet">
+    ///         <item>
+    ///             <description>
+    ///             Each code point is resolved exactly as <see cref="Resolve"/> resolves it for the primary face and the
+    ///             chain, and adjacent code points that resolve to the same face (<see cref="FontFace.Equals(FontFace)"/>)
+    ///             with the same <see cref="GlyphResolution.IsCovered"/> are one run.
+    ///             </description>
+    ///         </item>
+    ///         <item>
+    ///             <description>
+    ///             A surrogate pair is one code point and is never split (<see cref="GlyphRun.Start"/> and
+    ///             <see cref="GlyphRun.Length"/> count UTF-16 characters); a surrogate that is not part of a pair counts as
+    ///             U+FFFD, as it does in <see cref="FindMissing"/>.
+    ///             </description>
+    ///         </item>
+    ///         <item>
+    ///             <description>
+    ///             A character that needs no glyph (white space, a control character, a joiner, a variation selector, a
+    ///             format character; see <see cref="NeedsGlyph"/> and <see cref="IsIgnorable"/>) and a combining mark
+    ///             (general category <c>Mn</c>, <c>Me</c>, or <c>Mc</c>) stay with the <b>previous</b> run, whatever its face
+    ///             (a mark must be drawn by the font of its base character, and a joiner must not split a sequence), and
+    ///             they do not change the <see cref="GlyphRun.IsCovered"/> flag of that run. At the very start of the text
+    ///             there is no previous run: such a character starts a run of the primary face, whose flag says whether the
+    ///             primary face maps that character, and the next character joins that run only if it resolves to the
+    ///             same face with the same flag.
+    ///             </description>
+    ///         </item>
+    ///     </list>
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="primary"/>, <paramref name="text"/>, or <paramref name="chain"/> is <see langword="null"/>.</exception>
+    /// <remarks>
+    ///     Never throws for a text, whatever it holds. Reading the data of an embedded face can throw what
+    ///     <see cref="FontFace.Covers"/> and the descriptive properties of <see cref="FontFace"/> document. The runs are the
+    ///     unit that a renderer hands to its shaper: one font object for each run, which it can keep in a cache that is
+    ///     keyed by the face (equal faces are the same key).
+    /// </remarks>
+    /// <example>
+    ///     Draw a text in the face that a style sheet chose and draw the characters that this face lacks with the faces of
+    ///     the chain, keeping one renderer font for each face.
+    ///     <code language="csharp">
+    /// using System;
+    /// using System.Collections.Generic;
+    /// using DemaConsulting.Fonts;
+    /// using DemaConsulting.Fonts.Liberation;
+    /// using DemaConsulting.Fonts.NotoEmoji;
+    /// using DemaConsulting.Fonts.NotoMath;
+    ///
+    /// FontFallbackChain chain = FontFallbackChain.CreateStandard(
+    ///     LiberationFonts.Collection, NotoMathFonts.Collection, NotoEmojiFonts.Collection);
+    /// FontFace primary = LiberationFonts.SansBold;
+    /// var renderers = new Dictionary&lt;FontFace, object&gt;();   // your renderer font objects, keyed by face
+    ///
+    /// string text = "Status \u2713 \u274C \u4E2D end";
+    /// foreach (GlyphRun run in GlyphFallback.SplitRuns(primary, text, chain))
+    /// {
+    ///     if (!renderers.TryGetValue(run.Face, out object? font))
+    ///     {
+    ///         renderers[run.Face] = font = new object();   // for example the parsed font of run.Face.Open()
+    ///     }
+    ///
+    ///     Console.WriteLine($"{run.Face.Family}: \"{text.Substring(run.Start, run.Length)}\" (covered: {run.IsCovered})");
+    /// }
+    /// </code>
+    /// </example>
+    public static IReadOnlyList<GlyphRun> SplitRuns(FontFace primary, string text, FontFallbackChain chain)
+    {
+        ArgumentNullException.ThrowIfNull(primary);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(chain);
+
+        var runs = new List<GlyphRun>();
+        var index = 0;
+        while (index < text.Length)
+        {
+            var start = index;
+            var codePoint = ReadCodePoint(text, ref index);
+
+            // An attached character follows the face of the run before it, and does not decide anything
+            var attached = !NeedsGlyph(codePoint) || IsCombiningMark(codePoint);
+            if (attached && runs.Count > 0)
+            {
+                Extend(runs, index - start);
+                continue;
+            }
+
+            var resolution = Resolve(primary, codePoint, chain);
+            if (runs.Count > 0 && runs[^1].IsCovered == resolution.IsCovered && runs[^1].Face.Equals(resolution.Face))
+            {
+                Extend(runs, index - start);
+                continue;
+            }
+
+            runs.Add(new GlyphRun(resolution.Face, start, index - start, resolution.IsCovered));
+        }
+
+        return runs.AsReadOnly();
+    }
+
+    /// <summary>
+    ///     Makes the last run longer.
+    /// </summary>
+    /// <param name="runs">The runs; not empty.</param>
+    /// <param name="length">The number of UTF-16 characters to add.</param>
+    private static void Extend(List<GlyphRun> runs, int length)
+    {
+        var last = runs[^1];
+        runs[^1] = last with { Length = last.Length + length };
+    }
+
+    /// <summary>
+    ///     Tells whether a code point is a combining mark (general category <c>Mn</c>, <c>Me</c>, or <c>Mc</c>).
+    /// </summary>
+    /// <param name="codePoint">The code point; a valid code point that is not a surrogate.</param>
+    /// <returns><see langword="true"/> for a nonspacing, enclosing, or spacing combining mark.</returns>
+    private static bool IsCombiningMark(int codePoint) =>
+        GetCategory(codePoint) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.SpacingCombiningMark;
 
     /// <summary>
     ///     Lists the characters of a text that neither the primary face nor the faces of the chain cover.
