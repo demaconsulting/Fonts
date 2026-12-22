@@ -18,102 +18,71 @@ run for all scenarios constitutes evidence that both requirements are satisfied.
 
 ### Test Scenarios
 
-#### Demo_DemoMethod_DefaultPrefix_ReturnsGreeting
+#### FontFace_Constructor_ValidArguments_SetsProperties
 
-**Scenario**: xUnit discovers and runs this test; the test verifies that DemoMethod returns the
-expected greeting using the default prefix.
-
-**Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
-
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
-
-#### Demo_DemoMethod_CustomPrefix_ReturnsGreeting
-
-**Scenario**: xUnit discovers and runs this test; the test verifies that DemoMethod returns the
-expected greeting using a custom prefix.
+**Scenario**: xUnit discovers and runs this test; the test verifies that the FontFace constructor
+stores the family, style flags, file name, and license that it is given.
 
 **Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
 
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
+**Requirement coverage**: `Fonts-OTS-xUnit-Execute`, `Fonts-OTS-xUnit-Report`.
 
-#### Demo_DemoMethod_NullInput_ThrowsArgumentNullException
+#### FontFace_Open_ValidResource_ReturnsReadOnlySeekableStream
 
-**Scenario**: xUnit discovers and runs this test; the test verifies that DemoMethod rejects a null
-argument with ArgumentNullException.
-
-**Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
-
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
-
-#### Demo_DemoMethod_EmptyInput_ThrowsArgumentException
-
-**Scenario**: xUnit discovers and runs this test; the test verifies that DemoMethod rejects an
-empty string argument with ArgumentException.
+**Scenario**: xUnit discovers and runs this test; the test verifies that Open returns a read-only,
+seekable stream with the embedded content.
 
 **Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
 
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
+**Requirement coverage**: `Fonts-OTS-xUnit-Execute`, `Fonts-OTS-xUnit-Report`.
 
-#### Demo_Constructor_NullPrefix_ThrowsArgumentNullException
+#### FontFace_Sha256_ValidResource_ReturnsLowercaseHexDigest
 
-**Scenario**: xUnit discovers and runs this test; the test verifies that the constructor rejects a
-null prefix with ArgumentNullException.
-
-**Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
-
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
-
-#### Demo_Constructor_EmptyPrefix_ThrowsArgumentException
-
-**Scenario**: xUnit discovers and runs this test; the test verifies that the constructor rejects an
-empty string prefix with ArgumentException.
+**Scenario**: xUnit discovers and runs this test; the test verifies that Sha256 returns the known
+lowercase hexadecimal checksum of the sample data.
 
 **Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
 
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
+**Requirement coverage**: `Fonts-OTS-xUnit-Execute`, `Fonts-OTS-xUnit-Report`.
 
-#### Demo_DefaultPrefix_Read_IsHello
+#### FontCollection_Find_ExactMatch_ReturnsFace
 
-**Scenario**: xUnit discovers and runs this test; the test verifies that the DefaultPrefix constant
-has the value "Hello".
-
-**Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
-
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
-
-#### Demo_Prefix_WithCustomConstruction_ReturnsCustomPrefix
-
-**Scenario**: xUnit discovers and runs this test; the test verifies that the Prefix property
-returns the value supplied at construction.
+**Scenario**: xUnit discovers and runs this test; the test verifies that Find returns the face with
+the exact family and style.
 
 **Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
 
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
+**Requirement coverage**: `Fonts-OTS-xUnit-Execute`, `Fonts-OTS-xUnit-Report`.
 
-#### Demo_DefaultConstructor_WithNoArgs_SetsDefaultPrefix
+#### FontCollection_Constructor_NullArguments_ThrowsArgumentNullException
 
-**Scenario**: xUnit discovers and runs this test; the test verifies that the default constructor
-sets Prefix to the DefaultPrefix constant.
+**Scenario**: xUnit discovers and runs this test; the test verifies that the FontCollection
+constructor rejects null arguments with ArgumentNullException.
 
 **Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
 
-**Requirement coverage**: `Template-OTS-xUnit-Execute`, `Template-OTS-xUnit-Report`.
+**Requirement coverage**: `Fonts-OTS-xUnit-Execute`, `Fonts-OTS-xUnit-Report`.
+
+#### Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata
+
+**Scenario**: xUnit discovers and runs this system-level test; the test verifies that a collection
+built over embedded resources exposes its faces with their metadata.
+
+**Expected**: xUnit executes the test, the test passes, and the result appears in the TRX output.
+
+**Requirement coverage**: `Fonts-OTS-xUnit-Execute`, `Fonts-OTS-xUnit-Report`.
 
 ### Requirements Coverage
 
-- **`Template-OTS-xUnit-Execute`**: Demo_DemoMethod_DefaultPrefix_ReturnsGreeting,
-  Demo_DemoMethod_CustomPrefix_ReturnsGreeting,
-  Demo_DemoMethod_NullInput_ThrowsArgumentNullException,
-  Demo_DemoMethod_EmptyInput_ThrowsArgumentException,
-  Demo_Constructor_NullPrefix_ThrowsArgumentNullException,
-  Demo_Constructor_EmptyPrefix_ThrowsArgumentException, Demo_DefaultPrefix_Read_IsHello,
-  Demo_Prefix_WithCustomConstruction_ReturnsCustomPrefix,
-  Demo_DefaultConstructor_WithNoArgs_SetsDefaultPrefix
-- **`Template-OTS-xUnit-Report`**: Demo_DemoMethod_DefaultPrefix_ReturnsGreeting,
-  Demo_DemoMethod_CustomPrefix_ReturnsGreeting,
-  Demo_DemoMethod_NullInput_ThrowsArgumentNullException,
-  Demo_DemoMethod_EmptyInput_ThrowsArgumentException,
-  Demo_Constructor_NullPrefix_ThrowsArgumentNullException,
-  Demo_Constructor_EmptyPrefix_ThrowsArgumentException, Demo_DefaultPrefix_Read_IsHello,
-  Demo_Prefix_WithCustomConstruction_ReturnsCustomPrefix,
-  Demo_DefaultConstructor_WithNoArgs_SetsDefaultPrefix
+- **`Fonts-OTS-xUnit-Execute`**: FontFace_Constructor_ValidArguments_SetsProperties,
+  FontFace_Open_ValidResource_ReturnsReadOnlySeekableStream,
+  FontFace_Sha256_ValidResource_ReturnsLowercaseHexDigest,
+  FontCollection_Find_ExactMatch_ReturnsFace,
+  FontCollection_Constructor_NullArguments_ThrowsArgumentNullException,
+  Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata
+- **`Fonts-OTS-xUnit-Report`**: FontFace_Constructor_ValidArguments_SetsProperties,
+  FontFace_Open_ValidResource_ReturnsReadOnlySeekableStream,
+  FontFace_Sha256_ValidResource_ReturnsLowercaseHexDigest,
+  FontCollection_Find_ExactMatch_ReturnsFace,
+  FontCollection_Constructor_NullArguments_ThrowsArgumentNullException,
+  Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata

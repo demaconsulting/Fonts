@@ -8,13 +8,13 @@ sections:
     sections:
       - title: ApiMark Requirements
         requirements:
-          - id: Template-OTS-ApiMark
-            title: ApiMark shall generate API documentation from the library assembly.
+          - id: Fonts-OTS-ApiMark
+            title: ApiMark shall generate API documentation from each package assembly.
             justification: |
-              ApiMark generates Markdown API documentation from the Template DotNet Library
-              assembly and its XML documentation file. The generated documentation is distributed
+              ApiMark generates Markdown API documentation from the assembly of each package of the
+              repository and its XML documentation file. The generated documentation is distributed
               in the api/ folder of the NuGet package, making all public types and members
-              discoverable by consumers including automated agents. FileAssert validates that the
+              discoverable by consumers including automated agents. FileAssert validates that each
               NuGet package contains the expected documentation files, proving ApiMark executed
               correctly and produced meaningful output.
             tags: [ots]
