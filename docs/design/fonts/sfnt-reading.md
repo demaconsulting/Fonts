@@ -43,7 +43,7 @@ namespace). It consumes only the .NET base class library.
 | `NameTable.Parse(byte[], int, int)` | In and out | A table range inside the data; returns the four names |
 | `StyleTable.Parse(byte[], int, ranges)` | In and out | Table ranges inside the data; returns the style |
 | `CmapTable.Parse(byte[], int, int)` | In and out | A table range inside the data; returns the lookup |
-| `CmapTable.GetGlyphIndex(int)` and `Covers(int)` | Out | Any `int`; values that are not scalar values are not covered |
+| `CmapTable.GetGlyphIndex(int)` and `Covers(int)` | Out | Any `int`; non-scalar values are not covered |
 | `SfntHeaderReader.GetFaceCount(Stream)` | In and out | A readable, seekable stream; returns the face count |
 | `SfntHeaderReader.ReadFace(Stream, int)` | In and out | A face index; returns the `SfntFaceInfo` of the face |
 | `SfntHeaderReader.ReadCmapTable(Stream, int)` | In and out | A face index; returns the parsed `cmap` table |
