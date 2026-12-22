@@ -66,13 +66,15 @@ over serif) and each style is the Liberation face of that design and style.
 **Tests**: `FontFallbackChain_FindDefault_MissingDesignOrStyle_FallsBackToTheClosestFace`,
 `FontFallbackChain_GetCandidates_OneBestFacePerStageForTheDesignAndStyle`,
 `FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity`,
+`FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace`,
 `FontFallbackChain_GetCandidates_ConcurrentCalls_AreDeterministic`
 
 A stage that lacks the design or the style gives the closest face (a design mismatch outweighs any style difference) and
 of two equally close faces the first; the candidates for a bold monospace face start with Liberation Mono Bold, those
 for an italic serif face with Liberation Serif Italic, and for a face whose design the font does not say with Liberation
 Sans, with one face for each of the six stages and the five other families in order; the face of the chain that is the
-primary leaves its stage out, and so does the same font file read separately (the second object is not the first);
+primary leaves its stage out, and so does the same font file read separately (the second object is equal to the first),
+an alias of it, and a copy of its bytes under another name (none of which `Append` or `Prepend` adds to the chain);
 sixty-four concurrent requests give the same list.
 
 #### Requirements Coverage

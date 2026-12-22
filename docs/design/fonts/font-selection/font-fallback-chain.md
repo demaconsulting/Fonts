@@ -24,7 +24,8 @@ matching rule.
 | `FaceDesign` | internal enum | `Sans`, `Serif`, `Mono` |
 
 Invariants: a chain is never changed after construction; a face appears in at most one stage (a face that is already in
-the chain is not added again, by the identity of the face, see `FontFace.IsSameFace`); `Empty` has no stage.
+the chain is not added again, by the equality of faces, see `FontFace.Equals`: the same font data and face index,
+whatever the family name, so an alias of a face of the chain is not added); `Empty` has no stage.
 
 #### Key Methods
 
@@ -46,7 +47,10 @@ nothing new adds no stage.
 Drop the faces that the chain holds and repeated faces, group the rest into stages by family (ignoring case) in the
 order of first appearance, and return a new chain with those stages after (`Append`) or before (`Prepend`) the stages;
 when nothing is new, the same chain. Each family is a stage of its own, because a stage offers one face for a request
-and faces of different families must not compete inside a stage.
+and faces of different families must not compete inside a stage. The first family that `Prepend` adds becomes the first
+stage, and the first stage supplies `FindDefault`, so `Prepend` changes the default face and the face
+of every generic keyword; a face that should only be found by name belongs in `FontResolverOptions.AdditionalFaces`
+(see *FontSelection Design*, *Named faces that are not defaults*, for why a variant of the chain was not added).
 
 ##### FindDefault(bool serif, bool fixedPitch, bool bold, bool italic)
 
@@ -88,5 +92,5 @@ state and the `LoadBundledFallback` switch of its font catalog. The differences 
   had no Liberation stage because Liberation was always the primary face), Noto Sans, Noto Sans Math, Noto Sans Symbols,
   Noto Sans Symbols 2, and Noto Emoji (the CanvasNet chain had Noto Sans, Noto Sans Math, and Noto Sans Symbols 2). A
   fallback face is matched to the design and the style of the chosen face; CanvasNet used the regular style only.
-- The "primary is not asked again" rule recognizes the same font file by identity (`FontFace.IsSameFace`), not only by
-  reference.
+- The "primary is not asked again" rule recognizes the same face by the equality of faces (`FontFace.Equals`: the same
+  font data and face index, whatever the family), not only by reference.

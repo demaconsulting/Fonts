@@ -25,7 +25,7 @@ huge trees, vanishing files) that a single face never has.
 | `FontScanLimits.MaxFaces` | `int` | Faces examined in one scan (default 20,000) |
 | `FontScanLimits.MaxFileBytes` | `long` | Size of one file (default 256 MiB); larger is skipped |
 | `PathOrder` | `Comparer<string>` | Ordinal ignoring case, then case-sensitive ordinal |
-| `PathIdentity` | `StringComparer` | Ignores case on Windows and macOS, ordinal elsewhere; decides "same file" |
+| `PathIdentity` | `StringComparer` | `FontPathIdentity.Comparer`: ignores case on Windows and macOS, else ordinal |
 | `ScanBudget` | private class | The counters of one scan and the two "stopped" flags |
 
 Invariants: `FontScanLimits` is immutable and every bound is at least one (the `init` accessors reject less, with
@@ -73,7 +73,9 @@ does not parse is skipped and the others are still read. A readable face becomes
 `FontFace.Create` with the file name and the absolute path. The face that reaches `MaxFaces` is still read, and nothing
 after it.
 
-**Reporting the same file once.** The files accepted so far are kept in a set whose comparer is `PathIdentity`: ordinal
+**Reporting the same file once.** The files accepted so far are kept in a set whose comparer is `PathIdentity`, which is
+`FontPathIdentity.Comparer` (the rule is defined once, in `FontDataSource.cs`, and the equality of `FontFace` uses it
+too): ordinal
 ignoring case on Windows and macOS, whose file systems are case-insensitive by default, and case-sensitive ordinal
 elsewhere (the platform is detected with `RuntimeInformation.IsOSPlatform`, which exists on .NET Standard 2.0). The
 paths in the set are absolute and normalized, so an alternate spelling of a root (a trailing separator, a `.` or `..`

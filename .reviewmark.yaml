@@ -122,6 +122,8 @@ reviews:
       - "src/DemaConsulting.Fonts/FontDataSource.cs"                        # unit source: font byte sources
       - "src/DemaConsulting.Fonts/NamespaceDoc.cs"                          # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontFaceIdentityTests.cs"          # identity tests (Equals, DataKey)
+      - "test/DemaConsulting.Fonts.Tests/FontFaceFamilyTests.cs"            # family alias tests (WithFamily)
       - "test/DemaConsulting.Fonts.Tests/FontFaceDifferentialTests.cs"      # differential tests (independent reader)
       - "test/DemaConsulting.Fonts.Tests/FontFaceRobustnessTests.cs"        # seeded robustness tests
       - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests

@@ -52,14 +52,15 @@ sections:
                   The FontFallbackChain unit shall offer for a face, from each stage, the one face whose design
                   (monospace when fixed pitch, serif when the font says so, otherwise sans-serif) and then whose bold
                   and italic flags are closest to those of the face, the first of equals winning, shall leave out a
-                  stage whose choice is the face itself (the same face of the same font file), and shall give the same
-                  answer on every thread.
+                  stage whose choice is the face itself (the same face of the same font data, whatever its family name),
+                  and shall give the same answer on every thread.
                 justification: |
                   The fallback glyph of a bold serif text must come from a bold serif face where the chain has one; and
-                  asking the face that just failed again is wasted work and, for a face that is read twice, must
-                  still be recognized as the same face.
+                  asking the face that just failed again is wasted work and, for a face that is read twice or that has
+                  an alias, must still be recognized as the same face.
                 tests:
                   - FontFallbackChain_FindDefault_MissingDesignOrStyle_FallsBackToTheClosestFace
                   - FontFallbackChain_GetCandidates_OneBestFacePerStageForTheDesignAndStyle
                   - FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity
+                  - FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace
                   - FontFallbackChain_GetCandidates_ConcurrentCalls_AreDeterministic

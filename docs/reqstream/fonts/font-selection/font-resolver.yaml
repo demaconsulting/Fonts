@@ -15,9 +15,9 @@ sections:
                 title: >-
                   The FontResolver unit shall read a family list from left to right and use the first family that
                   resolves: a generic keyword (or, when asked, a common alias) to the default face of its design in the
-                  chain, otherwise the additional directories, then, only when enabled, the installed fonts, then the
-                  families of the chain; and shall resolve an empty list or an exhausted list to the default sans-serif
-                  face of the chain.
+                  chain, otherwise the additional faces of the caller, then the additional directories, then, only when
+                  enabled, the installed fonts, then the families of the chain; and shall resolve an empty list or an
+                  exhausted list to the default sans-serif face of the chain.
                 justification: |
                   The order makes the result deterministic and lets a caller predict it; a keyword is reserved by CSS
                   and must not be hijacked by a font of that name.
@@ -28,6 +28,23 @@ sections:
                   - FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle
                   - FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput
                   - FontResolver_Resolve_PrependedFace_BecomesTheDefault
+                  - FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain
+
+              - id: Fonts-FontResolver-NamedFaces
+                title: >-
+                  The FontResolver unit shall find the additional faces that the caller registered by their family name
+                  (ignoring case, in the closest style, under the alias that the face was given) and report them as
+                  coming from the additional faces, shall never use them as the default face, for a generic keyword or a
+                  common alias, or for an empty or unknown family, and shall leave a face that was not requested out of
+                  the glyph fallback while the face that was requested is the primary face of that fallback.
+                justification: |
+                  A theme or brand font must be selectable by the name that the document uses without changing what
+                  serif, sans-serif, and monospace mean or which fonts draw the characters that the theme font lacks;
+                  making the font the first stage of the chain would change all three.
+                tests:
+                  - FontResolver_Resolve_AdditionalFaces_AreFoundByNameAndNeverTheDefault
+                  - FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain
+                  - FontResolver_Resolve_AdditionalFaces_TakePartInGlyphFallbackOnlyAsThePrimaryFaceOrWhenAppended
 
               - id: Fonts-FontResolver-Cancellation
                 title: >-
@@ -60,9 +77,10 @@ sections:
               - id: Fonts-FontResolver-Options
                 title: >-
                   The FontResolver unit shall consult the installed fonts only when the options enable them (and never
-                  read them otherwise), shall treat a directory or installed face that forbids embedding as not found
-                  when the options ask for embeddable faces only, shall copy the options it is given, and shall refuse
-                  a null chain, a chain without a face, and options with a null member.
+                  read them otherwise), shall treat an additional face, a directory face, or an installed face that
+                  forbids embedding as not found when the options ask for embeddable faces only, shall copy the options
+                  it is given, and shall refuse a null chain, a chain without a face, options with a null member, and
+                  additional faces that contain a null face or two faces of the same family and style.
                 justification: |
                   System fonts are the one source that depends on the machine, so they are an explicit choice; a
                   document
@@ -71,7 +89,9 @@ sections:
                 tests:
                   - FontResolver_Resolve_SystemFontsDisabled_NeverAsksForTheInstalledFaces
                   - FontResolver_Resolve_EmbeddableOnly_SkipsFacesThatForbidEmbedding
+                  - FontResolver_Resolve_AdditionalFaces_AreSubjectToEmbeddableOnly
                   - FontResolver_Constructor_CopiesDirectoriesAndRejectsInvalidArguments
+                  - FontResolver_Constructor_AdditionalFaces_AreValidatedAndCopied
                   - FontResolver_Resolve_DirectoryFaces_AreScannedPerResolver
                   - FontResolver_Resolve_ConcurrentRequests_ShareOneResultFace
 

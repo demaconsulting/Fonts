@@ -25,7 +25,9 @@ The `FontFace` unit is verified through unit tests that exercise each public mem
   no wall-clock assertion is made (the xUnit timeout is only a watchdog).
 
 `FontFace` has no dependencies that need mocking. Unit tests reside in `FontFaceTests.cs`,
-`FontFaceDifferentialTests.cs`, and `FontFaceRobustnessTests.cs` within the `DemaConsulting.Fonts.Tests` project.
+`FontFaceIdentityTests.cs`, `FontFaceFamilyTests.cs`, `FontFaceDifferentialTests.cs`, and
+`FontFaceRobustnessTests.cs` within the `DemaConsulting.Fonts.Tests` project; the identity tests reach the internal
+sources through `InternalsVisibleTo` to prove that a comparison computes no checksum when it does not need one.
 
 ### Test Environment
 
@@ -255,12 +257,58 @@ bit (0x2) and the bitmap-only bit (0x200) forbid embedding.
 
 #### Fonts-FontFace-Identity: The Same Face
 
-**Test**: `FontFace_IsSameFace_ByObjectResourceFileAndMember_IdentifiesTheSameFontFace`
+**Test**: `FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace`
 
-Asserts that a face is the same as itself and as another face object over the same embedded resource, that a face from a
-file is the same as another face read from the same path and the same collection member, that another resource, another
-path, another member, a null, and a separate copy of the same bytes are not the same face, and that a face from a file
-is not the same as a face from bytes.
+Asserts that a face equals itself and another face object over the same embedded resource, that a face from a file
+equals another face read from the same path and the same collection member, that two faces from arrays with the same
+content equal each other whatever their names, that another resource, another path, another member, a null, an object of
+another type, and a face from a file and a face from bytes of the same content are not equal.
+
+**Tests**: `FontFace_Equals_BytesWithSameContent_AreEqualWithSameHashAndDataKey`,
+`FontFace_Equals_Files_AreEqualByPathAndNeverEqualToBytes`,
+`FontFace_Equals_CollectionMembers_AreDistinguishedByFaceIndex`, `FontFace_Equals_EmbeddedFaces_AreEqualByResource`
+
+The same, per kind of source: equal faces have equal hash codes and equal `DataKey`s, the members of a collection (as a
+file and as bytes) differ by face index and the key ends with the index, and the bundled Liberation faces equal
+themselves and the face that the collection finds.
+
+**Tests**: `FontFace_Equals_PathsDifferingInCase_FollowThePlatformRule`,
+`FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFontData`, `FontFace_Equals_NullAndOtherTypes_AreNotEqual`
+
+Two file sources over paths that differ only in case (never opened) compare equal exactly where
+`FontPathIdentity.IgnoreCase`; faces are keys of a dictionary and a hash set that a copy and an alias find; null and
+another type are not equal, and equality is symmetric.
+
+**Test**: `FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace`
+
+An alias of a face of the chain, and a copy of its bytes under another name, are left out as the primary face and are
+not added to the chain.
+
+#### Fonts-FontFace-DataKey: Stable And Cheap
+
+**Tests**: `FontFace_DataKey_EachKindOfFace_HasTheDocumentedFormat`,
+`FontFace_DataKey_RepeatedUse_ReturnsTheSameCachedString`, `FontFace_Equals_Bytes_ComputeTheChecksumLazilyAndOnce`,
+`FontFace_Equals_ConcurrentFirstUse_GivesTheSameAnswerOnEveryThread`
+
+Assert the format of the key of a file, bytes (the checksum and the length of the content), and an embedded face; that
+the key and the checksum are the same string instance on every use; that a comparison of a source with itself, with a
+source of another kind, or of another length computes no checksum (the internal seam `IsSha256Computed`), that equal
+lengths compute it once for each copy and reuse it however often they are compared; and that 64 concurrent first uses
+give the same equality, hash code, and key.
+
+#### Fonts-FontFace-FamilyAlias: Family Alias
+
+**Tests**: `FontFace_WithFamily_ValidName_ReturnsTheSameFontUnderTheAlias`,
+`FontFace_WithFamily_FileAndEmbeddedFaces_KeepTheirDescriptionAndTheOriginalFamily`,
+`FontFace_WithFamily_SameName_ReturnsTheSameFace`, `FontFace_WithFamily_InvalidName_ThrowsArgumentExceptions`,
+`FontFace_WithFamily_Alias_IsEqualToTheOriginalAndSharesItsDataKey`,
+`FontFace_WithFamily_InCollection_UsesTheAliasForUniqueness`
+
+Assert that the alias has the new `Family`, the original `OriginalFamily` (also through two aliases), and the style,
+file name, license, face index, file path, weight, embedding, length, checksum, bytes, and coverage of the original;
+that the same name returns the same face and another case a new one; that null, empty, and white-space names are refused
+with the documented exceptions; that the alias equals the original with the same hash code and `DataKey`; and that a
+collection accepts a face and its alias and refuses two different fonts with one alias and style.
 
 #### Fonts-FontFace-Coverage: Character Map
 

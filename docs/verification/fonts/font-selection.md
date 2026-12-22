@@ -69,6 +69,14 @@ Scans a directory with `FontDirectoryScanner` and resolves a family of the direc
 the directory: the resolver reports the `AdditionalDirectory` source and the file of the scan; the scanned faces
 appended to a chain make a chain with one more stage whose last face is that family.
 
+#### Fonts-FontSelection-ResolveNamedFaces: Named Faces
+
+**Test**: `FontSelection_NamedFaces_AreFoundByNameAndNeverTheDefault`
+
+Registers a theme face under the alias `Brand` that covers an ideograph: `Brand, serif` resolves to it with the source
+`AdditionalFace`, while `serif` and the empty list still resolve to the faces of the chain; as the primary face it
+covers its ideograph and the chain supplies a math character that it lacks.
+
 #### Evidence Of The Decomposed Resolver And Chain Requirements
 
 Several subsystem requirements are verified mainly at the unit level, because the subsystem tests use synthetic fonts
@@ -78,11 +86,11 @@ and no host-dependent input. The records are kept here so that the trace is hone
   a lookup reaches the scan of the additional directories and the token is canceled) is verified by the unit test
   `FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo` (`Fonts-FontResolver-Cancellation`); the
   subsystem test above verifies that no family text is a reason to throw.
-- `Fonts-FontSelection-ResolveOptions`: the system-font opt-in and the embeddable-only filter are verified by the unit
-  tests of `Fonts-FontResolver-Options`; the subsystem test above shows that a directory is consulted only because the
-  options name it.
+- `Fonts-FontSelection-ResolveOptions`: the system-font opt-in and the embeddable-only filter (also for additional
+  faces) are verified by the unit tests of `Fonts-FontResolver-Options`; the subsystem test above shows that a
+  directory is consulted only because the options name it.
 - `Fonts-FontSelection-FallbackCandidates`: the exclusion of the chosen face by identity (`Fonts-FontFace-Identity`) is
-  verified by the unit tests `FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity` and
-  `FontFace_IsSameFace_ByObjectResourceFileAndMember_IdentifiesTheSameFontFace` and, with the real fonts, by the system
-  test `Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate`. A subsystem test that asserts the
-  exclusion with a chain that holds a second object for the same font file is a recommended addition.
+  verified by the unit tests `FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity`,
+  `FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace` (an alias and a copy of the bytes of a face of
+  the chain), and `FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace` and, with the real
+  fonts, by the system test `Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate`.

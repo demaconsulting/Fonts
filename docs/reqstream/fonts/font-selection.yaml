@@ -57,12 +57,13 @@ sections:
           - id: Fonts-FontSelection-FallbackCandidates
             title: >-
               The FontSelection subsystem shall offer for a face the best face of each stage of the fallback chain for
-              its design and style, and shall never offer the face itself, recognizing it by the font file (or embedded
-              resource, or byte array) and the face index that it comes from and not by equal font bytes.
+              its design and style, and shall never offer the face itself, recognizing it by the font data (the embedded
+              resource, the file, or the content of the bytes) and the face index that it comes from, whatever its
+              family name.
             justification: |
               The fallback glyph of a bold serif text must come from a bold serif face where the chain has one, and the
               face that just lacked a character must not be asked again, also when the chain holds another object for
-              the same font file.
+              the same font.
             children:
               - Fonts-FontFallbackChain-Candidates
               - Fonts-FontFace-Identity
@@ -102,8 +103,8 @@ sections:
           - id: Fonts-FontSelection-ResolveOrder
             title: >-
               The FontSelection subsystem shall resolve the families of a list from left to right, in the documented
-              order of sources: the generic keywords of the chain, the additional directories, the installed fonts (when
-              enabled), then the families of the chain.
+              order of sources: the generic keywords of the chain, the additional faces of the caller, the additional
+              directories, the installed fonts (when enabled), then the families of the chain.
             justification: |
               The order makes the result deterministic and lets a caller predict it.
             children:
@@ -111,6 +112,19 @@ sections:
             tests:
               - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
               - FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike
+
+          - id: Fonts-FontSelection-ResolveNamedFaces
+            title: >-
+              The FontSelection subsystem shall let the caller register faces that are found by their family name but
+              never become the default face, the face of a generic keyword, or a fallback for a character that nobody
+              asked them for.
+            justification: |
+              A theme or brand font must be selectable by the name that the document uses without changing what the
+              generic families mean or how the standard chain draws the characters that the theme font lacks.
+            children:
+              - Fonts-FontResolver-NamedFaces
+            tests:
+              - FontSelection_NamedFaces_AreFoundByNameAndNeverTheDefault
 
           - id: Fonts-FontSelection-ResolveOptions
             title: >-

@@ -225,12 +225,58 @@ sections:
 
           - id: Fonts-FontFace-Identity
             title: >-
-              The FontFace class shall recognize, internally, that two face objects are the same face when they are the
-              same object, or describe the same face index of the same embedded resource, the same file, or the same
-              byte array, and shall not recognize two faces made from separate copies of equal bytes as the same.
+              The FontFace class shall be equal to another face (Equals, GetHashCode, IEquatable) when both describe the
+              same face index of the same font data: the same embedded resource of the same assembly, the same file
+              (the same absolute path, compared ignoring case on Windows and macOS), or bytes with the same content,
+              whichever array they came from, and shall not be equal for another face index, another resource, another
+              file, other content, or a face from a file and a face from bytes, nor depend on the family or the name of
+              the face.
             justification: |
               The fallback chain must not ask the face that the caller chose again for a character that it just lacked,
-              even when the chain holds another object for the same font file; equal bytes in two copies are not
-              evidence of one font file.
+              even when the chain holds another object for the same font; a consumer caches the objects of its renderer
+              by face, and two copies of equal bytes are one font. A file is never read to decide the sameness (it can
+              change, and a comparison must be cheap), so a file and bytes of equal content are different faces.
             tests:
-              - FontFace_IsSameFace_ByObjectResourceFileAndMember_IdentifiesTheSameFontFace
+              - FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace
+              - FontFace_Equals_BytesWithSameContent_AreEqualWithSameHashAndDataKey
+              - FontFace_Equals_Files_AreEqualByPathAndNeverEqualToBytes
+              - FontFace_Equals_CollectionMembers_AreDistinguishedByFaceIndex
+              - FontFace_Equals_EmbeddedFaces_AreEqualByResource
+              - FontFace_Equals_PathsDifferingInCase_FollowThePlatformRule
+              - FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFontData
+              - FontFace_Equals_NullAndOtherTypes_AreNotEqual
+              - FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace
+
+          - id: Fonts-FontFace-DataKey
+            title: >-
+              The FontFace class shall report a DataKey that identifies the font data and the face index, equal for two
+              faces exactly when they are equal and not depending on the family, shall give the key of a face from bytes
+              from the SHA-256 checksum and the length of the content, and shall build the key, the hash code, and the
+              checksum of the bytes once and not on every comparison, also when several threads ask at the same time.
+            justification: |
+              A renderer that caches a parsed font or an embedded PDF font needs a key that is the same for the same
+              font data whatever the family name, that is cheap to compare, and that is safe to use from several
+              threads; hashing a font on every lookup would make the cache slower than the work it saves.
+            tests:
+              - FontFace_DataKey_EachKindOfFace_HasTheDocumentedFormat
+              - FontFace_DataKey_RepeatedUse_ReturnsTheSameCachedString
+              - FontFace_Equals_Bytes_ComputeTheChecksumLazilyAndOnce
+              - FontFace_Equals_ConcurrentFirstUse_GivesTheSameAnswerOnEveryThread
+
+          - id: Fonts-FontFace-FamilyAlias
+            title: >-
+              The FontFace class shall return, from WithFamily, a face over the same font data with the family name that
+              the caller gave and every other property unchanged, shall keep the original family available as
+              OriginalFamily through any number of aliases, and shall reject a null name with ArgumentNullException and
+              an empty or white-space name with ArgumentException.
+            justification: |
+              A font file rarely carries the family name that a document uses (a theme font that a style sheet calls
+              "Brand"); naming the face by the name of the document makes it selectable by that name without changing
+              the font, while the name that the font declares stays available for the caller that needs it.
+            tests:
+              - FontFace_WithFamily_ValidName_ReturnsTheSameFontUnderTheAlias
+              - FontFace_WithFamily_FileAndEmbeddedFaces_KeepTheirDescriptionAndTheOriginalFamily
+              - FontFace_WithFamily_SameName_ReturnsTheSameFace
+              - FontFace_WithFamily_InvalidName_ThrowsArgumentExceptions
+              - FontFace_WithFamily_Alias_IsEqualToTheOriginalAndSharesItsDataKey
+              - FontFace_WithFamily_InCollection_UsesTheAliasForUniqueness

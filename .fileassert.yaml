@@ -59,6 +59,11 @@ tests:
                 - contains: "[FromBytes(byte[] data, string name, int faceIndex = 0)](FontFace/FromBytes.md)"
                 - contains: "[ReadFaces (2 overloads)](FontFace/ReadFaces.md)"
                 - contains: "[Covers(int codePoint)](FontFace/Covers.md)"
+                - contains: "public sealed class FontFace : IEquatable<FontFace>"
+                - contains: "[WithFamily(string family)](FontFace/WithFamily.md)"
+                - contains: "[OriginalFamily](FontFace/OriginalFamily.md)"
+                - contains: "[DataKey](FontFace/DataKey.md)"
+                - contains: "[Equals (2 overloads)](FontFace/Equals.md)"
             - pattern: "api/DemaConsulting.Fonts/FontCollection.md"
               min: 1
               max: 1
@@ -115,6 +120,7 @@ tests:
               max: 1
               text:
                 - contains: "public enum FontSource"
+                - contains: "[AdditionalFace](FontSource/AdditionalFace.md)"
             - pattern: "api/DemaConsulting.Fonts/ResolvedFont.md"
               min: 1
               max: 1
@@ -126,6 +132,7 @@ tests:
               text:
                 - contains: "public sealed record FontResolverOptions"
                 - contains: "[UseSystemFonts](FontResolverOptions/UseSystemFonts.md)"
+                - contains: "[AdditionalFaces](FontResolverOptions/AdditionalFaces.md)"
                 - contains: "[EmbeddableOnly](FontResolverOptions/EmbeddableOnly.md)"
             - pattern: "api/DemaConsulting.Fonts/FontResolver.md"
               min: 1
@@ -135,6 +142,8 @@ tests:
                 - contains: "](FontResolver/Resolve.md)"
                 - contains: "System fonts are opt-in"
                 - contains: "UseSystemFonts = true, EmbeddableOnly = true"
+                - contains: "AdditionalFaces = brandFaces"
+                - contains: "Brand, serif"
             - pattern: "api/**/*.md"
               min: 5
       - pattern: "src/DemaConsulting.Fonts.Liberation/bin/Release/DemaConsulting.Fonts.Liberation.*.nupkg"

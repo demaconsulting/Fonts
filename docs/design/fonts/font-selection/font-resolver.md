@@ -18,6 +18,7 @@ the place where the opt-ins (system fonts, embeddable faces only) take effect.
 | Member | Type | Description |
 | --- | --- | --- |
 | `_chain` | `FontFallbackChain` | The bundled faces: keywords and the last resort |
+| `_additionalFaces` | `FontFace[]` | A private copy of the named faces, validated; never part of the chain |
 | `_directories` | `string[]` | A private copy of the additional directories |
 | `_useSystemFonts`, `_mapAliases`, `_embeddableOnly` | `bool` | The options |
 | `_limits` | `FontScanLimits` | The bounds of the scan of the directories |
@@ -25,9 +26,10 @@ the place where the opt-ins (system fonts, embeddable faces only) take effect.
 | `_resolved` | `ConcurrentDictionary` | The results by family list, bold flag, and italic flag |
 | `_directoryFaces` | `IReadOnlyList<FontFace>?` | The scan of the directories; null until needed |
 
-`ResolvedFont` is a record of a face, its family, its `FontSource` (`Bundled`, `AdditionalDirectory`, `System`), and its
-bold and italic flags (the style of the face). `FontResolverOptions` is an immutable record: `AdditionalDirectories`,
-`UseSystemFonts` (false), `MapCommonAliasesToBundled` (false), `ScanLimits` (the defaults), `EmbeddableOnly` (false).
+`ResolvedFont` is a record of a face, its family, its `FontSource` (`Bundled`, `AdditionalDirectory`, `System`,
+`AdditionalFace`), and its bold and italic flags (the style of the face). `FontResolverOptions` is an immutable record:
+`AdditionalFaces` (empty), `AdditionalDirectories`, `UseSystemFonts` (false), `MapCommonAliasesToBundled` (false),
+`ScanLimits` (the defaults), `EmbeddableOnly` (false).
 
 #### Key Methods
 
@@ -37,26 +39,37 @@ The result of a request is computed once and cached. For each family of the list
 
 1. If `GenericFontFamilies.TryClassify` recognizes it (the aliases only when `MapCommonAliasesToBundled`), the chain's
    default face of that design in the requested style.
-2. Otherwise the face of the additional directories with that family (exact name, ignoring case; the closest style; the
-   first of equals), when directories were given.
-3. Otherwise, only when `UseSystemFonts`, the same search among the installed faces.
-4. Otherwise the face of the chain with that family name (all stages), the closest style.
+2. Otherwise the face of the additional faces with that family (exact name, ignoring case; the closest style; the first
+   of equals), source `AdditionalFace`.
+3. Otherwise the face of the additional directories with that family (the same matching), when directories were given.
+4. Otherwise, only when `UseSystemFonts`, the same search among the installed faces.
+5. Otherwise the face of the chain with that family name (all stages), the closest style.
 
-A face from step 2 or 3 is skipped when `EmbeddableOnly` and it forbids embedding. A family that no step finds is
+A face from step 2, 3, or 4 is skipped when `EmbeddableOnly` and it forbids embedding. A family that no step finds is
 skipped and its reason (`no such font family was found`) is remembered; the first family that resolves ends the search,
 and the remembered reason is dropped. An empty list, or a list that is exhausted, resolves to the sans-serif default of
-the chain, with the reason when a family was named.
+the chain, with the reason when a family was named. The additional faces are not in the chain, so no step but step 2
+can return one: they are never the default and never the face of a keyword (step 1 is first, and reads the chain only).
+
+##### Additional faces
+
+The constructor copies `AdditionalFaces` and checks them: a null list is `ArgumentNullException`; a null face, and two
+faces with the same family (ignoring case) and the same bold and italic flags, are `ArgumentException` (the rule of
+`FontCollection`). The same face under two family names is allowed. The face that `Resolve` returns is the object that
+the caller registered, so it is the `primary` of the glyph fallback and is tried first; the resolver never adds it to
+the chain (see *FontSelection Design*, *Named faces that are not defaults*, for the alternatives).
 
 ##### Directory scan
 
-The additional directories are scanned on the first lookup that reaches step 2, with `FontDirectoryScanner.Scan` and the
+The additional directories are scanned on the first lookup that reaches step 3, with `FontDirectoryScanner.Scan` and the
 bounds of the options, not trusting linked files, under a lock; a canceled token throws `OperationCanceledException`
 before the result is stored, so a later call scans again.
 
 #### Error Handling
 
-The constructor throws `ArgumentNullException` for a null chain or a null list or limit in the options, and
-`ArgumentException` for a chain that has no face (there would be no last resort). `Resolve` never fails for any text;
+The constructor throws `ArgumentNullException` for a null chain or a null list or limit in the options (including
+`AdditionalFaces`), and `ArgumentException` for a chain that has no face (there would be no last resort) and for
+additional faces that contain a null face or a duplicate family and style. `Resolve` never fails for any text;
 `OperationCanceledException` is the only exception, and only during the scan. A face is not opened by the resolver, so a
 font file that has vanished after the scan is reported by the consumer that reads the face.
 
@@ -81,7 +94,12 @@ caching per request, the cancellation, and the copy of the options are unchanged
 - The result is a `ResolvedFont` that carries a `FontFace`; no font object of a renderer is built. `Bold` and `Italic`
   are the style of the face that was chosen (CanvasNet reported the requested style for a bundled face, which is the
   same for Liberation, whose four styles exist).
-- New option `EmbeddableOnly`: a directory face or an installed face that forbids embedding behaves as not found.
+- New option `EmbeddableOnly`: an additional face, a directory face, or an installed face that forbids embedding
+  behaves as not found.
+- New option `AdditionalFaces` and source `FontSource.AdditionalFace`: named faces of the caller, searched by name after
+  the keywords and before the directories, never the default (not in the chain). Added before the first release because
+  a theme font that must be found by name could not otherwise be registered without becoming the default
+  (`Prepend`) or a fallback after the system fonts (`Append`).
 - The case "a face is found but its file cannot be loaded" does not exist: a resolver selects and does not open files.
   The corresponding CanvasNet test is not ported; the consumer sees the file system's exception when it reads the face.
 - The one-time scan uses an `object` lock; `System.Threading.Lock` does not exist on .NET Standard 2.0. Faces of the

@@ -146,6 +146,19 @@ Writes a collection file of a regular and a bold face to a temporary directory, 
 shared family, the style flags, the coverage of each member, the absolute path, and that the stream of the face is the
 whole collection file.
 
+### Integration: Face Identity and Family Alias
+
+**Tests**: `Fonts_SystemIntegration_FaceIdentity_SameFontData_IsOneCacheEntry`,
+`Fonts_SystemIntegration_FaceFamilyAlias_GivesTheFontTheNameOfTheDocument`
+
+The identity test builds a cache keyed by face and offers it a face from bytes, a face from a copy of the same bytes
+under another name and another family (`WithFamily`), a file read twice, and the bundled Liberation Sans Regular found
+two ways and Sans Bold: the bytes and the alias are one entry, the file is one entry (a file and bytes are different
+faces), and each Liberation face is one entry, with one distinct `DataKey` for each entry. The alias test gives a face
+from bytes the family `Brand`, and asserts that the family that the font declares is still `OriginalFamily`, that the
+style, the bytes, and the coverage are those of the font, that the `DataKey` is unchanged, and that a white-space name
+is refused. They are the evidence of `Fonts-Core-FaceIdentity` and `Fonts-Core-FaceFamilyAlias`.
+
 ### Integration: Embeddable
 
 **Test**: `Fonts_SystemIntegration_Embeddable_RestrictedLicenseFont_IsNotEmbeddable`
@@ -228,7 +241,8 @@ chosen face is never its own fallback).
 
 **Tests**: `Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists`,
 `Fonts_SystemIntegration_FontResolver_RealChain_TextIsDrawnWithTheCoveringFaces`,
-`Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly`
+`Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly`,
+`Fonts_SystemIntegration_FontResolver_NamedFaces_AreFoundByNameAndNeverTheDefault`
 
 Resolves family lists with the real chain: a list of aliases and a generic keyword resolves to Liberation Sans Regular,
 `Courier New, monospace` in bold to Liberation Mono Bold, `Georgia` in bold italic to Liberation Serif Bold Italic, a
@@ -240,11 +254,18 @@ directory that forbids embedding is used by default and skipped with `Embeddable
 the system faces), that the installed fonts are not consulted without the opt-in, that a face that forbids embedding is
 used with the opt-in alone and skipped (in favor of the next family of the list, or of the bundled default with the
 failure reason) with `EmbeddableOnly`. The test does not depend on the host: the fonts that are really installed are
-never probed by a gating test (the real catalog is exercised by the catalog's own real-file-system tests).
+never probed by a gating test (the real catalog is exercised by the catalog's own real-file-system tests). The
+named-faces test is the flow of a renderer with a theme font: two faces made with `FromBytes` (as a sandbox hands the
+bytes over) are given the alias `Brand` with `WithFamily` and registered in `FontResolverOptions.AdditionalFaces`;
+`Brand, serif` resolves to the regular face and, in bold, to the bold face, with the source `AdditionalFace`, while
+`serif`, `sans-serif` in bold, `monospace` in italic, the empty list, and an unknown family resolve to the Liberation
+faces of the real chain; the brand face as primary face covers its own character and the chain draws a math character
+that it lacks, and a Liberation primary face does not get the brand face as a fallback.
 
 The resolver tests are the evidence of the split resolver requirements: the family-list test is the evidence of
 `Fonts-Core-FontResolve` (a face for every list), `Fonts-Core-FontResolveOrder` (the order of the sources), and
-`Fonts-Core-FontResolveReason` (the reason for the default face); the options test is the evidence of
+`Fonts-Core-FontResolveReason` (the reason for the default face); the named-faces test is the evidence of
+`Fonts-Core-FontResolveNamedFaces`; the options test is the evidence of
 `Fonts-Core-FontResolveSystemOptIn` and `Fonts-Core-FontResolveEmbeddable` (and of the reason for a skipped face).
 `Fonts-Core-FontResolveCancel` (the one exception, `OperationCanceledException`, only when a lookup reaches the scan of
 an additional directory and the token is canceled) has no system-level test: its evidence is the children, the unit test
