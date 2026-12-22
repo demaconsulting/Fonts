@@ -1,6 +1,6 @@
 # Introduction
 
-This document contains the review plan for the Fonts project. This
+This document contains the review plan for the Fonts project.
 
 ## Purpose
 
