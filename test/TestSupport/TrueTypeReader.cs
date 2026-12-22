@@ -20,6 +20,12 @@ internal sealed class TrueTypeReader
     private const uint TrueTypeVersion = 0x00010000;
 
     /// <summary>
+    ///     The IBM family classes of the serif designs: oldstyle (1), transitional (2), modern (3), clarendon (4), slab (5),
+    ///     and freeform (7) serifs.
+    /// </summary>
+    private static readonly byte[] SerifFamilyClasses = { 1, 2, 3, 4, 5, 7 };
+
+    /// <summary>
     ///     The font file.
     /// </summary>
     private readonly byte[] _data;
@@ -111,6 +117,64 @@ internal sealed class TrueTypeReader
     ///     Gets the selection flags of the font (<c>OS/2</c> fsSelection): bit 0 italic, bit 5 bold, bit 6 regular.
     /// </summary>
     public int SelectionFlags => ReadUInt16(TableOffset("OS/2") + 62);
+
+    /// <summary>
+    ///     Gets the serif design of the font as the <c>OS/2</c> table states it, decoded here from the OpenType
+    ///     specification's value tables and not from the library: <see langword="true"/> for a serif design,
+    ///     <see langword="false"/> for a sans serif design, and <see langword="null"/> when the table does not say.
+    /// </summary>
+    /// <remarks>
+    ///     The IBM family class (the high byte of <c>sFamilyClass</c>, at offset 30) decides first: the classes
+    ///     oldstyle, transitional, modern, clarendon, slab, and freeform serifs (1 to 5 and 7) are serif designs and the
+    ///     class sans serif (8) is a sans serif design. For every other class (no classification, ornamentals, scripts,
+    ///     symbolic) the PANOSE bytes (offset 32) decide, but only for the family type Latin text (2), whose serif style
+    ///     byte is 2 to 10 for the serif styles (cove, obtuse cove, square cove, obtuse square cove, square, thin, oval,
+    ///     exaggerated, triangle) and 11 to 15 for the sans serif styles (normal sans, obtuse sans, perpendicular sans,
+    ///     flared, rounded). A font without an <c>OS/2</c> table, or with one too short for the field that is needed,
+    ///     says nothing.
+    /// </remarks>
+    public bool? IsSerif
+    {
+        get
+        {
+            if (!_tables.TryGetValue("OS/2", out var os2))
+            {
+                return null;
+            }
+
+            // The IBM family class occupies bytes 30 and 31 of the table; the class is the high byte
+            if (os2.Length >= 32)
+            {
+                var familyClass = _data[os2.Offset + 30];
+                if (Array.IndexOf(SerifFamilyClasses, familyClass) >= 0)
+                {
+                    return true;
+                }
+
+                if (familyClass == 8)
+                {
+                    return false;
+                }
+            }
+
+            // The PANOSE bytes start at offset 32: the family type, then (for Latin text) the serif style
+            if (os2.Length >= 34 && _data[os2.Offset + 32] == 2)
+            {
+                var serifStyle = _data[os2.Offset + 33];
+                if (serifStyle >= 2 && serifStyle <= 10)
+                {
+                    return true;
+                }
+
+                if (serifStyle >= 11 && serifStyle <= 15)
+                {
+                    return false;
+                }
+            }
+
+            return null;
+        }
+    }
 
     /// <summary>
     ///     Gets the family name (name ID 1) of the font.

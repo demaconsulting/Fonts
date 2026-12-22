@@ -224,6 +224,21 @@ without an `OS/2` table; the fixed-pitch flag from the `post` table (false witho
 family class, from PANOSE when the class says nothing, the precedence of the class over PANOSE, and null when the font
 says nothing or has no `OS/2` table.
 
+#### Fonts-FontFace-Metadata: Serif Differential Against The Independent Reader
+
+**Tests**: `FontFace_Differential_BundledFonts_IsSerifMatchesIndependentReader`,
+`FontFace_Differential_SyntheticFonts_IsSerifMatchesIndependentReader`,
+`FontFace_Differential_SyntheticFontWithoutOs2_IsSerifIsUnknown`
+
+The independent test reader decodes the `OS/2` family class and PANOSE bytes from the OpenType specification (it shares
+no code with the library). `IsSerif` of each of the 17 bundled fonts, read as the embedded face, from bytes, and from a
+file, equals the independent value, and the bundled fonts include both a serif and a sans serif design (so the
+comparison is not vacuous). A synthetic font is built for each decision of the rule (22 theory rows: every serif class
+1 to 5 and 7, sans class 8, the class deciding over a disagreeing PANOSE serif style in both directions, PANOSE serif
+styles 2 to 10 and sans styles 11 to 15 when the class says nothing, classes that say nothing, and PANOSE values that
+say nothing: any, no fit, beyond 15, and a family type that is not Latin text); the independent reader and the library
+both give the specified value. A font without an `OS/2` table is unknown to both.
+
 #### Fonts-FontFace-Metadata: Embedded Face Header
 
 **Test**: `FontFace_HeaderMembers_EmbeddedLiberationFaces_ReadFontHeader`
@@ -291,6 +306,16 @@ Pass empty data, a short header, text, a collection header with an impossible fa
 required table, an OpenType font without CFF data, and a font with a zero units-per-em to `FromBytes`; collections whose
 members are all damaged, a damaged plain font, and the impossible header to `ReadFaces`; and a text file, an empty file,
 and a truncated font to `FromFile` and `ReadFaces(string)`. Assert `InvalidDataException` exactly, every time.
+
+**Tests**: `FontFace_FromBytesAndReadFaces_Version1And2_ReturnTheFaces`,
+`FontFace_FromBytesAndReadFaces_UnsupportedVersion_ThrowsInvalidDataException`,
+`FontFace_FromFileAndReadFaces_Version1And2_ReturnTheFaces`,
+`FontFace_FromFileAndReadFaces_UnsupportedVersion_ThrowsInvalidDataException`
+
+A two-face collection with a version 1.0 and with a version 2.0 header is read from bytes and from a file (`FromBytes`,
+`FromFile`, and `ReadFaces`), and every face is returned in order. The same collection with each unsupported header
+version (0.0, 0.1, 1.1, 2.1, 3.0, `0xFFFF`.0, 1.`0xFFFF`, `0xFFFF`.`0xFFFF`) is rejected by every entry point with
+`InvalidDataException`.
 
 #### Fonts-FontFace-MalformedData: Robustness
 
