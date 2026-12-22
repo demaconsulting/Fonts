@@ -35,11 +35,17 @@ Reading the property is the opt-in: the first read, from any thread, runs the sc
 catalog bounds and `trustLinkedFiles: true`; concurrent first readers wait for the single scan, and every reader
 afterwards sees the same published list. The roots, per `RuntimeInformation.IsOSPlatform`:
 
-- **Windows**: the `Fonts` special folder, and `%LOCALAPPDATA%\Microsoft\Windows\Fonts`
+- **Windows**: the `Fonts` special folder (normally `C:\Windows\Fonts`), and `%LOCALAPPDATA%\Microsoft\Windows\Fonts`
+  (skipped when `LOCALAPPDATA` is not set)
 - **macOS**: `/System/Library/Fonts`, `/Library/Fonts`, and `~/Library/Fonts`
 - **Other (Linux)**: `/usr/share/fonts`, `/usr/local/share/fonts`, `~/.local/share/fonts`, and `~/.fonts`
 
-A font installed or removed while the process runs is not detected.
+`~` is the user profile folder (`Environment.SpecialFolder.UserProfile`); a root that does not exist is skipped, every
+root is scanned with all of its subdirectories, and system roots come before per-user roots. No other location is
+consulted (not the directories that a fontconfig configuration, `XDG_DATA_HOME`, or `XDG_DATA_DIRS` add). The XML
+documentation of the class states this list, and it must be kept identical to `GetScanRoots`. The size bound of a font
+file is the default of `FontScanLimits` (256 MiB), which the catalog does not change. A font installed or removed while
+the process runs is not detected.
 
 ##### FindBestMatch(string familyNameHint, bool bold, bool italic, bool serif, bool fixedPitch, bool embeddableOnly)
 

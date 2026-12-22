@@ -17,6 +17,42 @@ namespace DemaConsulting.Fonts;
 ///         <c>embeddableOnly: true</c> so that a font whose license forbids embedding is never chosen.
 ///     </para>
 ///     <para>
+///         <b>Which directories are scanned.</b> Exactly these, each with all of its subdirectories (a directory that is
+///         a link is never followed, but a root or a font file that is a link is accepted, because system font
+///         directories commonly use links), in this order, system directories first and per-user directories last. A
+///         directory that does not exist is skipped.
+///     </para>
+///     <list type="bullet">
+///         <item>
+///             <description>
+///                 <b>Windows</b>: the system Fonts folder (<c>Environment.GetFolderPath(SpecialFolder.Fonts)</c>,
+///                 normally <c>C:\Windows\Fonts</c>), then <c>%LOCALAPPDATA%\Microsoft\Windows\Fonts</c> (the fonts that
+///                 a user installed for themselves; skipped when <c>LOCALAPPDATA</c> is not set).
+///             </description>
+///         </item>
+///         <item>
+///             <description>
+///                 <b>macOS</b>: <c>/System/Library/Fonts</c>, <c>/Library/Fonts</c>, then <c>~/Library/Fonts</c>,
+///                 where <c>~</c> is the user profile folder.
+///             </description>
+///         </item>
+///         <item>
+///             <description>
+///                 <b>Linux and every other platform</b>: <c>/usr/share/fonts</c>, <c>/usr/local/share/fonts</c>, then
+///                 <c>~/.local/share/fonts</c> and <c>~/.fonts</c>, where <c>~</c> is the user profile folder (the home
+///                 directory).
+///             </description>
+///         </item>
+///     </list>
+///     <para>
+///         No other location is consulted: not the directories that a fontconfig configuration or the
+///         <c>XDG_DATA_HOME</c> and <c>XDG_DATA_DIRS</c> variables add, not fonts that an application ships, and not
+///         fonts on network or removable media. A font that is installed elsewhere is not in <see cref="Faces"/>; add
+///         it with <see cref="FontDirectoryScanner"/> or <see cref="FontFace.FromFile"/>. The scan keeps the default
+///         limit on the size of one font file (<see cref="FontScanLimits.MaxFileBytes"/>) and otherwise generous bounds
+///         on the number of directories, entries, files and faces.
+///     </para>
+///     <para>
 ///         <c>SystemFontCatalog</c> is a format-agnostic building block: it knows nothing about any particular
 ///         document format's font-naming conventions (for example a PDF subset tag or a Standard-14 name) - a caller is
 ///         responsible for cleaning up a format-specific font name into a plain family-name hint before calling
