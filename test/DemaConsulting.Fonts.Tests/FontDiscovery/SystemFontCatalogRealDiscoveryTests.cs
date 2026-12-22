@@ -78,7 +78,7 @@ public class SystemFontCatalogRealDiscoveryTests
         {
             // Weaker, always-true assertion: nothing in the OS-only catalog matches a made-up name
             var match = SystemFontCatalog.FindBestMatch(
-                "Totally-Unlikely-Font-Name-Xyzzy", bold: false, italic: false, serif: false, fixedPitch: false);
+                "Totally-Unlikely-Font-Name-Nonexistent", bold: false, italic: false, serif: false, fixedPitch: false);
 
             Assert.Null(match);
         }

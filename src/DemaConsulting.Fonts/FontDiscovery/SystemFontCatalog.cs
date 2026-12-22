@@ -26,7 +26,7 @@ namespace DemaConsulting.Fonts;
 ///     <para>
 ///         <see cref="Faces"/> is built exactly once per process, the first time it is accessed, and is never scanned
 ///         again - installing or removing a font on the host machine while the process is running is not detected. The
-///         scan is deliberately tolerant of failure: a missing or inaccessible directory, an unparseable font file, or
+///         scan is deliberately tolerant of failure: a missing or inaccessible directory, a malformed font file, or
 ///         a single corrupt face within an otherwise well-formed collection is silently skipped rather than aborting
 ///         the whole catalog build (see <see cref="FontDirectoryScanner"/>). An empty catalog (for example on a minimal
 ///         container image) is a valid outcome. Each face describes a font file on disk, so its
@@ -279,7 +279,7 @@ public static class SystemFontCatalog
     /// <summary>
     ///     Builds a catalog by scanning an explicit, caller-supplied set of directory roots, exposed separately from
     ///     the scan behind <see cref="Faces"/> so this scan/tolerance logic (a missing root, an inaccessible
-    ///     subdirectory, or an unparseable candidate file are all silently skipped) can be tested against controlled
+    ///     subdirectory, or a malformed candidate file are all silently skipped) can be tested against controlled
     ///     temporary directories, without depending on what happens to be installed on the machine running the tests.
     ///     Linked font files and linked roots are accepted (a system font directory commonly uses them); linked
     ///     subdirectories are never followed.

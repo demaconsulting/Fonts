@@ -90,7 +90,7 @@ public class SystemFontCatalogTests
         var candidates = new[]
         {
             DiscoveryTestFonts.Face("Some Unrelated Family", name: "unrelated.ttf"),
-            DiscoveryTestFonts.Face("DejaVu Sans", name: "dejavu.ttf"),
+            DiscoveryTestFonts.Face("DejaVu Sans", name: "second-choice.ttf"),
             DiscoveryTestFonts.Face("Arial", name: "arial.ttf"),
         };
 
@@ -249,11 +249,11 @@ public class SystemFontCatalogTests
     }
 
     /// <summary>
-    ///     Validates that an unparseable candidate file (garbage bytes with a recognized font extension) is silently
+    ///     Validates that a malformed candidate file (garbage bytes with a recognized font extension) is silently
     ///     skipped, while a sibling valid font file in the same directory is still discovered.
     /// </summary>
     [Fact]
-    public void SystemFontCatalog_Faces_UnparseableCandidateFile_SkippedWithoutThrowing()
+    public void SystemFontCatalog_Faces_MalformedCandidateFile_SkippedWithoutThrowing()
     {
         using var root = new TempFontDirectory();
         root.Write(new byte[] { 0x00, 0x01, 0x02, 0x03, 0x04 }, "Garbage.ttf");

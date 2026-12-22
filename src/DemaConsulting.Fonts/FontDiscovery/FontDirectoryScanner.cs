@@ -25,7 +25,7 @@ namespace DemaConsulting.Fonts;
 ///     <para>
 ///         The scan recognizes the <c>.ttf</c>, <c>.otf</c>, <c>.ttc</c> and <c>.otc</c> extensions in
 ///         any case. It is tolerant of failure: a missing or malformed root, an unreadable directory, an
-///         unparseable font file, or one corrupt face of an otherwise well-formed collection is skipped,
+///         malformed font file, or one corrupt face of an otherwise well-formed collection is skipped,
 ///         never an error. An empty result is a valid outcome.
 ///     </para>
 ///     <para>
@@ -65,7 +65,7 @@ public static class FontDirectoryScanner
     /// <summary>
     ///     The order paths are visited and reported in: ordinal ignoring case, so that the order matches the
     ///     alphabetical listing of the case-insensitive file systems of Windows and macOS (a font file named
-    ///     <c>arial.ttf</c> before <c>ARIALN.TTF</c>, as a directory listing there would give it), with the
+    ///     <c>arial.ttf</c> before <c>Calibri.ttf</c>, as a directory listing there would give it), with the
     ///     case-sensitive ordinal order breaking a tie so the order is total and identical on every platform.
     /// </summary>
     private static readonly Comparer<string> PathOrder = Comparer<string>.Create(

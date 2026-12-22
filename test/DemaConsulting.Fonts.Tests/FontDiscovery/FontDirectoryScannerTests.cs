@@ -193,10 +193,10 @@ public class FontDirectoryScannerTests
 
     /// <summary>
     ///     Validates that the font extensions are recognized in any case, that other files are ignored, and that an
-    ///     unparseable font file is skipped without hiding its siblings.
+    ///     malformed font file is skipped without hiding its siblings.
     /// </summary>
     [Fact]
-    public void FontDirectoryScanner_Scan_ExtensionsAndUnparseableFiles_OnlyWellFormedFontsReported()
+    public void FontDirectoryScanner_Scan_ExtensionsAndMalformedFiles_OnlyWellFormedFontsReported()
     {
         using var directory = new TempFontDirectory();
         directory.Write(Regular, "a.ttf");
@@ -205,7 +205,7 @@ public class FontDirectoryScannerTests
         directory.Write(Regular, "d.OtC");
         directory.Write(Regular, "e.woff");
         directory.Write(Regular, "f.txt");
-        directory.Write(Regular, "noextension");
+        directory.Write(Regular, "no-extension");
         directory.Write(new byte[] { 0x00, 0x01, 0x02, 0x03, 0x04 }, "g.ttf");
         directory.Write(Array.Empty<byte>(), "h.ttf");
 
