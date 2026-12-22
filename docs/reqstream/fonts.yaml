@@ -418,8 +418,8 @@ sections:
       - id: Fonts-Core-FontResolveCancel
         title: >-
           The library shall stop resolving a font-family list with an OperationCanceledException when the cancellation
-          token that the caller gave is canceled while the lookup needs a scan of the additional directories, and shall
-          not be affected by the token when the lookup needs no scan.
+          token that the caller gave to the resolver is canceled while the lookup needs a scan of the additional
+          directories, and shall not be affected by the token when the lookup needs no scan.
         tags: [system]
         justification: |
           A scan of a large, untrusted folder can take long, so the caller must be able to stop it; resolving that needs
