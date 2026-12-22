@@ -17,8 +17,8 @@ namespace DemaConsulting.Fonts.Fuzz.SelfTest;
 ///     <para>
 ///         The crash probe throws an exception that nothing catches, which ends the process the way a defect in the
 ///         library would, so libFuzzer saves a <c>crash-*</c> file; the hang probe sleeps longer than the libFuzzer time
-///         limit, so libFuzzer saves a <c>timeout-*</c> file; the out-of-memory probe allocates an array, sized by the
-///         input, that is larger than the .NET heap limit that <c>fuzz/run.ps1</c> sets, so the runtime throws an
+///         limit, so libFuzzer saves a <c>timeout-*</c> file; the out-of-memory probe allocates, for any input that is not
+///         empty, an array that is larger than the .NET heap limit that <c>fuzz/run.ps1</c> sets, so the runtime throws an
 ///         <see cref="OutOfMemoryException"/> that ends the process and libFuzzer saves the input. The saved crash file is
 ///         then replayed with the plain harness, which must fail the same way.
 ///     </para>
@@ -41,10 +41,10 @@ internal static class SelfTestTargets
     private const int BlockSize = 256 * 1024 * 1024;
 
     /// <summary>
-    ///     The most blocks that the out-of-memory probe allocates in one array: 7 blocks are 1.75 GiB, which is above
-    ///     the 1.5 GiB heap limit that <c>fuzz/run.ps1</c> sets and below the largest array of .NET.
+    ///     The size, in blocks, of the array of the out-of-memory probe: 7 blocks are 1.75 GiB, which is above the 1.5 GiB
+    ///     heap limit that <c>fuzz/run.ps1</c> sets and below the largest array of .NET.
     /// </summary>
-    private const int MaxBlocks = 7;
+    private const int FailingBlocks = 7;
 
     /// <summary>How long the hang probe blocks, which must exceed the time limit of the libFuzzer driver.</summary>
     private static readonly TimeSpan HangDuration = TimeSpan.FromSeconds(120);
@@ -105,17 +105,19 @@ internal static class SelfTestTargets
     }
 
     /// <summary>
-    ///     Allocates one array that is larger than the heap limit of the guardrails, when armed. The size follows the
-    ///     input (256 MiB for each byte of the input, plus one block, up to 1.75 GiB), so a driver that mutates the input
-    ///     reaches a size that the limit refuses, which makes the runtime throw <see cref="OutOfMemoryException"/>.
+    ///     Allocates one array that is larger than the heap limit of the guardrails, when armed and the input is not empty
+    ///     (the driver always tries the empty input first, so that first run is clean). The allocation of 1.75 GiB is
+    ///     refused by the limit, so the runtime throws <see cref="OutOfMemoryException"/>. Whether an input fails depends
+    ///     on the input alone, not on the garbage of earlier inputs, so the saved file reproduces the failure in a
+    ///     fresh process.
     /// </summary>
     /// <param name="data">The input.</param>
     private static void Exhaust(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        if (Armed())
+        if (Armed() && data.Length > 0)
         {
-            var block = new byte[Math.Min(data.Length + 1, MaxBlocks) * BlockSize];
+            var block = new byte[FailingBlocks * BlockSize];
             block[^1] = 1;
             GC.KeepAlive(block);
         }
