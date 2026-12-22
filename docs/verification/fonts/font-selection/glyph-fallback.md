@@ -112,29 +112,30 @@ face, Liberation Sans, and Noto Sans Math characters is split where the face cha
 are one run (with the `GlyphRun` value checked field by field); two ideographs between letters are one uncovered run of
 the primary face; every character of a run has the face and the flag that `Resolve` gives, and with the empty chain
 there is one uncovered run for the characters that nobody covers; a space that the primary face maps is a run of the
-primary face on both sides of a fallback glyph (`a ❌ b` is `a `, the cross mark, ` b`; `✓ ✓` is the mark, a space of
-the primary face, the mark; a cross mark and a space at the end gives the space to the primary face), while a tab and a
-line break, which the primary face lacks, follow the previous run; over a primary face without a space, and over one
-that maps only the no-break space and the em space, every kind of white space follows the rule (the primary face when it
-maps it, else the previous run, also an uncovered run, with the flag unchanged); leading, trailing, and only white space
-give runs of the primary face (an uncovered run when the primary face has no space); a combining mark (also after a
-fallback glyph that the primary face could draw the mark of), a zero width joiner, a variation selector (also after the
-cross mark and after a Liberation character), an emoji modifier, tag characters, and a control character attach to the
-previous run, also when it is another face's and when the primary face covers the mark, and a joiner after an uncovered
-character joins that uncovered run; a glyph after a joiner is resolved on its own, so a joiner between two glyphs of
-different faces splits the run there (and, with the real fonts, so does a woman with a laptop, whose laptop is in Noto
-Sans Symbols 2), while a family sequence and a cross mark with the emoji variation selector stay in one run of Noto
-Emoji; a leading mark, joiner, or space starts a run of the primary face whose flag says whether the primary maps it,
-and the next character joins it only for the same face and flag; a lone high or low surrogate, alone, doubled, reversed,
-or at the end, is one UTF-16 character judged as U+FFFD (a face that covers U+FFFD draws it); an emoji pair is one code
-point of two characters in a run of Noto Emoji after a text (the spaces around it belong to Liberation Sans), a pair of
-emoji with a joiner and a variation selector is one run, and the status text of the consumer example (a check mark, a
-cross mark, a warning sign, a summation sign, and an ideograph) gives the faces of the spike (Noto Sans Math, Noto
-Emoji, Noto Sans Symbols 2, the primary, and the primary uncovered, with the spaces in runs of the primary); the runs
-for a face and for an equal copy of it are equal and a dictionary keyed by the face has one entry for each face; an
-empty text gives an empty list and a null argument is refused with its name; and a text of all 65,536 UTF-16 characters
-in order and in reverse, of 1,536 astral characters, and of broken pairs gives well-formed runs (contiguous, none empty,
-none starting inside a pair, lengths adding up) without an exception.
+primary face on both sides of a fallback glyph (the text `a`, space, U+274C, space, `b` is `a `, the cross mark, ` b`;
+U+2713, space, U+2713 is the mark, a space of the primary face, the mark; a cross mark and a space at the end gives the
+space to the primary face), while a tab and a line break, which the primary face lacks, follow the previous run; over a
+primary face without a space, and over one that maps only the no-break space and the em space, every kind of white space
+follows the rule (the primary face when it maps it, else the previous run, also an uncovered run, with the flag
+unchanged); leading, trailing, and only white space give runs of the primary face (an uncovered run when the primary
+face has no space); a combining mark (also after a fallback glyph that the primary face could draw the mark of), a zero
+width joiner, a variation selector (also after the cross mark and after a Liberation character), an emoji modifier, tag
+characters, and a control character attach to the previous run, also when it is another face's and when the primary face
+covers the mark, and a joiner after an uncovered character joins that uncovered run; a glyph after a joiner is resolved
+on its own, so a joiner between two glyphs of different faces splits the run there (and, with the real fonts, so does a
+woman with a laptop, whose laptop is in Noto Sans Symbols 2), while a family sequence and a cross mark with the emoji
+variation selector stay in one run of Noto Emoji; a leading mark, joiner, or space starts a run of the primary face
+whose flag says whether the primary maps it, and the next character joins it only for the same face and flag; a lone
+high or low surrogate, alone, doubled, reversed, or at the end, is one UTF-16 character judged as U+FFFD (a face that
+covers U+FFFD draws it); an emoji pair is one code point of two characters in a run of Noto Emoji after a text (the
+spaces around it belong to Liberation Sans), a pair of emoji with a joiner and a variation selector is one run, and the
+status text of the consumer example (a check mark, a cross mark, a warning sign, a summation sign, and an ideograph)
+gives the faces of the spike (Noto Sans Math, Noto Emoji, Noto Sans Symbols 2, the primary, and the primary uncovered,
+with the spaces in runs of the primary); the runs for a face and for an equal copy of it are equal and a dictionary
+keyed by the face has one entry for each face; an empty text gives an empty list and a null argument is refused with its
+name; and a text of all 65,536 UTF-16 characters in order and in reverse, of 1,536 astral characters, and of broken
+pairs gives well-formed runs (contiguous, none empty, none starting inside a pair, lengths adding up) without an
+exception.
 
 #### Requirements Coverage
 

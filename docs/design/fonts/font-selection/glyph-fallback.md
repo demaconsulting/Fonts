@@ -81,13 +81,14 @@ each code point:
    face with the same flag.
 
 This **refines the earlier rule** of the unit, under which all white space, joined characters, and marks stayed with the
-previous run. That rule put the space of `"❌ "` into the Noto Emoji run, where it was measured with the 1.27 em space
-of Noto Emoji (35.6 pt where the primary face's space gave 21.6 pt in the observed case). The refined rule keeps the
-characters that cannot be separated from the glyph before them with it, and gives the spaces back to the primary face:
-`"a ❌ b"` is `"a "` (primary), `"❌"` (Noto Emoji), and `" b"` (primary). The rule is per code point and deterministic,
-not a sequence shaper: the glyph after a zero width joiner is resolved on its own, so a joiner sequence whose parts lie
-in different faces of the chain (a woman and a laptop: U+1F4BB is in Noto Sans Symbols 2, which precedes Noto Emoji)
-splits at the joiner, and sequence-aware shaping is the consumer's job.
+previous run. That rule put the space that follows U+274C (cross mark) into the Noto Emoji run, where it was measured
+with the 1.27 em space of Noto Emoji (35.6 pt where the primary face's space gave 21.6 pt in the observed case). The
+refined rule keeps the characters that cannot be separated from the glyph before them with it, and gives the spaces back
+to the primary face: the text `a`, space, U+274C, space, `b` is `"a "` (primary), the cross mark (Noto Emoji), and
+`" b"` (primary). The rule is per code point and deterministic, not a sequence shaper: the glyph after a zero width
+joiner is resolved on its own, so a joiner sequence whose parts lie in different faces of the chain (a woman and a
+laptop: U+1F4BB is in Noto Sans Symbols 2, which precedes Noto Emoji) splits at the joiner, and sequence-aware shaping
+is the consumer's job.
 
 The runs are contiguous and cover the text (the lengths add up to the length of the text), no run is empty, and none
 starts inside a surrogate pair; an empty text gives an empty list. The function allocates one list and does one
