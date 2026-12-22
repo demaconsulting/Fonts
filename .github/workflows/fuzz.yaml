@@ -20,6 +20,7 @@ on:
           - all
           - collection
           - face
+          - families
           - file
       duration:
         description: 'Fuzzing time per target, in minutes'
@@ -48,7 +49,7 @@ jobs:
           INPUT_TARGET: ${{ inputs.target || 'all' }}
           INPUT_DURATION: ${{ inputs.duration || '20' }}
         run: |
-          $all = @('collection', 'face', 'file')
+          $all = @('collection', 'face', 'families', 'file')
           $targets = if ($env:INPUT_TARGET -eq 'all') { $all } else { @($env:INPUT_TARGET) }
           if ($targets | Where-Object { $_ -notin $all }) { throw "Unknown fuzz target '$($env:INPUT_TARGET)'" }
 

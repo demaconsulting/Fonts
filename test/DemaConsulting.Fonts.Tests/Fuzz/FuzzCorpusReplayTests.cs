@@ -3,8 +3,8 @@ using DemaConsulting.Fonts.Fuzz.Targets;
 namespace DemaConsulting.Fonts.Tests.Fuzz;
 
 /// <summary>
-///     Replays the committed seed corpora of the <c>face</c>, <c>collection</c>, and <c>file</c> fuzz targets on every
-///     test run.
+///     Replays the committed seed corpora of the <c>face</c>, <c>collection</c>, <c>file</c>, and <c>families</c> fuzz
+///     targets on every test run.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -46,6 +46,15 @@ public class FuzzCorpusReplayTests
     public void FuzzCorpus_Replay_File_EveryInputIsHandled()
     {
         AssertEveryInputIsHandled("file", FileTarget.Run);
+    }
+
+    /// <summary>
+    ///     Verifies that every input of the families corpus is handled by the families target.
+    /// </summary>
+    [Fact]
+    public void FuzzCorpus_Replay_Families_EveryInputIsHandled()
+    {
+        AssertEveryInputIsHandled("families", FamiliesTarget.Run);
     }
 
     /// <summary>

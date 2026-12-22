@@ -37,6 +37,33 @@ internal static class SeedGenerator
     /// <summary>The selectors that the <c>collection</c> target reads (the low three bits are the face index).</summary>
     private static readonly byte[] CollectionSelectors = [0, 1, 2, 5, 7];
 
+    /// <summary>The CSS font-family lists that start the <c>families</c> corpus: ordinary lists, quotes, escapes, and breakage.</summary>
+    private static readonly (string Name, string Text)[] FamilyLists =
+    [
+        ("plain", "Helvetica Neue, Arial, sans-serif"),
+        ("quoted", "\"Helvetica Neue\", 'Times New Roman', serif"),
+        ("generic-keywords", "system-ui, ui-sans-serif, ui-serif, ui-monospace, cursive, fantasy, monospace"),
+        ("aliases", "Segoe UI, Georgia, Consolas, Liberation Sans, Liberation Serif, Liberation Mono"),
+        ("single-name", "serif"),
+        ("empty-names", ",,a,,b,, ,"),
+        ("quoted-comma", "'A, B', \"C, D\", E"),
+        ("escaped-quote", "\"Say \\\"hi\\\"\", 'It\\'s', serif"),
+        ("escaped-comma", "Acme\\, Sans, serif"),
+        ("hex-escape", "\\41 cme, \"\\000041cme\", \\e9, \\110000, \\0, \\D800"),
+        ("hex-escape-newline", "\"\\41\r\ncme\", \"\\41\tcme\", \"\\41\u00A0cme\""),
+        ("line-continuation", "\"Foo\\\nBar\", 'A\\\r\nB', \"C\\\fD\""),
+        ("invalid-continuation", "Foo\\\nBar, serif"),
+        ("trailing-backslash", "abc\\"),
+        ("unterminated-quote", "\"Helvetica, Arial, serif"),
+        ("only-quotes", "\"\" '' \"'\" '\"'"),
+        ("white-space", " \t\r\n\f "),
+        ("nul-and-controls", "a\0b, \u0001\u0002, \u007F"),
+        ("non-ascii", "Noto Sans \u4E2D\u6587, \u00C9cole, \uD83D\uDE00 Emoji"),
+        ("lone-surrogate", "a\uD800b, \uDC00, \uD83D"),
+        ("long-list", string.Join(", ", Enumerable.Range(0, 64).Select(index => "Family" + index))),
+        ("deep-escapes", string.Concat(Enumerable.Repeat("\\\\\\\"\\'\\,", 32))),
+    ];
+
     /// <summary>
     ///     Writes the seeds.
     /// </summary>
@@ -79,6 +106,17 @@ internal static class SeedGenerator
         {
             count += Write(corpusRoot, "collection", $"{name}-index0", Prefix(0, data));
             count += Write(corpusRoot, "collection", $"{name}-index1", Prefix(1, data));
+        }
+
+        // families: CSS font-family lists, as UTF-8 text and a few as UTF-16 (little endian)
+        foreach (var (name, text) in FamilyLists)
+        {
+            count += Write(corpusRoot, "families", name, Encoding.UTF8.GetBytes(text));
+        }
+
+        foreach (var (name, text) in FamilyLists.Take(6))
+        {
+            count += Write(corpusRoot, "families", $"{name}-utf16", Encoding.Unicode.GetBytes(text));
         }
 
         return count;

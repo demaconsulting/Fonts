@@ -1,0 +1,298 @@
+using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.NotoEmoji;
+using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.NotoSymbols;
+
+namespace DemaConsulting.Fonts.Tests;
+
+/// <summary>
+///     System-level tests of the font selection with the real font packages: the standard fallback chain is built from the
+///     collections of all five packages and the characters that decide the order of the chain are resolved to the faces that
+///     really cover them. The expectations were verified against the fonts themselves (the character maps of the 17 files);
+///     where they differ from what one might expect, the tests say why.
+/// </summary>
+/// <remarks>
+///     The core test project references the font packages only for these tests and for the robustness tests; the unit tests
+///     of the library use synthetic fonts.
+/// </remarks>
+public class FontsFallbackChainTests
+{
+    /// <summary>
+    ///     The collections of the five font packages, in an order that is not the order of the chain.
+    /// </summary>
+    private static readonly FontCollection[] Collections =
+    [
+        NotoEmojiFonts.Collection,
+        NotoSymbolsFonts.Collection,
+        LiberationFonts.Collection,
+        NotoMathFonts.Collection,
+        NotoSansFonts.Collection,
+    ];
+
+    /// <summary>
+    ///     Validates that the family names of the five packages are exactly the names of the standard order, so that a
+    ///     rename in a font package fails here, and that the chain has one stage for each design family.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_StandardChain_FamilyNamesMatchTheStandardOrder()
+    {
+        // Act
+        var chain = FontFallbackChain.CreateStandard(Collections);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(6, chain.StageCount),
+            () => Assert.Equal(17, chain.Faces.Count),
+            () => Assert.Equal(FontFallbackChain.StandardFamilyOrder, chain.Faces.Select(face => face.Family).Distinct()),
+            () => Assert.Equal(
+                ["Liberation Sans", "Liberation Serif", "Liberation Mono", "Noto Sans", "Noto Sans Math", "Noto Sans Symbols", "Noto Sans Symbols 2", "Noto Emoji"],
+                FontFallbackChain.StandardFamilyOrder));
+    }
+
+    /// <summary>
+    ///     Validates that the order in which the collections are passed does not change the chain, and that a package that is
+    ///     not referenced is absent from the chain.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages()
+    {
+        // Arrange
+        var expected = FontFallbackChain.CreateStandard(Collections).Faces;
+
+        // Act
+        var reversed = FontFallbackChain.CreateStandard(Enumerable.Reverse(Collections));
+        var withoutMath = FontFallbackChain.CreateStandard(Collections.Where(collection => collection != NotoMathFonts.Collection));
+        var onlyEmojiAndLiberation = FontFallbackChain.CreateStandard(NotoEmojiFonts.Collection, LiberationFonts.Collection);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(expected, reversed.Faces),
+            () => Assert.Equal(5, withoutMath.StageCount),
+            () => Assert.DoesNotContain(withoutMath.Faces, face => face.Family == "Noto Sans Math"),
+            () => Assert.Equal(2, onlyEmojiAndLiberation.StageCount),
+            () => Assert.Equal("Noto Emoji", onlyEmojiAndLiberation.Faces[onlyEmojiAndLiberation.Faces.Count - 1].Family));
+    }
+
+    /// <summary>
+    ///     Validates which face of the standard chain draws each character that decides the order of the chain, for the
+    ///     Liberation Sans Regular primary face. U+2211 is covered by Liberation itself and U+2713 by Noto Sans Math, which
+    ///     comes before Noto Sans Symbols 2 (the only Symbols font that covers it), so the characters that reach Math and
+    ///     Symbols 2 are U+221D and U+2717.
+    /// </summary>
+    /// <param name="codePoint">The character.</param>
+    /// <param name="family">The family that must draw it.</param>
+    [Theory]
+    [InlineData(0x0041, "Liberation Sans")]
+    [InlineData(0x2211, "Liberation Sans")]
+    [InlineData(0x2011, "Noto Sans")]
+    [InlineData(0x221D, "Noto Sans Math")]
+    [InlineData(0x226B, "Noto Sans Math")]
+    [InlineData(0x2713, "Noto Sans Math")]
+    [InlineData(0x2160, "Noto Sans Symbols")]
+    [InlineData(0x2717, "Noto Sans Symbols 2")]
+    [InlineData(0x2603, "Noto Sans Symbols 2")]
+    [InlineData(0x274C, "Noto Emoji")]
+    [InlineData(0x1F600, "Noto Emoji")]
+    public void Fonts_SystemIntegration_GlyphFallback_Character_ResolvesToTheDocumentedFace(int codePoint, string family)
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+
+        // Act
+        var resolution = GlyphFallback.Resolve(LiberationFonts.SansRegular, codePoint, chain);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.True(resolution.IsCovered, $"U+{codePoint:X4} is not covered"),
+            () => Assert.Equal(family, resolution.Face.Family),
+            () => Assert.True(resolution.Face.Covers(codePoint)));
+    }
+
+    /// <summary>
+    ///     Validates the coverage of the 17 real fonts for the characters of the acceptance table: which families cover
+    ///     each one, in chain order. This is the evidence for the order of the chain: where several families cover a
+    ///     character, the earliest stage draws it.
+    /// </summary>
+    /// <param name="codePoint">The character.</param>
+    /// <param name="families">The families that cover the character, as one comma separated text in chain order.</param>
+    [Theory]
+    [InlineData(0x0041, "Liberation Sans,Liberation Serif,Liberation Mono,Noto Sans,Noto Sans Math,Noto Sans Symbols,Noto Sans Symbols 2")]
+    [InlineData(0x2211, "Liberation Sans,Liberation Serif,Liberation Mono,Noto Sans Math")]
+    [InlineData(0x2011, "Noto Sans")]
+    [InlineData(0x221D, "Noto Sans Math")]
+    [InlineData(0x226B, "Noto Sans Math")]
+    [InlineData(0x2713, "Noto Sans Math,Noto Sans Symbols 2")]
+    [InlineData(0x2160, "Noto Sans Symbols")]
+    [InlineData(0x2717, "Noto Sans Symbols 2")]
+    [InlineData(0x2603, "Noto Sans Symbols 2,Noto Emoji")]
+    [InlineData(0x274C, "Noto Emoji")]
+    [InlineData(0x1F600, "Noto Emoji")]
+    [InlineData(0x4E2D, "")]
+    public void Fonts_SystemIntegration_GlyphFallback_Coverage_OfTheRealFonts_IsAsDocumented(int codePoint, string families)
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+
+        // Act
+        var covering = chain.Faces.Where(face => face.Covers(codePoint)).Select(face => face.Family).Distinct();
+
+        // Assert
+        Assert.Equal(families.Length == 0 ? Array.Empty<string>() : families.Split(','), covering);
+    }
+
+    /// <summary>
+    ///     Validates that a character that no bundled font covers (a CJK ideograph) stays unresolved, is listed as missing,
+    ///     and is never replaced by an invisible character's handling.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_GlyphFallback_CjkCharacter_IsUnresolvedWithTheBundledChain()
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+
+        // Act
+        var resolution = GlyphFallback.Resolve(LiberationFonts.SansRegular, 0x4E2D, chain);
+        var missing = GlyphFallback.FindMissing(LiberationFonts.SansRegular, "A \u221D \u4E2D \u200D \u4E2D \uD83D\uDE00 \u4E2D\u6587", chain);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.False(resolution.IsCovered),
+            () => Assert.Same(LiberationFonts.SansRegular, resolution.Face),
+            () => Assert.Equal([0x4E2D, 0x6587], missing));
+    }
+
+    /// <summary>
+    ///     Validates that the first fallback face matches the design and the style of the primary face, for a primary face
+    ///     that is not a Liberation face and lacks the character: a bold serif face is replaced by Liberation Serif Bold, a
+    ///     monospace face by Liberation Mono.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_GlyphFallback_NonCoveringPrimary_GetsLiberationOfItsDesignAndStyle()
+    {
+        // Arrange: faces that cover nothing, so that every character falls back
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        var serifBold = SelectionTestFonts.Face("Primary Serif", bold: true, serif: true, name: "serif.ttf");
+        var mono = SelectionTestFonts.Face("Primary Mono", fixedPitch: true, name: "mono.ttf");
+        var italic = SelectionTestFonts.Face("Primary Italic", italic: true, name: "italic.ttf");
+
+        // Act
+        var forSerif = GlyphFallback.Resolve(serifBold, 'A', chain);
+        var forMono = GlyphFallback.Resolve(mono, 'A', chain);
+        var forItalic = GlyphFallback.Resolve(italic, 'A', chain);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Same(LiberationFonts.SerifBold, forSerif.Face),
+            () => Assert.Same(LiberationFonts.MonoRegular, forMono.Face),
+            () => Assert.Same(LiberationFonts.SansItalic, forItalic.Face),
+            () => Assert.Equal(6, chain.GetCandidates(serifBold).Count));
+    }
+
+    /// <summary>
+    ///     Validates that a Liberation face that is the primary face is not asked twice: its stage offers nothing and the
+    ///     next stage is the first candidate.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate()
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+
+        // Act
+        var candidates = chain.GetCandidates(LiberationFonts.SerifBold);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(5, candidates.Count),
+            () => Assert.Equal("Noto Sans", candidates[0].Family),
+            () => Assert.DoesNotContain(LiberationFonts.SerifBold, candidates));
+    }
+
+    /// <summary>
+    ///     Validates that a face that is appended to the standard chain extends it without changing the standard result: a
+    ///     font file with CJK coverage resolves the ideograph, and a character that a standard stage covers is still drawn by
+    ///     that stage.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FallbackChain_AppendedFontFile_ResolvesWhatTheBundledFontsLack()
+    {
+        // Arrange: a font file of the user that covers U+4E2D and, as a trap, U+221D too
+        using var directory = new TempFontDirectory();
+        var path = directory.Write(SelectionTestFonts.Font("Brand CJK", codePoints: [0x4E2D, 0x221D]), "brand.ttf");
+        var standard = FontFallbackChain.CreateStandard(Collections);
+        var extended = standard.Append([FontFace.FromFile(path)]);
+
+        // Act
+        var cjk = GlyphFallback.Resolve(LiberationFonts.SansRegular, 0x4E2D, extended);
+        var math = GlyphFallback.Resolve(LiberationFonts.SansRegular, 0x221D, extended);
+        var withoutBrand = GlyphFallback.Resolve(LiberationFonts.SansRegular, 0x4E2D, standard);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(("Brand CJK", true), (cjk.Face.Family, cjk.IsCovered)),
+            () => Assert.Equal("Noto Sans Math", math.Face.Family),
+            () => Assert.False(withoutBrand.IsCovered),
+            () => Assert.Equal(6, standard.StageCount),
+            () => Assert.Equal(7, extended.StageCount));
+    }
+
+    /// <summary>
+    ///     Validates the resolver with the real chain: generic keywords and aliases resolve to Liberation in the requested
+    ///     style, a family name of another package resolves to that package, and an unknown family falls back with a reason.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists()
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+
+        // Act
+        var helvetica = resolver.Resolve("\"Helvetica Neue\", Arial, sans-serif", false, false, out var helveticaFailure);
+        var mono = resolver.Resolve("Courier New, monospace", true, false, out var monoFailure);
+        var serif = resolver.Resolve("Georgia", true, true, out var serifFailure);
+        var math = resolver.Resolve("Noto Sans Math, serif", false, false, out var mathFailure);
+        var unknown = resolver.Resolve("No Such Family", false, false, out var unknownFailure);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Same(LiberationFonts.SansRegular, helvetica.Face),
+            () => Assert.Null(helveticaFailure),
+            () => Assert.Same(LiberationFonts.MonoBold, mono.Face),
+            () => Assert.Null(monoFailure),
+            () => Assert.Same(LiberationFonts.SerifBoldItalic, serif.Face),
+            () => Assert.Null(serifFailure),
+            () => Assert.Equal((FontSource.Bundled, "Noto Sans Math"), (math.Source, math.Family)),
+            () => Assert.Same(NotoMathFonts.Math, math.Face),
+            () => Assert.Null(mathFailure),
+            () => Assert.Same(LiberationFonts.SansRegular, unknown.Face),
+            () => Assert.Equal("no such font family was found", unknownFailure));
+    }
+
+    /// <summary>
+    ///     Validates the whole flow that a renderer such as PrintMark uses: resolve a family list, then resolve every
+    ///     character of a text to the face that draws it, and list what no face covers.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FontResolver_RealChain_TextIsDrawnWithTheCoveringFaces()
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        var resolver = new FontResolver(chain);
+        const string Text = "x \u221D \u2717 \u274C \u4E2D";
+
+        // Act
+        var primary = resolver.Resolve("sans-serif", false, false, out _).Face;
+        var families = Text.Where(character => GlyphFallback.NeedsGlyph(character))
+            .Select(character => GlyphFallback.Resolve(primary, character, chain))
+            .Select(resolution => resolution.IsCovered ? resolution.Face.Family : "none")
+            .ToList();
+        var missing = GlyphFallback.FindMissing(primary, Text, chain);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(["Liberation Sans", "Noto Sans Math", "Noto Sans Symbols 2", "Noto Emoji", "none"], families),
+            () => Assert.Equal([0x4E2D], missing));
+    }
+}

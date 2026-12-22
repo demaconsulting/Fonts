@@ -1,10 +1,11 @@
 # Fonts Fuzz Testing
 
-This folder holds the fuzz testing of the font readers of `DemaConsulting.Fonts`: a harness with three targets, the seed
-corpora, one libFuzzer dictionary, and `run.ps1`, which builds, instruments, and runs one target. The harness is
-deliberately outside `Fonts.slnx` and outside the project roots of `build.ps1`, so the normal build and test runs never
-build it. What the normal build does run is the replay of every committed seed
-(`test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs`, on every test framework including .NET Framework).
+This folder holds the fuzz testing of the untrusted-input parsers of `DemaConsulting.Fonts` (the font readers and the
+CSS font-family list parser): a harness with four targets, the seed corpora, two libFuzzer dictionaries, and `run.ps1`,
+which builds, instruments, and runs one target. The harness is deliberately outside `Fonts.slnx` and outside the project
+roots of `build.ps1`, so the normal build and test runs never build it. What the normal build does run is the replay of
+every committed seed (`test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs`, on every test framework including
+.NET Framework).
 
 ## Approach
 
@@ -29,7 +30,8 @@ library; the font packages are not instrumented, because they hold data, not cod
 
 ## Targets
 
-Every target is a separate libFuzzer entry point over bytes. All three share the checks of `Targets/FaceProbe.cs`: a
+Every target is a separate libFuzzer entry point over bytes. The three font targets share the checks of
+`Targets/FaceProbe.cs`: a
 face that the library accepted is used the way a consumer uses it, and it must never throw from any member.
 
 - `face`: `FontFace.FromBytes` of the whole input as face 0. A face that is accepted has every header member read
@@ -52,7 +54,13 @@ face that the library accepted is used the way a consumer uses it, and it must n
   reject, and an accepted face has the same header, length, checksum, and coverage. An `IOException` is a defect here:
   the file is the harness's own, so a failure to read it means that the library mishandled the stream.
 
-The `families` target (the generic family list parser) is added with that unit.
+- `families`: the input is text, decoded twice, as UTF-8 and as UTF-16 (little endian), and given to
+  `GenericFontFamilies.SplitFamilyList` and `GenericFontFamilies.TryClassify`. A family list is untrusted text where a
+  program reads a style sheet or an SVG file, and its parser handles quotes, commas, and CSS backslash escapes, so no
+  input may make it throw. Oracles: every returned name is not empty and has no surrounding white space; splitting the
+  same text twice gives the same list; and a keyword that the classifier recognizes is recognized with the common
+  aliases too, as the same design. The target is cheap, so its executions per second are high.
+  It has its own dictionary, `fuzz/dict/families.dict`, and a shorter longest input (4 KiB).
 
 ## Running one target, with the guardrails
 
@@ -129,7 +137,9 @@ fuzz call downloads the driver into `fuzz/.tools`.
   - collections: two and three synthetic faces, three stripped faces, a damaged member, and headers that declare 65,535
     faces, no face, a version 2 header, and an offset beyond the data;
   - damaged variants of four stripped fonts (truncated at the header, at the end of the directory, in the middle, and by
-    one byte; and with changed bytes in the directory and anywhere).
+    one byte; and with changed bytes in the directory and anywhere);
+  - family lists (the `families` corpus): ordinary lists, quoted names, escapes of every kind, line continuations,
+    unterminated quotes, controls, surrogates, and long lists, each as UTF-8 and a few as UTF-16 (little endian).
 
   The `collection` seeds start with their selector byte. The seeds are binary: `.gitattributes` marks them `binary`, and
   they must stay small and free of secrets.
@@ -140,9 +150,10 @@ fuzz call downloads the driver into `fuzz/.tools`.
   `fuzz/corpus/{target}/regression-{description}.seed`, and add a named unit test for the fix. The replay tests of the
   normal build run every seed of the corpus, including the regression seeds, through the same target code that the
   fuzzer drives (the test project compiles the target source files). An empty or missing corpus fails the test.
-- `fuzz/dict/sfnt.dict` is the libFuzzer dictionary that the three targets share: the `sfntVersion` values, `ttcf`, the
-  table tags, and the values of the fields that decide what is read (cmap formats and platform ids, `name` ids,
-  `OS/2` versions, and large counts and offsets).
+- `fuzz/dict/sfnt.dict` is the libFuzzer dictionary that the three font targets share: the `sfntVersion` values, `ttcf`,
+  the table tags, and the values of the fields that decide what is read (cmap formats and platform ids, `name` ids,
+  `OS/2` versions, and large counts and offsets). `fuzz/dict/families.dict` belongs to the `families` target: the
+  quotes, the comma, the backslash escapes, the newlines, and the generic family keywords.
 
 ## Without the script
 

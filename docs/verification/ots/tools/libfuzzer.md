@@ -49,7 +49,16 @@ target.
 
 **Requirement coverage**: `Fonts-OTS-LibFuzzer-CrashDetection`.
 
+#### FuzzCorpus_Replay_Families_EveryInputIsHandled
+
+**Scenario**: Every seed of `fuzz/corpus/families`, including the regression seeds, is run through the families target.
+
+**Expected**: As for the face target.
+
+**Requirement coverage**: `Fonts-OTS-LibFuzzer-CrashDetection`.
+
 ### Requirements Coverage
 
 - **`Fonts-OTS-LibFuzzer-CrashDetection`**: FuzzCorpus_Replay_Face_EveryInputIsHandled,
-  FuzzCorpus_Replay_Collection_EveryInputIsHandled, FuzzCorpus_Replay_File_EveryInputIsHandled
+  FuzzCorpus_Replay_Collection_EveryInputIsHandled, FuzzCorpus_Replay_File_EveryInputIsHandled,
+  FuzzCorpus_Replay_Families_EveryInputIsHandled

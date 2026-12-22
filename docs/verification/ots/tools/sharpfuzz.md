@@ -62,6 +62,16 @@ and `ReadFaces(path)`, compared with the same bytes in memory).
 
 **Requirement coverage**: `Fonts-OTS-SharpFuzz-Instrumentation`.
 
+#### FuzzCorpus_Replay_Families_EveryInputIsHandled
+
+**Scenario**: Every seed of `fuzz/corpus/families` (text of CSS font-family lists, as UTF-8 and UTF-16) is run through
+the families target (`GenericFontFamilies.SplitFamilyList` and `TryClassify`).
+
+**Expected**: Every seed is handled: no exception escapes, every returned name is not empty and trimmed, splitting the
+same text twice gives the same list, and the aliases never change the class of a keyword.
+
+**Requirement coverage**: `Fonts-OTS-SharpFuzz-Instrumentation`.
+
 #### FuzzCorpus_Targets_EveryTargetHasSeeds
 
 **Scenario**: The corpus folders copied next to the test assembly are compared with the registered fuzz targets.
@@ -112,6 +122,7 @@ different exception.
 
 - **`Fonts-OTS-SharpFuzz-Instrumentation`**: FuzzCorpus_Replay_Face_EveryInputIsHandled,
   FuzzCorpus_Replay_Collection_EveryInputIsHandled, FuzzCorpus_Replay_File_EveryInputIsHandled,
+  FuzzCorpus_Replay_Families_EveryInputIsHandled,
   FuzzCorpus_Targets_EveryTargetHasSeeds, FuzzCorpus_Seeds_Face_IncludeEveryBundledFont,
   FuzzCorpus_Seeds_Collection_IncludeReadableCollections, FuzzCorpus_Replay_TargetThrows_ReportsDefectNamingSeed,
   FuzzCorpus_Replay_NotAFont_IsHandled

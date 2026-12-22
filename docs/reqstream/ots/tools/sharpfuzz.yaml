@@ -28,6 +28,7 @@ sections:
               - FuzzCorpus_Replay_Face_EveryInputIsHandled
               - FuzzCorpus_Replay_Collection_EveryInputIsHandled
               - FuzzCorpus_Replay_File_EveryInputIsHandled
+              - FuzzCorpus_Replay_Families_EveryInputIsHandled
               - FuzzCorpus_Targets_EveryTargetHasSeeds
               - FuzzCorpus_Seeds_Face_IncludeEveryBundledFont
               - FuzzCorpus_Seeds_Collection_IncludeReadableCollections

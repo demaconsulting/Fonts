@@ -65,8 +65,9 @@ $HeapHardLimit = '0x60000000'
 # resource-only or ready-to-run image); every other assembly that is not under test must instrument too. Empty today.
 $NotInstrumentable = @()
 
-# The longest input per target, in bytes: 128 KiB for the three font readers (the largest seed is about 85 KB)
-$MaxLenByTarget = @{ face = 131072; collection = 131072; file = 131072 }
+# The longest input per target, in bytes: 128 KiB for the three font readers (the largest seed is about 85 KB) and 4 KiB
+# for the text parser of the family lists (the longest seed is a few hundred bytes)
+$MaxLenByTarget = @{ face = 131072; collection = 131072; file = 131072; families = 4096 }
 
 # The dictionary that every target of the font readers shares, used when a target has no dictionary of its own
 $DefaultDictionary = 'sfnt.dict'
@@ -75,13 +76,13 @@ function Show-Usage {
     @'
 run.ps1 - build, instrument, and run ONE DemaConsulting.Fonts fuzz target (SharpFuzz + libFuzzer).
 
-  -Target <name>        The fuzz target: face collection file (-Mode List prints them). Required for Fuzz mode,
+  -Target <name>        The fuzz target: face collection file families (-Mode List prints them). Required for Fuzz mode,
                         which runs ONE target per call; Replay mode also accepts All.
   -Mode <mode>          Fuzz (default): fuzz with libFuzzer, then report crash artifacts.
                         Replay: run the committed seeds and any saved crashes once, with no fuzzer (any OS).
                         Build: only build and instrument the harness.   List: print the target names.
   -MaxTotalTime <sec>   Fuzzing time (libFuzzer -max_total_time), default 180. Alias: -Duration.
-  -MaxLen <bytes>       Override the longest input (default 128 KiB for every target).
+  -MaxLen <bytes>       Override the longest input (default 128 KiB for the font readers, 4 KiB for families).
   -WorkDir <folder>     Working corpus, crash artifacts, and log (default fuzz/work).
   -LibFuzzerPath <exe>  Use this libfuzzer-dotnet instead of downloading the pinned release.
   -Instrument <dlls>    File names to instrument instead of every library (for example DemaConsulting.Fonts.dll).

@@ -17,7 +17,8 @@ internal static class FuzzTargets
     {
         ["face"] = FaceTarget.Run,
         ["collection"] = CollectionTarget.Run,
-        ["file"] = FileTarget.Run
+        ["file"] = FileTarget.Run,
+        ["families"] = FamiliesTarget.Run
     };
 
     /// <summary>

@@ -219,10 +219,10 @@ items SharpFuzz and LibFuzzer (the replay tests of the committed corpora run in 
 fuzz/
 ├── README.md                                   — Approach, targets, guardrails, triage, findings, and the smoke run
 ├── run.ps1                                     — Builds, instruments, and runs ONE fuzz target (SharpFuzz + libFuzzer)
-├── DemaConsulting.Fonts.Fuzz/                  — The harness: Program.cs, Targets/ (face, collection, file), Seeds/
+├── DemaConsulting.Fonts.Fuzz/                  — The harness: Program.cs, Targets/ (face, collection, file, families), Seeds/
 ├── corpus/{target}/*.seed                      — The committed starting seeds and the regression seeds of fixed findings
 ├── crashes/{target}/                           — Open findings (inputs that still fail)
-└── dict/sfnt.dict                              — The libFuzzer dictionary of the font readers
+└── dict/                                       — The libFuzzer dictionaries (sfnt.dict for the font readers, families.dict)
 ```
 
 ## Document Conventions
