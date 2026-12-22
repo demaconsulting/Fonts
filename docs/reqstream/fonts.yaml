@@ -168,3 +168,17 @@ sections:
           - Fonts-SfntReading-Identity
         tests:
           - Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle
+
+      - id: Fonts-Core-FontCoverage
+        title: >-
+          The library shall determine from the cmap table of a font file which Unicode characters a face covers, for the
+          BMP, the full repertoire, and the Windows Symbol encodings, and shall treat a face without a usable cmap table
+          as covering no character.
+        tags: [system]
+        justification: |
+          A document can contain any character; to draw it the consumer must know which face has it, and to compare
+          faces it needs their coverage without loading their glyphs.
+        children:
+          - Fonts-SfntReading-Coverage
+        tests:
+          - Fonts_SystemIntegration_FontCoverage_SyntheticFaces_ReportCoveredCharacters

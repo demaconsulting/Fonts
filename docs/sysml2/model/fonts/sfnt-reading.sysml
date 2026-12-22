@@ -2,6 +2,7 @@ package Fonts_SfntReadingSubsystem {
     public import Fonts_SfntContainer::*;
     public import Fonts_NameTable::*;
     public import Fonts_StyleTable::*;
+    public import Fonts_CmapTable::*;
     private import SoftwareItemMetadata::*;
 
     part def SfntReadingSubsystem {
@@ -17,5 +18,6 @@ package Fonts_SfntReadingSubsystem {
         part sfntContainer : SfntContainer;
         part nameTable : NameTable;
         part styleTable : StyleTable;
+        part cmapTable : CmapTable;
     }
 }

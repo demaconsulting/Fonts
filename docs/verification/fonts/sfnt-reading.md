@@ -38,6 +38,21 @@ Wraps three synthetic faces (one with a `name` table, one with CFF outlines) in 
 header, parses every face through its own offset, and asserts that each face reports its own tables and that every table
 range lies inside the file.
 
+#### Fonts-SfntReading-Coverage: Coverage Of Collection Faces
+
+**Test**: `SfntReading_Coverage_CollectionFaces_CoverageIsReadFromEachFace`
+
+Wraps a face with a BMP `cmap`, a face with a full repertoire `cmap`, and a face with a Windows Symbol `cmap` in a
+collection, reads each face's `cmap` through its offset, and asserts that each face covers its own characters (a check
+mark, an emoji, a symbol through its plain code and its private use code) and none of the characters of the others.
+
+#### Fonts-SfntReading-Coverage: Face Without A Usable cmap Covers Nothing
+
+**Test**: `SfntReading_Coverage_FaceWithoutUsableCmap_CoversNothing`
+
+Reads a face with no `cmap` table, a face whose `cmap` table is 2 bytes long, and a face whose only subtable is
+truncated, and asserts that none of them covers a character and that none of them is an error.
+
 #### Fonts-SfntReading-Identity: Names And Style Of Collection Faces
 
 **Test**: `SfntReading_Identity_CollectionFaces_NamesAndStyleAreResolved`

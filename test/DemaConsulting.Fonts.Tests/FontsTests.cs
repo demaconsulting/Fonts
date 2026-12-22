@@ -271,4 +271,39 @@ public class FontsTests
             () => Assert.True(style.IsEmbeddable),
             () => Assert.Equal(true, style.IsSerif));
     }
+
+    /// <summary>
+    ///     Validates that the characters that a font covers are determined from its cmap table.
+    /// </summary>
+    /// <remarks>
+    ///     The font readers are internal until the public face API exposes them, so this system test drives the internal
+    ///     table readers through the internal visibility of the library to this test assembly, with synthetic faces.
+    /// </remarks>
+    [Fact]
+    public void Fonts_SystemIntegration_FontCoverage_SyntheticFaces_ReportCoveredCharacters()
+    {
+        // Arrange: a face with a BMP cmap, a face with a full repertoire cmap, and a face without a cmap table
+        var bmp = SyntheticFontBuilder.BuildFace(codePoints: new[] { 0x41, 0x42, 0x2713 });
+        var full = SyntheticFontBuilder.MinimalValid()
+            .AddTable("cmap", SyntheticFontBuilder.CmapFormat12(3, 10, new[] { (0x1F600u, 0x1F64Fu, 5u) }))
+            .Build();
+        var none = SyntheticFontBuilder.MinimalValid().Build();
+
+        // Act: read the cmap table of each face
+        var tables = new[] { bmp, full, none }.Select(font =>
+        {
+            var container = SfntContainer.Parse(font);
+            return container.TryGetTable("cmap", out var range) ? CmapTable.Parse(font, range.Offset, range.Length) : CmapTable.Empty;
+        }).ToList();
+
+        // Assert: coverage follows each face's cmap table, and a face without a cmap table covers nothing
+        Assert.Multiple(
+            () => Assert.True(tables[0].Covers(0x41)),
+            () => Assert.True(tables[0].Covers(0x2713)),
+            () => Assert.False(tables[0].Covers(0x43)),
+            () => Assert.True(tables[1].Covers(0x1F64F)),
+            () => Assert.False(tables[1].Covers(0x41)),
+            () => Assert.False(tables[2].Covers(0x41)),
+            () => Assert.False(tables[0].Covers(-1)));
+    }
 }

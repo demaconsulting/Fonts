@@ -120,6 +120,14 @@ the family and subfamily names, the bold, italic, and fixed-pitch flags, the wei
 the serif class are read from them. Like the malformed font data scenario it drives the internal readers until the
 public face API exposes them.
 
+### Integration: Font Coverage
+
+**Test**: `Fonts_SystemIntegration_FontCoverage_SyntheticFaces_ReportCoveredCharacters`
+
+Builds three synthetic faces (a BMP `cmap`, a full repertoire `cmap`, and no `cmap`), reads the `cmap` of each, and
+asserts that each face covers its own characters and no others, that a face without a `cmap` table covers nothing, and
+that a negative code point is never covered. It drives the internal readers like the other font reading scenarios.
+
 ### Package: No Font Data
 
 **Test**: `FontsPackage_NuGetPackageContents` (FileAssert)

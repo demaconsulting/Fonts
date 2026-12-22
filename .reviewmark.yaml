@@ -192,6 +192,22 @@ reviews:
       - "docs/verification/fonts/sfnt-reading/style-table.md"               # unit verification
       - "src/DemaConsulting.Fonts/SfntReading/StyleTable.cs"                # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/StyleTableTests.cs"    # unit tests
+
+  # Fonts-SfntReading-CmapTable Review (one per unit)
+  - id: Fonts-SfntReading-CmapTable
+    title: Review that Fonts SfntReading CmapTable Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/cmap-table.yaml"                 # unit requirements
+      - "docs/design/fonts/sfnt-reading/cmap-table.md"                      # unit design
+      - "docs/verification/fonts/sfnt-reading/cmap-table.md"                # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/CmapTable.cs"                 # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/CmapTableTests.cs"     # unit tests
   - id: FontsLiberation-Architecture
     title: Review that FontsLiberation Architecture Satisfies Requirements
     context:

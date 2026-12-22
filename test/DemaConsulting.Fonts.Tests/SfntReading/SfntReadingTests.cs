@@ -167,6 +167,75 @@ public class SfntReadingTests
     }
 
     /// <summary>
+    ///     Validates that the coverage of every face of a collection is read from that face's own cmap table.
+    /// </summary>
+    [Fact]
+    public void SfntReading_Coverage_CollectionFaces_CoverageIsReadFromEachFace()
+    {
+        // Arrange: a collection of a face with a BMP (format 4) cmap, a face with a full repertoire (format 12) cmap, and
+        // a face with a Windows Symbol cmap
+        var bmp = SyntheticFontBuilder.MinimalValid()
+            .AddTable("cmap", SyntheticFontBuilder.CmapFormat4(3, 1, new[] { (0x41, 1), (0x2713, 2) }))
+            .Build();
+        var full = SyntheticFontBuilder.MinimalValid()
+            .AddTable("cmap", SyntheticFontBuilder.CmapFormat12(3, 10, new[] { (0x1F600u, 0x1F64Fu, 5u) }))
+            .Build();
+        var symbol = SyntheticFontBuilder.MinimalValid()
+            .AddTable("cmap", SyntheticFontBuilder.CmapFormat4(3, 0, new[] { (0xF0A1, 3) }))
+            .Build();
+        var collection = SyntheticFontBuilder.Ttc(new[] { bmp, full, symbol });
+
+        // Act: read the coverage of every face through its own offset
+        Assert.True(SfntContainer.TryReadTtcHeader(collection, out var faceOffsets));
+        var coverage = faceOffsets.Select(offset => ReadCoverage(collection, offset)).ToList();
+
+        // Assert: each face covers its own characters and not those of the other faces
+        Assert.Equal(3, coverage.Count);
+        Assert.Multiple(
+            () => Assert.True(coverage[0].Covers(0x41)),
+            () => Assert.True(coverage[0].Covers(0x2713)),
+            () => Assert.False(coverage[0].Covers(0x1F600)),
+            () => Assert.True(coverage[1].Covers(0x1F600)),
+            () => Assert.False(coverage[1].Covers(0x41)),
+            () => Assert.True(coverage[2].Covers(0xA1)),
+            () => Assert.True(coverage[2].Covers(0xF0A1)),
+            () => Assert.False(coverage[2].Covers(0x41)));
+    }
+
+    /// <summary>
+    ///     Validates that a face without a usable cmap table covers nothing and is not an error.
+    /// </summary>
+    [Fact]
+    public void SfntReading_Coverage_FaceWithoutUsableCmap_CoversNothing()
+    {
+        // Arrange: a face with no cmap table, a face whose cmap table is too short, and a face whose only subtable is
+        // truncated (it declares more bytes than the table holds)
+        var none = SyntheticFontBuilder.MinimalValid().Build();
+        var tooShort = SyntheticFontBuilder.MinimalValid().AddTable("cmap", new byte[] { 0, 0 }).Build();
+        var malformed = SyntheticFontBuilder.MinimalValid()
+            .AddTable("cmap", SyntheticFontBuilder.CmapFormat4(3, 1, new[] { (0x41, 1) }).Take(40).ToArray())
+            .Build();
+
+        // Act: read the coverage of the three faces
+        var coverage = new[] { none, tooShort, malformed }.Select(font => ReadCoverage(font, 0)).ToList();
+
+        // Assert: none of them covers any character, and none of them is an error
+        Assert.All(coverage, table => Assert.False(table.Covers(0x41)));
+    }
+
+    /// <summary>
+    ///     Reads the coverage of one face from its cmap table.
+    /// </summary>
+    /// <param name="data">The font data (the whole collection for a face of a collection).</param>
+    /// <param name="offsetTableStart">The offset of the offset table of the face.</param>
+    /// <returns>The cmap table of the face, or the empty table when the face has none.</returns>
+    private static CmapTable ReadCoverage(byte[] data, int offsetTableStart)
+    {
+        var container = SfntContainer.Parse(data, offsetTableStart);
+        return container.TryGetTable("cmap", out var range) ? CmapTable.Parse(data, range.Offset, range.Length) : CmapTable.Empty;
+    }
+
+    /// <summary>
     ///     Reads the names and the style of one face from its tables, the way the header reader of the subsystem does.
     /// </summary>
     /// <param name="data">The font data (the whole collection for a face of a collection).</param>

@@ -54,3 +54,22 @@ sections:
             tests:
               - SfntReading_Identity_CollectionFaces_NamesAndStyleAreResolved
               - SfntReading_Identity_MissingOptionalTables_AreAbsentInformation
+
+          - id: Fonts-SfntReading-Coverage
+            title: >-
+              The SfntReading subsystem shall report which Unicode characters each face of a font file covers, from its
+              cmap table, for the Unicode encodings that fonts use (BMP, full repertoire, and Windows Symbol), and shall
+              report a face without a usable cmap table as covering nothing and not as an error.
+            justification: |
+              Choosing a replacement face for a character that the requested face lacks needs the coverage of every
+              candidate face; a face that has no usable cmap is still a face that can be listed.
+            children:
+              - Fonts-CmapTable-Lookup
+              - Fonts-CmapTable-Selection
+              - Fonts-CmapTable-Coverage
+              - Fonts-CmapTable-Validation
+              - Fonts-CmapTable-Bounds
+              - Fonts-CmapTable-Tolerance
+            tests:
+              - SfntReading_Coverage_CollectionFaces_CoverageIsReadFromEachFace
+              - SfntReading_Coverage_FaceWithoutUsableCmap_CoversNothing

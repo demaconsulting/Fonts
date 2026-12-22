@@ -21,6 +21,7 @@ It contains these units:
 - **NameTable Unit**: the family, subfamily, full, and PostScript names from the `name` table
 - **StyleTable Unit**: bold, italic, fixed pitch, weight class, embedding permission, and serif class from the `head`,
   `OS/2`, and `post` tables
+- **CmapTable Unit**: the mapping of Unicode code points to glyphs, and so the character coverage, from the `cmap` table
 
 The subsystem exists as a separate item (and not as part of `FontFace`) because the reading of untrusted binary data is
 a distinct responsibility with its own failure modes, its own robustness requirements, and its own tests; keeping it
@@ -39,6 +40,8 @@ namespace). It consumes only the .NET base class library.
 | `SfntContainer.ReadUInt16` and the other readers | Out | The caller guarantees that the bytes exist |
 | `NameTable.Parse(byte[], int, int)` | In and out | A table range inside the data; returns the four names |
 | `StyleTable.Parse(byte[], int, ranges)` | In and out | Table ranges inside the data; returns the style |
+| `CmapTable.Parse(byte[], int, int)` | In and out | A table range inside the data; returns the lookup |
+| `CmapTable.GetGlyphIndex(int)` and `Covers(int)` | Out | Any `int`; values that are not scalar values are not covered |
 
 Every malformed input is reported as `InvalidDataException`; no other exception type is part of the contract for font
 data (see *Error Handling* of each unit).
@@ -48,13 +51,16 @@ data (see *Error Handling* of each unit).
 The subsystem is a set of small, stateless parsers around one shared primitive layer. `SfntContainer` validates the
 structure of the file once (every table range lies inside the data, checked in `long` arithmetic) and hands out ranges;
 `NameTable` and `StyleTable` receive the byte array and a range and trust nothing beyond it: they check the range with
-the shared range check first. They never keep a reference to the data: the results are plain strings and numbers, so a
-parsed result can outlive the font data.
+the shared range check first. `CmapTable` does the same, and its lookup keeps a reference to the array that holds the
+table (see its design), so a caller that reads the `cmap` table from a stream passes a buffer that holds only that
+table. The name and style readers keep no reference to the data: the results are plain strings and numbers, so they can
+outlive it.
 
 The caller combines the units for one face: it parses the container (for a collection, once for each face through its
 offset), reads the `head` table for `macStyle`, parses the `name` table with `NameTable` and the `OS/2` and `post`
-tables with `StyleTable`. The tables `name`, `OS/2`, and `post` are optional, so a face without them yields no names and
-the default style instead of an error; only a structural problem of the container is an error.
+tables with `StyleTable`, and, when it needs coverage, the `cmap` table with `CmapTable`. The tables `name`, `OS/2`,
+`post`, and `cmap` are optional, so a face without them yields no names, the default style, and no coverage instead of
+an error; only a structural problem of the container is an error.
 
 **Robustness is a design property of the subsystem.** Each unit validates every offset and every count against the data
 length before it sizes an allocation or a loop from it, never uses unchecked 32-bit arithmetic on file values, and
