@@ -680,7 +680,11 @@ public sealed class FontFace
     /// <param name="fileName">The file name, or the name that the caller gave to the data.</param>
     /// <param name="filePath">The absolute path, or <see langword="null"/> for data in memory.</param>
     /// <returns>The face.</returns>
-    private static FontFace Create(IFontDataSource source, int faceIndex, SfntFaceInfo info, string fileName, string? filePath)
+    /// <remarks>
+    ///     Internal so that <see cref="FontDirectoryScanner"/> can describe the faces of a file whose stream it has open
+    ///     already, with one stream per file and a bound on the number of faces read.
+    /// </remarks>
+    internal static FontFace Create(IFontDataSource source, int faceIndex, SfntFaceInfo info, string fileName, string? filePath)
     {
         // A font without a family name is still addressable by the name of its file
         var familyName = info.FamilyName;
