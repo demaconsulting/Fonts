@@ -145,7 +145,7 @@ sections:
           - id: Fonts-FontFace-Metadata
             title: >-
               The FontFace class shall report the subfamily name, the weight class, whether the font is fixed pitch, and
-              whether it is a serif design (or that this is unknown) from the header tables of the font, and the style
+              whether it is a serif design (or that this is unknown) from the font itself, and the style
               flags of a face that is created from font data from the font and not from the caller.
             justification: |
               Selecting a face for a document by style needs these values, and reading them from the font is the only

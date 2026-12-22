@@ -16,10 +16,12 @@ sections:
                   The GlyphFallback unit shall treat as ignorable an out-of-range value, a surrogate, a non-character, a
                   variation selector, a format character, and a control character that is not white space, shall not
                   call white space ignorable, and shall say that a character needs a glyph when it is not ignorable and
-                  not white space, using the Unicode data of the runtime and no type that .NET Standard 2.0 lacks.
+                  not white space, on every supported runtime with the same result.
                 justification: |
                   A joiner, a bidirectional mark, or a variation selector has no glyph and must neither be replaced nor
-                  reported as missing; the one definition is shared with the text layouts of the consumers.
+                  reported as missing; the one definition is shared with the text layouts of the consumers, and must not
+                  differ between the runtimes that the package supports (how the Unicode categories are obtained on each
+                  runtime is a design matter, see the GlyphFallback design).
                 tests:
                   - GlyphFallback_NeedsGlyph_InvisibleCharacter_ReturnsFalse
                   - GlyphFallback_NeedsGlyph_VisibleAndPrivateUse_ReturnsTrueAndInvalidReturnsFalse

@@ -16,22 +16,33 @@ sections:
                   The FontResolver unit shall read a family list from left to right and use the first family that
                   resolves: a generic keyword (or, when asked, a common alias) to the default face of its design in the
                   chain, otherwise the additional directories, then, only when enabled, the installed fonts, then the
-                  families of the chain; shall resolve an empty list or an exhausted list to the default sans-serif face
-                  of the chain; and shall scan the additional directories once, with the bounds of the options, honoring
-                  cancellation.
+                  families of the chain; and shall resolve an empty list or an exhausted list to the default sans-serif
+                  face of the chain.
                 justification: |
                   The order makes the result deterministic and lets a caller predict it; a keyword is reserved by CSS
-                  and
-                  must not be hijacked by a font of that name, and a bounded one-time scan keeps a hostile folder from
-                  costing more than once.
+                  and must not be hijacked by a font of that name.
                 tests:
                   - FontResolver_Resolve_DefaultAndGenericKeywords_UseTheChain
                   - FontResolver_Resolve_CommonAliases_AreMappedBeforeDirectoriesOnlyWhenRequested
                   - FontResolver_Resolve_NamedFamily_SearchesDirectoriesThenSystemThenTheChain
                   - FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle
                   - FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput
-                  - FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo
                   - FontResolver_Resolve_PrependedFace_BecomesTheDefault
+
+              - id: Fonts-FontResolver-Cancellation
+                title: >-
+                  The FontResolver unit shall throw OperationCanceledException from Resolve only when the lookup reaches
+                  the scan of the additional directories and the cancellation token that it was given is canceled, shall
+                  scan the additional directories once, with the bounds of the options, and shall resolve a family text
+                  that names no known family to the default face without throwing.
+                justification: |
+                  A bounded, stoppable one-time scan keeps a hostile folder from costing more than once and lets the
+                  caller stop it; a lookup that needs no scan (a keyword, a family of the chain) is instant, so a
+                  canceled token must not change its result, and no family text is a reason to throw.
+                tests:
+                  - FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo
+                  - FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput
+                  - FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet
 
               - id: Fonts-FontResolver-Style
                 title: >-
@@ -71,7 +82,6 @@ sections:
                   family of the list was met or the list named none.
                 justification: |
                   The resolver never fails, so a caller that wants to warn the user about a missing font needs to be
-                  told
-                  that the default was substituted.
+                  told that the default was substituted.
                 tests:
                   - FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet

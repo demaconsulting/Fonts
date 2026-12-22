@@ -38,7 +38,6 @@ A unit test run passes when all scenarios below pass without an unexpected excep
 `FontResolver_Resolve_NamedFamily_SearchesDirectoriesThenSystemThenTheChain`,
 `FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle`,
 `FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput`,
-`FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo`,
 `FontResolver_Resolve_PrependedFace_BecomesTheDefault`
 
 No list, an empty list, a blank list, and the sans-serif keywords give the default Liberation Sans face without a
@@ -48,9 +47,21 @@ looked at, and without them the directory's face is used; with a directory, the 
 is found in the directories first (in the order given), then among the installed faces, then in the chain, a family that
 only the chain has is found there, and the family of a later stage (Noto Sans Math) is found in the chain with its own
 style; a missing directory and a file that is not a font are skipped and a bound of one font file keeps only the first
-file; a canceled token throws `OperationCanceledException` from a lookup that needs the scan (every time: the canceled
-scan is not kept) and not from a keyword or from a resolver without directories; a face prepended to the chain becomes
-the default face, and a chain of one face is enough.
+file; a face prepended to the chain becomes the default face, and a chain of one face is enough.
+
+##### Fonts-FontResolver-Cancellation: The Scan, Its Cancellation, And The Only Exception
+
+**Tests**: `FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo`,
+`FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput`,
+`FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet`
+
+A canceled token throws `OperationCanceledException` from a lookup that needs the scan of the additional directories
+(every time: the canceled scan is not kept) and not from a keyword, from a family of the chain, or from a resolver
+without directories; the directories are scanned once with the bounds of the options; and a family text that names no
+known family gives the default face and the reason without any exception. A malformed family text (a lone backslash, an
+unterminated quote, lone surrogates) is verified at subsystem level by
+`FontSelection_HostileFamilyList_ResolvesToTheDefault`. This is the complete list of the exceptions that `Resolve`
+throws for a valid call: the cancellation, and nothing else.
 
 ##### Fonts-FontResolver-Style: The Closest Style
 
@@ -88,7 +99,8 @@ the list that is met clears the reason; a common alias is an ordinary unknown na
 
 #### Requirements Coverage
 
-- **`Fonts-FontResolver-Order`**: seven tests above
+- **`Fonts-FontResolver-Order`**: six tests above
+- **`Fonts-FontResolver-Cancellation`**: three tests above
 - **`Fonts-FontResolver-Style`**: three tests above
 - **`Fonts-FontResolver-Options`**: five tests above
 - **`Fonts-FontResolver-Failure`**: one test above

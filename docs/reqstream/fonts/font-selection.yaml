@@ -30,20 +30,44 @@ sections:
           - id: Fonts-FontSelection-FallbackChain
             title: >-
               The FontSelection subsystem shall assemble font collections into a fallback chain in the documented
-              standard order or in an order that the caller defines, shall offer for a face the best face of each stage
-              for its design and style, and shall let the caller add faces before or after the stages without changing
-              the chain.
+              standard order, leaving out the collections that are not given, or in an order that the caller defines.
             justification: |
               The order of the fallback is the contract that makes the same text give the same fonts everywhere, so it
-              is defined once, in the library, and tested; a caller with fonts of its own extends the chain and does not
-              replace it.
+              is defined once, in the library, and tested.
             children:
               - Fonts-FontFallbackChain-Standard
               - Fonts-FontFallbackChain-Custom
-              - Fonts-FontFallbackChain-Candidates
+            tests:
+              - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
+              - FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike
+
+          - id: Fonts-FontSelection-FallbackExtend
+            title: >-
+              The FontSelection subsystem shall let the caller add faces before or after the stages of a fallback chain
+              without changing the chain that it extends.
+            justification: |
+              A caller with fonts of its own extends the chain and does not replace it; the chain may be shared between
+              threads and must never change.
+            children:
+              - Fonts-FontFallbackChain-Custom
             tests:
               - FontSelection_AppendedFace_ExtendsTheFallbackAfterTheStandardStages
               - FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike
+
+          - id: Fonts-FontSelection-FallbackCandidates
+            title: >-
+              The FontSelection subsystem shall offer for a face the best face of each stage of the fallback chain for
+              its design and style, and shall never offer the face itself, recognizing it by the font file (or embedded
+              resource, or byte array) and the face index that it comes from and not by equal font bytes.
+            justification: |
+              The fallback glyph of a bold serif text must come from a bold serif face where the chain has one, and the
+              face that just lacked a character must not be asked again, also when the chain holds another object for
+              the same font file.
+            children:
+              - Fonts-FontFallbackChain-Candidates
+              - Fonts-FontFace-Identity
+            tests:
+              - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
 
           - id: Fonts-FontSelection-GlyphFallback
             title: >-
@@ -63,19 +87,64 @@ sections:
 
           - id: Fonts-FontSelection-Resolve
             title: >-
-              The FontSelection subsystem shall resolve a family list and the bold and italic flags to a face without
-              failing,
-              in the documented order of sources, with the system fonts only when the caller opts in and with faces that
-              forbid embedding left out when the caller asks.
+              The FontSelection subsystem shall resolve a family list and the bold and italic flags to a face, for any
+              list text, including malformed text, without throwing, choosing in a family the face whose bold and italic
+              flags differ least from the request.
             justification: |
-              Resolution must be deterministic and never fail, whatever the list says; what the machine has installed
-              must not change the result unless the caller chose that.
+              Resolution must be deterministic and give a face whatever the list says; the cancellation of a scan is the
+              only exception (see Fonts-FontSelection-ResolveCancel).
+            children:
+              - Fonts-FontResolver-Style
+            tests:
+              - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
+              - FontSelection_HostileFamilyList_ResolvesToTheDefault
+
+          - id: Fonts-FontSelection-ResolveOrder
+            title: >-
+              The FontSelection subsystem shall resolve the families of a list from left to right, in the documented
+              order of sources: the generic keywords of the chain, the additional directories, the installed fonts (when
+              enabled), then the families of the chain.
+            justification: |
+              The order makes the result deterministic and lets a caller predict it.
             children:
               - Fonts-FontResolver-Order
-              - Fonts-FontResolver-Style
-              - Fonts-FontResolver-Options
-              - Fonts-FontResolver-Failure
             tests:
               - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
               - FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike
+
+          - id: Fonts-FontSelection-ResolveOptions
+            title: >-
+              The FontSelection subsystem shall consult the system fonts only when the caller opts in and shall leave
+              out faces that forbid embedding when the caller asks for embeddable faces only.
+            justification: |
+              What the machine has installed must not change the result unless the caller chose that, and a document
+              that embeds its fonts must not be given a font that forbids it.
+            children:
+              - Fonts-FontResolver-Options
+            tests:
+              - FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike
+
+          - id: Fonts-FontSelection-ResolveReport
+            title: >-
+              The FontSelection subsystem shall report why the default face was used when none of the families of a list
+              was found.
+            justification: |
+              A caller that wants to warn the user about a missing font needs to be told that the default was
+              substituted.
+            children:
+              - Fonts-FontResolver-Failure
+            tests:
+              - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
+
+          - id: Fonts-FontSelection-ResolveCancel
+            title: >-
+              The FontSelection subsystem shall stop a resolution with an OperationCanceledException only when the
+              lookup reaches a scan of the additional directories and the caller's cancellation token is canceled; a
+              malformed or unknown family text is never a reason to throw and resolves to the default face.
+            justification: |
+              Resolution of untrusted text must always give a face, but a scan of an untrusted folder must be
+              stoppable; the one exception and its boundary are stated so that a caller knows exactly when to catch it.
+            children:
+              - Fonts-FontResolver-Cancellation
+            tests:
               - FontSelection_HostileFamilyList_ResolvesToTheDefault

@@ -35,15 +35,16 @@ except for the documented argument exceptions, and the same inputs always give t
 
 ### Test Scenarios
 
-#### Fonts-FontSelection-FamilyList and Fonts-FontSelection-Resolve: Hostile Family Lists
+#### Fonts-FontSelection-FamilyList, -Resolve, and -ResolveCancel: Hostile Family Lists
 
 **Test**: `FontSelection_HostileFamilyList_ResolvesToTheDefault`
 
 Resolves a list that is only a backslash, an unterminated quote, an invalid escape outside a string, a thousand
 backslashes, a numeric escape beyond Unicode, and lone surrogates: no call throws and every result is the default face
-of the chain from the `Bundled` source.
+of the chain from the `Bundled` source (these lookups never reach a scan, so the cancellation exception, which the unit
+tests of the resolver verify, is not involved).
 
-#### Fonts-FontSelection-Resolve, -FallbackChain, -GlyphFallback: Resolve, Then Fallback
+#### Fonts-FontSelection-Resolve, -ResolveOrder, -ResolveReport, and -FallbackCandidates: Resolve, Then Fallback
 
 **Test**: `FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace`
 
@@ -52,7 +53,7 @@ a text that holds a letter, a math symbol, a dingbat, an emoji, and an ideograph
 letter is drawn by the primary face and the others by Noto Sans Math, Noto Sans Symbols 2, and Noto Emoji; the ideograph
 is not covered and `FindMissing` lists exactly it.
 
-#### Fonts-FontSelection-FallbackChain and -GlyphFallback: Added Faces
+#### Fonts-FontSelection-FallbackChain, -FallbackExtend, and -GlyphFallback: Added Faces
 
 **Test**: `FontSelection_AppendedFace_ExtendsTheFallbackAfterTheStandardStages`
 
@@ -60,10 +61,28 @@ Appends a face read from a font file (with ideograph coverage that also covers a
 the ideograph resolves to the appended face, the math character still resolves to Noto Sans Math (the standard stage is
 first), the original chain still leaves the ideograph unresolved and still has six stages.
 
-#### Fonts-FontSelection-FallbackChain and -Resolve: Directory Fonts
+#### Fonts-FontSelection-FallbackChain, -FallbackExtend, -ResolveOrder, and -ResolveOptions: Directory Fonts
 
 **Test**: `FontSelection_DirectoryFonts_AreUsedByTheResolverAndTheChainAlike`
 
 Scans a directory with `FontDirectoryScanner` and resolves a family of the directory with a resolver whose options name
 the directory: the resolver reports the `AdditionalDirectory` source and the file of the scan; the scanned faces
 appended to a chain make a chain with one more stage whose last face is that family.
+
+#### Evidence Of The Decomposed Resolver And Chain Requirements
+
+Several subsystem requirements are verified mainly at the unit level, because the subsystem tests use synthetic fonts
+and no host-dependent input. The records are kept here so that the trace is honest:
+
+- `Fonts-FontSelection-ResolveCancel`: the exception that `Resolve` may throw (`OperationCanceledException`, only when
+  a lookup reaches the scan of the additional directories and the token is canceled) is verified by the unit test
+  `FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo` (`Fonts-FontResolver-Cancellation`); the
+  subsystem test above verifies that no family text is a reason to throw.
+- `Fonts-FontSelection-ResolveOptions`: the system-font opt-in and the embeddable-only filter are verified by the unit
+  tests of `Fonts-FontResolver-Options`; the subsystem test above shows that a directory is consulted only because the
+  options name it.
+- `Fonts-FontSelection-FallbackCandidates`: the exclusion of the chosen face by identity (`Fonts-FontFace-Identity`) is
+  verified by the unit tests `FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity` and
+  `FontFace_IsSameFace_ByObjectResourceFileAndMember_IdentifiesTheSameFontFace` and, with the real fonts, by the system
+  test `Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate`. A subsystem test that asserts the
+  exclusion with a chain that holds a second object for the same font file is a recommended addition.

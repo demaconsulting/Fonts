@@ -142,17 +142,29 @@ sections:
 
       - id: Fonts-Core-MalformedFontData
         title: >-
-          The library shall report font data whose structure is malformed (an unknown format, a truncated header, a
-          table or collection entry that lies outside the data) as invalid data, without reading outside the data,
-          without sizing any allocation from an untrusted value, and without failing in any other way.
+          The library shall report font data whose structure is malformed (an unknown format, a truncated header, or a
+          table or collection entry that lies outside the data) as invalid data, with an InvalidDataException.
         tags: [system]
         justification: |
-          Font files come from users, from system folders, and from the network, and a font reader is a parser of
-          untrusted binary data; a malformed file must be a clear, catchable "this is not a usable font" and never a
-          crash, a hang, or an unbounded allocation in the application that only wanted to list or choose a font.
+          Font files come from users, from system folders, and from the network; a malformed file must be a clear,
+          catchable "this is not a usable font" in the application that only wanted to list or choose a font.
         children:
           - Fonts-SfntReading-Structure
-          - Fonts-SfntReading-HeaderRead
+          - Fonts-FontFace-MalformedData
+        tests:
+          - Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData
+
+      - id: Fonts-Core-MalformedFontOnlyInvalidData
+        title: >-
+          The library shall report font data that is damaged in any way in no other manner than as invalid data: with
+          no exception of another type (an index, overflow, or out-of-memory failure, for example) and without
+          stopping the application.
+        tags: [system]
+        justification: |
+          A font reader parses untrusted binary data; callers handle "this is not a usable font" with one catch, so no
+          other failure may escape it. How the reader stays within the data and within bounds is a design matter (see
+          the system design and the SfntReading design).
+        children:
           - Fonts-SfntReading-Robustness
           - Fonts-FontFace-MalformedData
         tests:
@@ -160,13 +172,14 @@ sections:
 
       - id: Fonts-Core-FontIdentity
         title: >-
-          The library shall read, from the header tables of a TrueType or OpenType font file, the family name and the
-          subfamily name of a face, whether it is bold, italic, or fixed pitch, its weight class, whether its license
-          permits embedding it, and whether it is a serif design, without reading the glyph data.
+          The library shall report, for a face of a TrueType or OpenType font file, the family name and the subfamily
+          name, whether it is bold, italic, or fixed pitch, its weight class, whether its license permits embedding it,
+          and whether it is a serif design.
         tags: [system]
         justification: |
           Choosing a face for a document needs its identity and its style, and offering a font that the user brings (a
-          file, a folder, or the fonts of the system) needs them without loading megabytes of outlines for every file.
+          file, a folder, or the fonts of the system) needs them for every file without loading its outlines; the
+          design reads only the header tables for this (see the system design).
         children:
           - Fonts-SfntReading-Identity
           - Fonts-SfntReading-HeaderRead
@@ -177,13 +190,14 @@ sections:
 
       - id: Fonts-Core-FontCoverage
         title: >-
-          The library shall determine from the cmap table of a font file which Unicode characters a face covers, for the
-          BMP, the full repertoire, and the Windows Symbol encodings, and shall treat a face without a usable cmap table
-          as covering no character.
+          The library shall determine which Unicode characters a face covers, including the characters beyond the Basic
+          Multilingual Plane and those of symbol-encoded fonts, and shall treat a face without a usable character map as
+          covering no character.
         tags: [system]
         justification: |
           A document can contain any character; to draw it the consumer must know which face has it, and to compare
-          faces it needs their coverage without loading their glyphs.
+          faces it needs their coverage without loading their glyphs. The character map and its encodings are design
+          matters (see the system design).
         children:
           - Fonts-SfntReading-Coverage
           - Fonts-SfntReading-HeaderRead
@@ -256,22 +270,60 @@ sections:
         title: >-
           The library shall assemble the fonts that a program ships into one deterministic fallback chain, in the
           documented order of Liberation, Noto Sans, Noto Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, and Noto
-          Emoji whatever the order in which the font collections are given, with a font package that is not referenced
-          simply absent, and shall let the caller add faces of its own (a theme or brand font, or system fonts that the
-          caller chose) before or after those stages without changing the chain.
+          Emoji whatever the order in which the font collections are given.
         tags: [system]
         justification: |
           A consumer such as a PDF writer draws a character with the first font that has it. The same text must give the
           same fonts on every machine and in every program, so the order is fixed by this library and not by the
-          consumer, and the consumer must not need every package. System fonts, which depend on the machine, are never
-          part of the chain unless the caller adds them.
+          consumer.
         children:
           - Fonts-FontSelection-FallbackChain
-          - Fonts-FontFace-Identity
         tests:
           - Fonts_SystemIntegration_StandardChain_FamilyNamesMatchTheStandardOrder
           - Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages
+
+      - id: Fonts-Core-FallbackChainPackages
+        title: >-
+          The library shall leave out of the fallback chain the stage of a font package that the program does not
+          reference, and shall not need any font package to build the chain.
+        tags: [system]
+        justification: |
+          A consumer ships only the font packages it needs; the chain must be the same for the packages that are
+          present, and must not fail for the ones that are not.
+        children:
+          - Fonts-FontSelection-FallbackChain
+        tests:
+          - Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages
+
+      - id: Fonts-Core-FallbackChainExtend
+        title: >-
+          The library shall let the caller add faces of its own (a theme or brand font, or system fonts that the caller
+          chose) before or after the stages of a fallback chain without changing the chain that it extends.
+        tags: [system]
+        justification: |
+          A program with a brand font or a font that the user chose extends the chain and does not replace it; a chain
+          is shared between threads and must never change. System fonts, which depend on the machine, are never part of
+          the chain unless the caller adds them.
+        children:
+          - Fonts-FontSelection-FallbackExtend
+        tests:
           - Fonts_SystemIntegration_FallbackChain_AppendedFontFile_ResolvesWhatTheBundledFontsLack
+
+      - id: Fonts-Core-FallbackChainSelf
+        title: >-
+          The library shall never offer the face that the caller chose as a fallback for that same face, also when the
+          chain holds another object that describes the same font file, and shall not take two separate copies of equal
+          font bytes for the same face.
+        tags: [system]
+        justification: |
+          Asking the face that just lacked a character for the same character again is wasted work and can end in a
+          loop of the consumer; equal bytes in two copies are not evidence of one font file, so the sameness of a face
+          is decided by where it comes from. How the sameness is recognized is a design matter (see the FontFace
+          design).
+        children:
+          - Fonts-FontSelection-FallbackCandidates
+        tests:
+          - Fonts_SystemIntegration_GlyphFallback_LiberationPrimary_IsNotItsOwnCandidate
 
       - id: Fonts-Core-GlyphFallback
         title: >-
@@ -285,6 +337,7 @@ sections:
           is verified against the character maps of the 17 shipped fonts.
         children:
           - Fonts-FontSelection-GlyphFallback
+          - Fonts-FontSelection-FallbackCandidates
         tests:
           - Fonts_SystemIntegration_GlyphFallback_Character_ResolvesToTheDocumentedFace
           - Fonts_SystemIntegration_GlyphFallback_Coverage_OfTheRealFonts_IsAsDocumented
@@ -294,22 +347,83 @@ sections:
 
       - id: Fonts-Core-FontResolve
         title: >-
-          The library shall resolve a CSS font-family list and the bold and italic flags to a font face
-          deterministically and
-          without failing, looking first at the bundled fonts for the generic keywords (and, when asked, the common
-          aliases), then in the directories that the caller names, then, only when the caller opts in, among the
-          installed fonts, then among the families of the fallback chain, shall skip a face that forbids embedding when
-          the caller asks for embeddable faces only, and shall report why the default face was used.
+          The library shall resolve a CSS font-family list and the bold and italic flags to a font face,
+          deterministically, for any list text (also empty, unterminated, or otherwise malformed text), always giving a
+          face and never failing because of the text.
         tags: [system]
         justification: |
-          A renderer reads a family list from untrusted input and must always get a face. The result must not depend on
-          the machine unless the caller chooses that, and a document that embeds its fonts must not be given a font that
-          forbids it. Selecting a face is the job of this library; building a font object of a renderer from it is the
-          consumer's.
+          A renderer reads a family list from untrusted input and must always get a face. Selecting a face is the job of
+          this library; building a font object of a renderer from it is the consumer's.
         children:
           - Fonts-FontSelection-FamilyList
           - Fonts-FontSelection-Resolve
         tests:
           - Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists
           - Fonts_SystemIntegration_FontResolver_RealChain_TextIsDrawnWithTheCoveringFaces
+
+      - id: Fonts-Core-FontResolveOrder
+        title: >-
+          The library shall resolve the families of a CSS font-family list from left to right, looking first at the
+          bundled fonts for the generic keywords (and, when asked, the common aliases), then in the directories that the
+          caller names, then, only when the caller opts in, among the installed fonts, then among the families of the
+          fallback chain.
+        tags: [system]
+        justification: |
+          The order lets a caller predict the result, and a keyword that CSS reserves must not be taken over by an
+          installed font of that name.
+        children:
+          - Fonts-FontSelection-ResolveOrder
+        tests:
+          - Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists
+
+      - id: Fonts-Core-FontResolveSystemOptIn
+        title: >-
+          The library shall consult the fonts that are installed on the operating system to resolve a font-family list
+          only when the caller opts in.
+        tags: [system]
+        justification: |
+          System fonts are the one source that depends on the machine; the result must not depend on the machine unless
+          the caller chooses that.
+        children:
+          - Fonts-FontSelection-ResolveOptions
+        tests:
           - Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly
+
+      - id: Fonts-Core-FontResolveEmbeddable
+        title: >-
+          The library shall skip, when resolving a font-family list, a face that forbids embedding when the caller asks
+          for embeddable faces only.
+        tags: [system]
+        justification: |
+          A document that embeds its fonts must not be given a font whose license forbids it.
+        children:
+          - Fonts-FontSelection-ResolveOptions
+        tests:
+          - Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly
+
+      - id: Fonts-Core-FontResolveReason
+        title: >-
+          The library shall report why the default face was used when a font-family list is resolved to the default
+          face because none of its families was found.
+        tags: [system]
+        justification: |
+          The resolver always gives a face, so a caller that wants to warn the user about a missing font needs to be
+          told that the default was substituted.
+        children:
+          - Fonts-FontSelection-ResolveReport
+        tests:
+          - Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists
+          - Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly
+
+      - id: Fonts-Core-FontResolveCancel
+        title: >-
+          The library shall stop resolving a font-family list with an OperationCanceledException when the cancellation
+          token that the caller gave is canceled while the lookup needs a scan of the additional directories, and shall
+          not be affected by the token when the lookup needs no scan.
+        tags: [system]
+        justification: |
+          A scan of a large, untrusted folder can take long, so the caller must be able to stop it; resolving that needs
+          no scan (the generic keywords, the chain) is instant and must keep giving its face. The cancellation is the
+          only exception that resolution throws.
+        children:
+          - Fonts-FontSelection-ResolveCancel

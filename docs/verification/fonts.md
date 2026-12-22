@@ -113,7 +113,10 @@ faces of the same family and style, and an empty family passed to `Find` are rej
 
 Builds a valid synthetic font with the shared test support, describes it with `FontFace.FromBytes`, and then reads every
 truncated copy of it with `FromBytes` and, from a temporary file, with `FromFile`; asserts that the valid font is read
-and that every truncated copy fails with `InvalidDataException` and with no other exception type. The test drives the
+and that every truncated copy fails with `InvalidDataException` and with no other exception type (this one test is the
+system evidence of both `Fonts-Core-MalformedFontData` and `Fonts-Core-MalformedFontOnlyInvalidData`; the bounded
+allocation and the in-range reads by which the reader achieves this are design measures that the SfntReading tests
+verify, for example `SfntReading_HeaderRead_LargeGlyphData_IsNotRead` and the robustness tests). The test drives the
 public API only.
 
 ### Integration: Font Identity
@@ -123,6 +126,8 @@ public API only.
 Builds a synthetic bold serif face with names, an `OS/2` table, and a `post` table, describes it with
 `FontFace.FromBytes`, and asserts that the family and subfamily names, the bold, italic, and fixed-pitch flags, the
 weight class, the embedding permission, and the serif class are read from its tables. It drives the public API only.
+That only the header tables are read (never the glyph data) is a design measure of `Fonts-Core-FontIdentity`, verified
+at subsystem level by `SfntReading_HeaderRead_LargeGlyphData_IsNotRead`.
 
 ### Integration: Font Coverage
 
@@ -175,7 +180,8 @@ Builds the standard chain from the collections of all five font packages and ass
 and that the family names of the packages are exactly the names of `FontFallbackChain.StandardFamilyOrder` (so a rename
 in a data package fails here); then builds it in the reverse order and without the math package, and from two packages
 only, and asserts that the order of the arguments does not change the chain and that a package that is not given is
-absent.
+absent. The two tests are the evidence of `Fonts-Core-FallbackChain` (the order) and `Fonts-Core-FallbackChainPackages`
+(the absent package).
 
 ### Integration: Glyph Fallback with the Real Fonts
 
@@ -214,7 +220,9 @@ primary face that is not a Liberation face and lacks `A` gets the Liberation fac
 face gets Liberation Serif Bold, a monospace face gets Liberation Mono, an italic face gets Liberation Sans Italic),
 that a Liberation face used as the primary face leaves its own stage out (five candidates, the first one Noto Sans), and
 that a font file of the caller that is appended to the chain resolves the ideograph while the characters of the standard
-stages still resolve to the standard stages.
+stages still resolve to the standard stages. The appended-font-file test is the evidence of
+`Fonts-Core-FallbackChainExtend`, and the Liberation-primary test is the evidence of `Fonts-Core-FallbackChainSelf` (a
+chosen face is never its own fallback).
 
 ### Integration: Font Resolver with the Real Font Packages
 
@@ -233,6 +241,17 @@ the system faces), that the installed fonts are not consulted without the opt-in
 used with the opt-in alone and skipped (in favor of the next family of the list, or of the bundled default with the
 failure reason) with `EmbeddableOnly`. The test does not depend on the host: the fonts that are really installed are
 never probed by a gating test (the real catalog is exercised by the catalog's own real-file-system tests).
+
+The resolver tests are the evidence of the split resolver requirements: the family-list test is the evidence of
+`Fonts-Core-FontResolve` (a face for every list), `Fonts-Core-FontResolveOrder` (the order of the sources), and
+`Fonts-Core-FontResolveReason` (the reason for the default face); the options test is the evidence of
+`Fonts-Core-FontResolveSystemOptIn` and `Fonts-Core-FontResolveEmbeddable` (and of the reason for a skipped face).
+`Fonts-Core-FontResolveCancel` (the one exception, `OperationCanceledException`, only when a lookup reaches the scan of
+an additional directory and the token is canceled) has no system-level test: its evidence is the children, the unit test
+`FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo` through `Fonts-FontSelection-ResolveCancel` and
+`Fonts-FontResolver-Cancellation`. The embedded-system-font test is host-dependent, so it asserts only the properties
+that hold on every machine; the deterministic evidence of the opt-in is the unit test
+`FontResolver_Resolve_SystemFontsDisabled_NeverAsksForTheInstalledFaces`.
 
 ### Package: No Font Data
 

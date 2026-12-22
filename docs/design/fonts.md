@@ -250,7 +250,23 @@ character, or reports that none does. No step reads glyph outlines or shapes tex
   bounded whatever the tree contains
 - **Unmodified data**: the library never changes font bytes; every request returns the embedded bytes exactly
 - **Untrusted input**: font files are parsed as untrusted binary data; every offset and count read from a file is
-  checked against the length of the data before it is used, and a malformed file is reported as `InvalidDataException`
+  checked against the length of the data before it is used, no allocation is sized from a value of the file that is
+  not bounded first (the reader refuses a table length above the bound that a real font never reaches, and a
+  collection is read for at most 1024 faces), and a malformed file is reported as `InvalidDataException` and as no
+  other exception. This is how the system requirements `Fonts-Core-MalformedFontData` and
+  `Fonts-Core-MalformedFontOnlyInvalidData` are met
+- **Header-only description**: a face is described from the header tables of its font file (the offset table, the table
+  directory, the header parts of `head`, `maxp`, `name`, `OS/2`, and `post`) and its coverage from the `cmap` table
+  (the BMP, full-repertoire, and Windows Symbol encodings); the glyph and metrics data are never read, so describing
+  thousands of font files costs only their headers. This is how `Fonts-Core-FontIdentity` and `Fonts-Core-FontCoverage`
+  are met (verified by `SfntReading_HeaderRead_LargeGlyphData_IsNotRead`)
+- **Runtime-independent classification**: the classification of characters in `GlyphFallback` uses the Unicode data of
+  the runtime through APIs that exist on .NET Standard 2.0 (`CharUnicodeInfo`, not `System.Text.Rune`), so that every
+  supported runtime gives the same result (see the GlyphFallback design)
+- **Same face by origin**: two `FontFace` objects are the same face when they are the same object or describe the
+  same face index of the same embedded resource, file, or byte array; equal bytes in separate copies are not (see the
+  FontFace design). The fallback chain uses this to leave the chosen face out of its own candidates
+  (`Fonts-Core-FallbackChainSelf`)
 - **Immutability and thread safety**: all types are immutable after construction; lazily computed values are computed
   once, also under concurrent first access
 - **Compliance**: All functionality must be traceable to requirements
