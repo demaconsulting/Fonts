@@ -38,7 +38,7 @@ internal static class CorpusReplay
     /// <returns>The path of the corpus folder of the target.</returns>
     internal static string TestFolder(string target)
     {
-        return Path.Combine(AppContext.BaseDirectory, "Fuzz", "Corpus", target);
+        return Path.Join(AppContext.BaseDirectory, "Fuzz", "Corpus", target);
     }
 
     /// <summary>

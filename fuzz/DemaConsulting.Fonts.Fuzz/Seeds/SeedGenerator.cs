@@ -131,7 +131,7 @@ internal static class SeedGenerator
     private static List<(string Name, byte[] Data)> ReadStrippedFonts(string repositoryRoot)
     {
         var result = new List<(string Name, byte[] Data)>();
-        var files = Directory.EnumerateFiles(Path.Combine(repositoryRoot, "src"), "*.ttf", SearchOption.AllDirectories)
+        var files = Directory.EnumerateFiles(Path.Join(repositoryRoot, "src"), "*.ttf", SearchOption.AllDirectories)
             .Where(path => path.Contains("thirdparty", StringComparison.Ordinal))
             .OrderBy(path => Path.GetFileName(path), StringComparer.Ordinal);
         foreach (var file in files)
@@ -542,9 +542,9 @@ internal static class SeedGenerator
     /// <returns>1.</returns>
     private static int Write(string corpusRoot, string target, string name, byte[] bytes)
     {
-        var folder = Path.Combine(corpusRoot, target);
+        var folder = Path.Join(corpusRoot, target);
         Directory.CreateDirectory(folder);
-        File.WriteAllBytes(Path.Combine(folder, name + ".seed"), bytes);
+        File.WriteAllBytes(Path.Join(folder, name + ".seed"), bytes);
         return 1;
     }
 }

@@ -43,7 +43,7 @@ public class FontFaceDifferentialTests
         // Arrange: the code points to compare, a directory for the font files, and the list of mismatches
         var codePoints = BuildCodePoints();
         var mismatches = new List<string>();
-        var directory = Path.Combine(Path.GetTempPath(), "FontFaceDifferential-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Join(Path.GetTempPath(), "FontFaceDifferential-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
@@ -54,7 +54,7 @@ public class FontFaceDifferentialTests
                 var data = embedded.ReadAllBytes();
                 var oracle = new TrueTypeReader(data);
                 var expectedCoverage = codePoints.Select(oracle.HasGlyph).ToArray();
-                var path = Path.Combine(directory, embedded.FileName);
+                var path = Path.Join(directory, embedded.FileName);
                 File.WriteAllBytes(path, data);
                 var faces = new[]
                 {

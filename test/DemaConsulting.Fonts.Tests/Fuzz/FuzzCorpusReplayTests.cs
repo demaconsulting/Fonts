@@ -65,7 +65,7 @@ public class FuzzCorpusReplayTests
     public void FuzzCorpus_Targets_EveryTargetHasSeeds()
     {
         // Arrange - the corpus folders that were copied next to the test assembly
-        var corpusRoot = Path.Combine(AppContext.BaseDirectory, "Fuzz", "Corpus");
+        var corpusRoot = Path.Join(AppContext.BaseDirectory, "Fuzz", "Corpus");
         var folders = Directory.GetDirectories(corpusRoot).Select(path => new DirectoryInfo(path).Name).OrderBy(name => name, StringComparer.Ordinal).ToList();
 
         // Assert - the folders are exactly the targets, and each holds seeds

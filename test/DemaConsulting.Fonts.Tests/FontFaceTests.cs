@@ -536,7 +536,7 @@ public class FontFaceTests
         using var directory = new TempDirectory();
         var data = BuildFont("File Sans", "Regular", weight: 400, codePoints: new[] { 0x41, 0x2713 });
         var path = directory.Write("Sub/File-Regular.ttf", data);
-        var unnormalized = Path.Combine(directory.Root, "Sub", "..", "Sub", "File-Regular.ttf");
+        var unnormalized = Path.Join(directory.Root, "Sub", "..", "Sub", "File-Regular.ttf");
 
         // Act
         var face = FontFace.FromFile(unnormalized);
@@ -644,10 +644,10 @@ public class FontFaceTests
 
         // Act / Assert
         Assert.Multiple(
-            () => Assert.Throws<FileNotFoundException>(() => FontFace.FromFile(Path.Combine(directory.Root, "none.ttf"))),
-            () => Assert.Throws<DirectoryNotFoundException>(() => FontFace.FromFile(Path.Combine(directory.Root, "no", "none.ttf"))),
-            () => Assert.Throws<FileNotFoundException>(() => FontFace.ReadFaces(Path.Combine(directory.Root, "none.ttf"))),
-            () => Assert.Throws<DirectoryNotFoundException>(() => FontFace.ReadFaces(Path.Combine(directory.Root, "no", "none.ttf"))));
+            () => Assert.Throws<FileNotFoundException>(() => FontFace.FromFile(Path.Join(directory.Root, "none.ttf"))),
+            () => Assert.Throws<DirectoryNotFoundException>(() => FontFace.FromFile(Path.Join(directory.Root, "no", "none.ttf"))),
+            () => Assert.Throws<FileNotFoundException>(() => FontFace.ReadFaces(Path.Join(directory.Root, "none.ttf"))),
+            () => Assert.Throws<DirectoryNotFoundException>(() => FontFace.ReadFaces(Path.Join(directory.Root, "no", "none.ttf"))));
     }
 
     /// <summary>
@@ -684,7 +684,7 @@ public class FontFaceTests
             () => Assert.Throws<ArgumentNullException>(() => FontFace.FromFile(null!)),
             () => Assert.Throws<ArgumentException>(() => FontFace.FromFile(string.Empty)),
             () => Assert.Throws<ArgumentOutOfRangeException>(() => FontFace.FromFile("none.ttf", -1)),
-            () => Assert.Throws<ArgumentNullException>(() => FontFace.ReadFaces((string)null!)),
+            () => Assert.Throws<ArgumentNullException>(() => FontFace.ReadFaces(null!)),
             () => Assert.Throws<ArgumentException>(() => FontFace.ReadFaces(string.Empty)));
     }
 
@@ -1078,7 +1078,7 @@ public class FontFaceTests
         /// </summary>
         public TempDirectory()
         {
-            Root = Path.Combine(Path.GetTempPath(), "FontFaceTests-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Join(Path.GetTempPath(), "FontFaceTests-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Root);
         }
 
@@ -1095,7 +1095,7 @@ public class FontFaceTests
         /// <returns>The absolute path of the file.</returns>
         public string Write(string relativePath, byte[] data)
         {
-            var path = Path.Combine(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            var path = Path.Join(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllBytes(path, data);
             return path;

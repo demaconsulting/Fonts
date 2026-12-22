@@ -213,7 +213,7 @@ public class FontsTests
     {
         // Arrange: a valid synthetic font
         var font = SyntheticFontBuilder.BuildFace(codePoints: new[] { 0x41 });
-        var path = Path.Combine(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N") + ".ttf");
+        var path = Path.Join(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N") + ".ttf");
 
         // Act: the valid font is read, and so is every shortened copy of it, from bytes and from a file
         var face = FontFace.FromBytes(font, "Synthetic.ttf");
@@ -311,7 +311,7 @@ public class FontsTests
     public void Fonts_SystemIntegration_FontFile_Collection_DescribesEveryFace()
     {
         // Arrange: a collection file of a regular and a bold face on disk
-        var directory = Path.Combine(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Join(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var regular = SyntheticFontBuilder.BuildFace(family: "Brand", subfamily: "Regular", codePoints: new[] { 0x41 });
         var bold = SyntheticFontBuilder.MinimalValid(macStyle: 1)
@@ -323,7 +323,7 @@ public class FontsTests
             .AddTable("cmap", SyntheticFontBuilder.CmapFormat4(3, 1, new[] { (0x42, 1) }))
             .Build();
         var collection = SyntheticFontBuilder.Ttc(new[] { regular, bold });
-        var path = Path.Combine(directory, "Brand.ttc");
+        var path = Path.Join(directory, "Brand.ttc");
         File.WriteAllBytes(path, collection);
         try
         {
@@ -386,14 +386,14 @@ public class FontsTests
     public void Fonts_SystemIntegration_FontDiscovery_Folder_DescribesEveryFontDeterministically()
     {
         // Arrange: a brand font folder with a font in a sub folder, a collection, and a damaged file
-        var directory = Path.Combine(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(directory, "extra"));
+        var directory = Path.Join(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Join(directory, "extra"));
         var regular = SyntheticFontBuilder.BuildFace(family: "Brand", subfamily: "Regular", codePoints: new[] { 0x41 });
         var bold = SyntheticFontBuilder.BuildFace(family: "Brand", subfamily: "Bold", weightClass: 700, fsSelection: 0x20);
-        File.WriteAllBytes(Path.Combine(directory, "Brand-Regular.ttf"), regular);
-        File.WriteAllBytes(Path.Combine(directory, "Damaged.ttf"), new byte[] { 1, 2, 3 });
-        File.WriteAllBytes(Path.Combine(directory, "extra", "Brand-Bold.otf"), bold);
-        File.WriteAllBytes(Path.Combine(directory, "extra", "Pair.ttc"), SyntheticFontBuilder.Ttc(new[] { regular, bold }));
+        File.WriteAllBytes(Path.Join(directory, "Brand-Regular.ttf"), regular);
+        File.WriteAllBytes(Path.Join(directory, "Damaged.ttf"), new byte[] { 1, 2, 3 });
+        File.WriteAllBytes(Path.Join(directory, "extra", "Brand-Bold.otf"), bold);
+        File.WriteAllBytes(Path.Join(directory, "extra", "Pair.ttc"), SyntheticFontBuilder.Ttc(new[] { regular, bold }));
         try
         {
             // Act: scan twice
@@ -427,7 +427,7 @@ public class FontsTests
     public void Fonts_SystemIntegration_SystemFonts_FoundByFamilyAndRespectEmbedding()
     {
         // Arrange: faces as the system catalog would list them (a bold face that forbids embedding, and a regular one)
-        var directory = Path.Combine(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Join(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var restricted = SyntheticFontBuilder.MinimalValid()
             .AddTable("name", SyntheticFontBuilder.Name(new[]
@@ -438,8 +438,8 @@ public class FontsTests
             .AddTable("OS/2", SyntheticFontBuilder.Os2(700, 0x20, fsType: 0x0002))
             .Build();
         var open = SyntheticFontBuilder.BuildFace(family: "Installed", subfamily: "Regular");
-        File.WriteAllBytes(Path.Combine(directory, "Installed-Bold.ttf"), restricted);
-        File.WriteAllBytes(Path.Combine(directory, "Installed-Regular.ttf"), open);
+        File.WriteAllBytes(Path.Join(directory, "Installed-Bold.ttf"), restricted);
+        File.WriteAllBytes(Path.Join(directory, "Installed-Regular.ttf"), open);
         try
         {
             // Act

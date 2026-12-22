@@ -36,7 +36,7 @@ internal static class FileTarget
     {
         lock (Gate)
         {
-            var path = Path.Combine(GetFolder(), Name);
+            var path = Path.Join(GetFolder(), Name);
             File.WriteAllBytes(path, data);
             CompareFace(data, path);
             CompareCollection(data, path);
@@ -137,7 +137,7 @@ internal static class FileTarget
             return _folder;
         }
 
-        var folder = Path.Combine(Path.GetTempPath(), "fonts-fuzz-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Join(Path.GetTempPath(), "fonts-fuzz-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => RemoveFolder(folder);
         _folder = folder;
