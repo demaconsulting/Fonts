@@ -19,6 +19,7 @@ This user guide covers:
 - Choosing and installing the packages
 - Basic usage and examples
 - API reference of the core types and the Liberation, Noto Emoji, Noto Math, Noto Sans, and Noto Symbols font packages
+- Font selection: the fallback chain, glyph fallback, and the font resolver, with the opt-in to system fonts
 - Licensing and attribution when you redistribute the fonts
 
 # Continuous Compliance
@@ -51,15 +52,17 @@ font package installs the core library too. Install only the fonts that you need
 
 | Package | Contents | License |
 | --- | --- | --- |
-| `DemaConsulting.Fonts` | Core API (`FontFace`, `FontCollection`); contains no font data | MIT |
+| `DemaConsulting.Fonts` | Core API (faces, collections, discovery, font selection); contains no font data | MIT |
 | `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1-RFN |
 | `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (3.006) | OFL-1.1-no-RFN |
 
-The font packages are pure data with a minimal API: font files, their license text, and their provenance. Choosing a
-fallback font for a missing character, shaping text, and reading the font tables stay in the consuming library.
+The font packages are pure data: font files, their license text, and their provenance. The core package also selects
+fonts for you: the fallback order, the face that draws a character that another face lacks, and a CSS font-family list
+resolved to a face (see *API Reference* and *Examples*). Shaping text and reading the font tables stay in the consuming
+library.
 
 Install a package using the .NET CLI, for example the Liberation fonts:
 
@@ -230,6 +233,79 @@ New, Courier, Liberation Mono, DejaVu Sans Mono, Consolas for monospace). It nev
 it with them yourself. With `embeddableOnly: true` a face whose license forbids embedding behaves as if it were not
 installed, in both steps. `FindInFamily` never substitutes another family and accepts any list of faces, for example the
 result of a scan of your own folders.
+
+### GenericFontFamilies
+
+`GenericFontFamilies` (namespace `DemaConsulting.Fonts`, static class) reads a CSS `font-family` list:
+
+| Member | Description |
+| --- | --- |
+| `SplitFamilyList(list)` | The family names of the list: quotes dropped, escapes decoded |
+| `TryClassify(name, includeCommonAliases, out serif, out fixedPitch)` | The design of a keyword or alias |
+
+The generic keywords are `sans-serif`, `system-ui`, `ui-sans-serif`, `cursive`, and `fantasy` (sans-serif), `serif` and
+`ui-serif`, and `monospace` and `ui-monospace`; with `includeCommonAliases` names such as `Arial`, `Helvetica`,
+`Times New Roman`, `Courier New`, and the Liberation family names are recognized too. A list that is not valid CSS gives
+an empty list and no input throws.
+
+### FontFallbackChain
+
+`FontFallbackChain` (namespace `DemaConsulting.Fonts`, sealed class) is an immutable, ordered list of stages of faces
+that are tried, in order, for a character that the chosen face lacks. A stage is a group of faces of one design family,
+and offers one face for a request: the one whose design (monospace, serif, sans-serif) and style (bold, italic) are
+closest to the chosen face.
+
+| Member | Description |
+| --- | --- |
+| `CreateStandard(collections)` | The standard chain from the collections that you ship, in any order |
+| `FontFallbackChain(collections)` | A chain in the order that you choose, one stage for each collection |
+| `Append(faces)`, `Prepend(faces)` | A new chain with the faces after or before the stages, one stage per family |
+| `FindDefault(serif, fixedPitch, bold, italic)` | The face of the first stage that is closest to a design and style |
+| `GetCandidates(primary)` | The best face of each stage for the design and style of a face, without that face |
+| `Empty`, `StandardFamilyOrder`, `StageCount`, `Faces` | The empty chain, the standard order, the description |
+
+The standard order is **Liberation** (Sans, Serif, and Mono as one stage), **Noto Sans**, **Noto Sans Math**, **Noto
+Sans Symbols**, **Noto Sans Symbols 2**, and **Noto Emoji**. The order in which you pass the collections does not
+matter; a package that you do not use is simply absent. The order decides which font draws a character that several
+fonts cover: Liberation covers U+2211 (summation), so Liberation draws it; U+2713 (check mark) is covered by Noto Sans
+Math and Noto Sans Symbols 2, so Noto Sans Math draws it; U+221D (proportional to) only by Noto Sans Math; U+2717
+(ballot X) only by Noto Sans Symbols 2; U+274C (cross mark) only by Noto Emoji; a CJK ideograph by none of the bundled
+fonts. System fonts are never part of the chain unless you add them with `Append`.
+
+### GlyphFallback and GlyphResolution
+
+`GlyphFallback` (namespace `DemaConsulting.Fonts`, static class) finds the face that draws a character:
+
+| Member | Description |
+| --- | --- |
+| `Resolve(primary, codePoint, chain)` | A `GlyphResolution`: the face to use and whether it covers the character |
+| `FindMissing(primary, text, chain)` | The distinct code points that no face covers, ascending |
+| `NeedsGlyph(codePoint)` | `false` for white space, controls, joiners, variation selectors, and invalid values |
+| `IsIgnorable(codePoint)` | `true` for an invisible, zero-width character that a layout skips |
+
+`Resolve` returns the primary face when it covers the character, otherwise the first candidate of the chain that covers
+it, otherwise the primary face with `IsCovered` false (draw its missing-glyph box, or report the character). It selects
+faces; reading glyph outlines and shaping are yours.
+
+### FontResolver, FontResolverOptions, ResolvedFont, and FontSource
+
+`FontResolver` (namespace `DemaConsulting.Fonts`, sealed class) resolves a CSS family list, a weight, and a style to a
+face, and never fails:
+
+| Member | Description |
+| --- | --- |
+| `FontResolver(chain, options, cancellationToken)` | The chain supplies the bundled faces; not empty |
+| `Resolve(cssFamilyList, bold, italic, out failure)` | A `ResolvedFont` (`Face`, `Family`, `Source`, style) |
+
+`FontResolverOptions` has `AdditionalDirectories` (folders searched first), `UseSystemFonts` (the opt-in to the fonts of
+the machine, `false` by default), `MapCommonAliasesToBundled` (names such as `Arial` resolve to the chain's face of that
+design before any folder is looked at), `ScanLimits`, and `EmbeddableOnly` (a folder or system face whose license
+forbids embedding behaves as not found). The list is read left to right and the first family that resolves wins: a
+generic keyword (or alias) resolves to the chain's default face of that design; otherwise the folders, then the
+installed fonts (only with `UseSystemFonts`), then the families of the chain; nothing found gives the sans-serif default
+of the chain and `failure` says `no such font family was found`. `FontSource` says where the face came from: `Bundled`,
+`AdditionalDirectory`, or `System`. A family that has no face of the requested style gives the closest face, and `Bold`
+and `Italic` of the result are the style that the face really has.
 
 ### LiberationFonts
 
@@ -413,6 +489,74 @@ FontFace chosen = SystemFontCatalog.FindBestMatch(
     ?? LiberationFonts.SansRegular;
 Console.WriteLine($"Using {chosen.Family} {chosen.SubfamilyName}");
 ```
+
+## Example 7: Select Fonts the Way a Renderer Does
+
+Build the fallback chain from the packages that you ship, resolve the `font-family` list of a style sheet to a face, and
+find the face that draws each character that this face lacks. This is how a consumer such as PrintMark uses the library:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.NotoEmoji;
+using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.NotoSymbols;
+
+// The order of the arguments does not matter; the chain is always Liberation, Noto Sans, Math, Symbols, Emoji
+FontFallbackChain chain = FontFallbackChain.CreateStandard(
+    LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
+    NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);
+
+var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+ResolvedFont primary = resolver.Resolve("\"Helvetica Neue\", Arial, sans-serif", bold: false, italic: false, out string? failure);
+Console.WriteLine($"{primary.Family} ({primary.Source}), failure: {failure ?? "none"}");
+
+foreach (char character in "x \u221D \u2717 \u274C")
+{
+    if (!GlyphFallback.NeedsGlyph(character))
+    {
+        continue;   // white space: your layout handles it
+    }
+
+    GlyphResolution r = GlyphFallback.Resolve(primary.Face, character, chain);
+    Console.WriteLine($"U+{(int)character:X4}: {r.Face.Family}");   // Liberation Sans, Noto Sans Math, Noto Sans Symbols 2, Noto Emoji
+}
+
+// The characters that no face covers, for a warning
+foreach (int codePoint in GlyphFallback.FindMissing(primary.Face, "a \u4E2D", chain))
+{
+    Console.WriteLine($"No font has U+{codePoint:X4}");
+}
+```
+
+## Example 8: Opt In to System Fonts, Add a Theme Font
+
+System fonts are never used unless you opt in. `EmbeddableOnly` keeps a font whose license forbids embedding out of the
+result, and `Append` puts a theme or brand font after the standard stages of the chain:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+FontFallbackChain chain = FontFallbackChain.CreateStandard(LiberationFonts.Collection);
+
+// A theme font that covers characters that the bundled fonts lack (for example CJK)
+chain = chain.Append(new[] { FontFace.FromFile("theme-cjk.ttf") });
+
+var options = new FontResolverOptions
+{
+    UseSystemFonts = true,      // the opt-in: the font directories of the machine are scanned, once per process
+    EmbeddableOnly = true,      // never choose a font that forbids embedding
+    AdditionalDirectories = new[] { "brand-fonts" },
+};
+var resolver = new FontResolver(chain, options);
+ResolvedFont font = resolver.Resolve("Segoe UI, Arial, sans-serif", bold: true, italic: false, out _);
+Console.WriteLine($"{font.Family} from {font.Source}");   // System, AdditionalDirectory, or Bundled
+```
+
+The result of a resolver that does not set `UseSystemFonts` is the same on every machine. A document that must look the
+same everywhere should leave it off.
 
 # Licensing and Attribution
 

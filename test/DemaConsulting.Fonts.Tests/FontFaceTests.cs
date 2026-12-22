@@ -947,6 +947,38 @@ public class FontFaceTests
     }
 
     /// <summary>
+    ///     Validates the identity that the font selection uses: the same object, the same embedded resource, the same file
+    ///     (read twice), and the same member of the same collection are the same face; another resource, another file,
+    ///     another member, and a separate copy of the same bytes are not.
+    /// </summary>
+    [Fact]
+    public void FontFace_IsSameFace_ByObjectResourceFileAndMember_IdentifiesTheSameFontFace()
+    {
+        // Arrange
+        using var directory = new TempDirectory();
+        var path = directory.Write("a.ttf", BuildFont("Alpha", "Regular", codePoints: new[] { 0x41 }));
+        var otherPath = directory.Write("b.ttf", BuildFont("Alpha", "Regular", codePoints: new[] { 0x41 }));
+        var collectionPath = directory.Write("c.ttc", BuildCollection());
+        var bytes = BuildFont("Alpha", "Regular", codePoints: new[] { 0x41 });
+        var resource = new FontFace(SampleFonts.Assembly, SampleFonts.RegularResource, "Sample Sans", false, false, "x.ttf", "OFL-1.1");
+        var sameResource = new FontFace(SampleFonts.Assembly, SampleFonts.RegularResource, "Sample Sans", false, false, "x.ttf", "OFL-1.1");
+        var otherResource = new FontFace(SampleFonts.Assembly, SampleFonts.BoldResource, "Sample Sans", true, false, "y.ttf", "OFL-1.1");
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.True(resource.IsSameFace(resource)),
+            () => Assert.True(resource.IsSameFace(sameResource)),
+            () => Assert.False(resource.IsSameFace(otherResource)),
+            () => Assert.False(resource.IsSameFace(null)),
+            () => Assert.True(FontFace.FromFile(path).IsSameFace(FontFace.FromFile(path))),
+            () => Assert.False(FontFace.FromFile(path).IsSameFace(FontFace.FromFile(otherPath))),
+            () => Assert.True(FontFace.FromFile(collectionPath, 1).IsSameFace(FontFace.FromFile(collectionPath, 1))),
+            () => Assert.False(FontFace.FromFile(collectionPath, 1).IsSameFace(FontFace.FromFile(collectionPath, 2))),
+            () => Assert.False(FontFace.FromBytes(bytes, "a.ttf").IsSameFace(FontFace.FromBytes(bytes, "a.ttf"))),
+            () => Assert.False(FontFace.FromFile(path).IsSameFace(FontFace.FromBytes(bytes, "a.ttf"))));
+    }
+
+    /// <summary>
     ///     Builds a font with a name table, an OS/2 table, and a post table.
     /// </summary>
     /// <param name="family">The family name.</param>

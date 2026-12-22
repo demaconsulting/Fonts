@@ -33,6 +33,9 @@ Fonts provides:
 - 🔎 **Font Discovery**: `FontDirectoryScanner` describes the fonts of a folder (deterministic, bounded, link-safe);
   installed system fonts are **opt-in** through `SystemFontCatalog`, never used unless your code asks, optionally only
   fonts whose license allows embedding
+- 🔀 **Font Selection**: `FontFallbackChain` assembles the fonts you ship into one deterministic fallback chain
+  (Liberation, Noto Sans, Math, Symbols, Emoji), `GlyphFallback` finds the face that draws a character the chosen face
+  lacks, and `FontResolver` resolves a CSS `font-family` list to a face; selection only, shaping stays in your renderer
 - 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream
   variable font, and its provenance says so); tests prove the SHA-256 of every file
 - 📜 **License and Provenance Included**: the SIL Open Font License text and a provenance document ship in every font
@@ -53,15 +56,15 @@ All packages share one version, so a font package always depends on the core pac
 
 | Package | Contents | License |
 | --- | --- | --- |
-| [DemaConsulting.Fonts][core] | Core API (`FontFace`, `FontCollection`); no font data | MIT |
+| [DemaConsulting.Fonts][core] | Core API (faces, collections, discovery, font selection); no font data | MIT |
 | [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1-RFN |
 | [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math (Regular; version 3.000) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji, monochrome (version 3.006) | OFL-1.1-no-RFN |
 
-The packages stay pure data with a minimal API: they give you the font files and their license and provenance. Choosing
-a fallback font for a missing character, shaping text, and measuring glyphs stay in the consuming library.
+The font packages are pure data. The core package selects fonts for you (the fallback order, the face that draws a
+character, a CSS font-family list resolved to a face); shaping text and measuring glyphs stay in the consuming library.
 
 ## Installation
 
@@ -93,6 +96,24 @@ Console.WriteLine(mono?.Sha256);     // the checksum that the provenance documen
 // The license text that must accompany the fonts when you redistribute them
 Console.WriteLine(LiberationFonts.Collection.LicenseText);
 ```
+
+Select fonts the way a renderer does: build the fallback chain from the packages you ship, resolve a CSS family list to
+a face, and find the face that draws a character that it lacks (here U+221D, proportional to, which Liberation lacks):
+
+```csharp
+FontFallbackChain chain = FontFallbackChain.CreateStandard(
+    LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
+    NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);   // the order of the arguments does not matter
+
+var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+ResolvedFont primary = resolver.Resolve("\"Helvetica Neue\", Arial, sans-serif", bold: false, italic: false, out string? failure);
+
+GlyphResolution r = GlyphFallback.Resolve(primary.Face, 0x221D, chain);
+Console.WriteLine($"{r.Face.Family}, covered: {r.IsCovered}");   // Noto Sans Math, covered: True
+```
+
+System fonts are never part of the result unless you opt in with `FontResolverOptions.UseSystemFonts` (and
+`EmbeddableOnly` leaves out the fonts whose license forbids embedding).
 
 ## API Reference
 

@@ -165,6 +165,19 @@ dotnet test --filter "FullyQualifiedName~YourTestName"
 dotnet test --collect "XPlat Code Coverage"
 ```
 
+#### Fuzz Testing
+
+The parsers of untrusted input (the font file readers and the CSS font-family list parser) have a fuzz harness in
+`fuzz/` (SharpFuzz and libFuzzer), with the targets `face`, `collection`, `file`, and `families`. The harness is not
+part of the solution or of `build.ps1`; the normal build replays every committed seed
+(`test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs`), so a defect that the fuzzer once found cannot return.
+Run one target with `pwsh ./fuzz/run.ps1 -Target families -MaxTotalTime 60` (one target per run, with the guardrails of
+the script; never at the same time as a build), or replay the seeds with `pwsh ./fuzz/run.ps1 -Mode Replay -Target All`.
+When the fuzzer finds a defect, fix the root cause (no catch-all), keep the minimized input as
+`fuzz/corpus/{target}/regression-{description}.seed`, and add a named unit test. See `fuzz/README.md` for the approach,
+the triage steps, and the findings log. When you change a parser, update the seeds of its target
+(`dotnet fuzz/bin/plain/DemaConsulting.Fonts.Fuzz.dll seed . fuzz/corpus`).
+
 ## Documentation
 
 ### Markdown Guidelines

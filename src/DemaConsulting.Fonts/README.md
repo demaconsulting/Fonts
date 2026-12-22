@@ -36,7 +36,8 @@ Console.WriteLine(LiberationFonts.Collection.LicenseText);
 - `FontCollection`: the faces, `Find(family, bold, italic)` (exact style, family compared ignoring case, `null` when
   missing), the license text, and the provenance document.
 
-Fallback and shaping are not part of this library: consumers compose their own chain from the collections.
+Selecting fonts (the fallback chain, the face that draws a character, and a CSS font-family list resolved to a face) is
+part of this library, see *Selecting Fonts* below. Shaping text is not: consumers do that themselves.
 
 ## Using a Font of Your Own
 
@@ -85,6 +86,49 @@ foreach (FontFace face in FontDirectoryScanner.Scan(new[] { "brand-fonts" }))
 FontFace? arial = SystemFontCatalog.FindBestMatch(
     "Arial", bold: false, italic: false, serif: false, fixedPitch: false, embeddableOnly: true);
 ```
+
+## Selecting Fonts
+
+A renderer has two questions for every piece of text: which font does the author's `font-family` list mean, and which
+font draws a character that this font lacks. The core package answers both, the same way on every machine, and only
+**selects** faces; shaping and glyph outlines stay in your renderer.
+
+`FontFallbackChain.CreateStandard` assembles the font collections of the packages that you ship into one chain, in a
+fixed order: Liberation (Sans, Serif, and Mono, matched to the design and style of the chosen face), Noto Sans, Noto
+Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, and Noto Emoji. The order of the arguments does not matter, and a
+package that you do not use is simply absent. Where two fonts cover a character, the earlier one draws it (U+2713 check
+mark resolves to Noto Sans Math, which comes before Noto Sans Symbols 2). `Append` and `Prepend` add faces of your own,
+such as a theme font; each returns a new chain.
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.NotoEmoji;
+using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.NotoSymbols;
+
+FontFallbackChain chain = FontFallbackChain.CreateStandard(
+    LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
+    NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);
+
+var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+ResolvedFont primary = resolver.Resolve("\"Helvetica Neue\", Arial, sans-serif", bold: false, italic: false, out string? failure);
+
+GlyphResolution r = GlyphFallback.Resolve(primary.Face, 0x221D, chain);   // U+221D, proportional to
+Console.WriteLine($"{r.Face.Family}, covered: {r.IsCovered}");            // Noto Sans Math, covered: True
+
+// The characters that no face covers (for example a CJK ideograph), for a warning to the user
+foreach (int codePoint in GlyphFallback.FindMissing(primary.Face, "a \u4E2D", chain))
+{
+    Console.WriteLine($"No font has U+{codePoint:X4}");
+}
+```
+
+`FontResolver` reads the list left to right: a generic keyword (`sans-serif`, `serif`, `monospace`, ...) resolves to the
+Liberation face of that design, then the folders in `AdditionalDirectories`, then, **only if you set `UseSystemFonts`**,
+the installed fonts, then the families of the chain; nothing found gives Liberation Sans and a reason in `failure`. Set
+`EmbeddableOnly` so that a face whose license forbids embedding is never chosen.
 
 ## Embedding a Face in a PDF
 

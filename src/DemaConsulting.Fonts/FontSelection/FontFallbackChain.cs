@@ -22,7 +22,7 @@ namespace DemaConsulting.Fonts;
 ///         collections does not matter, and a package you do not reference is simply absent from the chain, so the
 ///         result is the same on every machine and in every program that builds the chain the same way. The order is part
 ///         of the contract: where two stages cover a character, the earlier stage wins, so a character such as U+2713
-///         (check mark), which Noto Sans Math and the Symbols fonts both cover, resolves to Noto Sans Math.
+///         (check mark), which Noto Sans Math and Noto Sans Symbols 2 both cover, resolves to Noto Sans Math.
 ///     </para>
 ///     <para>
 ///         <b>Your own faces.</b> <see cref="Append"/> and <see cref="Prepend"/> return a new chain with more faces: a

@@ -20,16 +20,26 @@ namespace DemaConsulting.Fonts;
 ///         Font files are untrusted input: <c>FontFace.FromFile</c>, <c>FontFace.FromBytes</c>, and
 ///         <c>FontFace.ReadFaces</c> report a font whose data is malformed as <see cref="System.IO.InvalidDataException"/>
 ///         and as nothing else, and <c>FontFace.Covers</c> never throws. <c>FontFace.Covers</c> is the building block of
-///         a fallback chain (which font to use for a character a font lacks); the chain itself and shaping are not part
-///         of this library, and consumers compose their own chain from the collections that the font packages expose.
+///         font selection (which font to use for a character a font lacks).
+///     </para>
+///     <para>
+///         Selection: <c>FontFallbackChain.CreateStandard</c> assembles the font collections of the font packages that
+///         your program ships into one deterministic chain (Liberation, Noto Sans, Noto Sans Math, Noto Sans Symbols,
+///         Noto Sans Symbols 2, Noto Emoji) whatever the order in which you pass them; a package that you do not use is
+///         simply absent. <c>GlyphFallback.Resolve</c> finds the face that draws a character that the face you chose
+///         lacks, and <c>GlyphFallback.FindMissing</c> lists the characters that no face covers.
+///         <c>FontResolver</c> resolves a CSS <c>font-family</c> list, a weight, and a style to a face
+///         (<c>GenericFontFamilies</c> reads the list). This library selects faces; shaping and glyph outlines stay in
+///         the consuming libraries, such as PrintMark and CanvasNet.
 ///     </para>
 ///     <para>
 ///         Discovery: <c>FontDirectoryScanner</c> describes every font in the directory trees that you name (in a
 ///         deterministic order, within the bounds of <c>FontScanLimits</c>, skipping what cannot be read and never
 ///         following links to directories). <b>System fonts are opt-in</b>: the library never looks at the fonts that
-///         are installed on the machine unless your code uses <c>SystemFontCatalog</c>, whose <c>Faces</c> and
-///         <c>FindBestMatch</c> scan the well-known font directories of the platform once per process. Pass
-///         <c>embeddableOnly: true</c> to leave out the fonts whose license forbids embedding.
+///         are installed on the machine unless your code uses <c>SystemFontCatalog</c> or sets
+///         <c>FontResolverOptions.UseSystemFonts</c>; those scan the well-known font directories of the platform once per
+///         process. Pass <c>embeddableOnly: true</c> (or <c>FontResolverOptions.EmbeddableOnly</c>) to leave out the
+///         fonts whose license forbids embedding.
 ///     </para>
 ///     <para>
 ///         Licenses: this core package is MIT (the license of the repository code) and contains no font data. The font
@@ -114,6 +124,36 @@ namespace DemaConsulting.Fonts;
 /// FontFace? arial = SystemFontCatalog.FindBestMatch(
 ///     "Arial", bold: false, italic: false, serif: false, fixedPitch: false, embeddableOnly: true);
 /// Console.WriteLine(arial is null ? "Not installed or not embeddable" : arial.FilePath);
+/// </code>
+/// </example>
+/// <example>
+///     Select fonts the way a renderer such as PrintMark does: build the fallback chain from the font packages that your
+///     program ships, resolve a CSS family list to a face, and find the face that draws a character that it lacks. To
+///     use the fonts that are installed on the machine too, opt in with <c>UseSystemFonts</c>, and add a brand font to the
+///     chain with <c>Append</c>.
+///     <code language="csharp">
+/// using System;
+/// using DemaConsulting.Fonts;
+/// using DemaConsulting.Fonts.Liberation;
+/// using DemaConsulting.Fonts.NotoEmoji;
+/// using DemaConsulting.Fonts.NotoMath;
+/// using DemaConsulting.Fonts.NotoSans;
+/// using DemaConsulting.Fonts.NotoSymbols;
+///
+/// // The order of the arguments does not matter; the chain is always Liberation, Noto Sans, Math, Symbols, Emoji
+/// FontFallbackChain chain = FontFallbackChain.CreateStandard(
+///     LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
+///     NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);
+/// chain = chain.Append(new[] { FontFace.FromFile("brand.ttf") });   // optional: a theme or brand font
+///
+/// var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+/// ResolvedFont primary = resolver.Resolve("\"Helvetica Neue\", Arial, sans-serif", bold: false, italic: false, out string? failure);
+///
+/// GlyphResolution r = GlyphFallback.Resolve(primary.Face, 0x221D, chain);   // U+221D, proportional to
+/// Console.WriteLine($"{r.Face.Family}, covered: {r.IsCovered}");            // Noto Sans Math, covered: True
+///
+/// // Opt in to the fonts of the machine, and never choose one whose license forbids embedding
+/// var withSystemFonts = new FontResolver(chain, new FontResolverOptions { UseSystemFonts = true, EmbeddableOnly = true });
 /// </code>
 /// </example>
 internal static class NamespaceDoc

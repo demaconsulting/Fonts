@@ -230,6 +230,15 @@ Regular, and Mono Regular, read lazily from the resource.
 Creates fonts with `fsType` 0, 2, 4, 8, 0x100, 0x200, and 0x202 and asserts the raw value and that only the restricted
 bit (0x2) and the bitmap-only bit (0x200) forbid embedding.
 
+#### Fonts-FontFace-Identity: The Same Face
+
+**Test**: `FontFace_IsSameFace_ByObjectResourceFileAndMember_IdentifiesTheSameFontFace`
+
+Asserts that a face is the same as itself and as another face object over the same embedded resource, that a face from a
+file is the same as another face read from the same path and the same collection member, that another resource, another
+path, another member, a null, and a separate copy of the same bytes are not the same face, and that a face from a file
+is not the same as a face from bytes.
+
 #### Fonts-FontFace-Coverage: Character Map
 
 **Tests**: `FontFace_Covers_CharacterMap_ReportsMappedCodePoints`,

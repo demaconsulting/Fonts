@@ -267,6 +267,7 @@ sections:
           part of the chain unless the caller adds them.
         children:
           - Fonts-FontSelection-FallbackChain
+          - Fonts-FontFace-Identity
         tests:
           - Fonts_SystemIntegration_StandardChain_FamilyNamesMatchTheStandardOrder
           - Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages
