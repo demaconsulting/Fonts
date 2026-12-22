@@ -41,12 +41,13 @@ system is delivered as one NuGet package:
   - **NotoSymbolsFonts (Unit)** — The static entry point exposing the faces and their collection
 
 The following runtime OTS items are also covered. They are the third-party font files that the packages embed and ship,
-unmodified, with their license text and provenance:
+as the upstream files (except Noto Sans, which is derived; see *Noto Sans OTS Integration Design*), with their license
+text and provenance:
 
 - **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5, SIL Open Font License 1.1
 - **Noto Emoji** — Noto Emoji 3.006, the monochrome emoji font, SIL Open Font License 1.1
 - **Noto Sans Math** — Noto Sans Math 3.000, SIL Open Font License 1.1
-- **Noto Sans** — Noto Sans 2.015, a static instance of the upstream variable font, SIL Open Font License 1.1
+- **Noto Sans** — Noto Sans 2.015, derived: a static instance of the upstream variable font, SIL Open Font License 1.1
 - **Noto Sans Symbols** — Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008, SIL Open Font License 1.1
 
 The following OTS items are OTS tools that build, test, and document the packages but never ship with them:

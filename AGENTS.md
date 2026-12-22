@@ -5,7 +5,8 @@
 - **project-tagline**: Shared font packages for .NET libraries
 - **description**: DEMA Consulting's single source of bundled fonts. One repository builds six NuGet packages that share
   one version: `DemaConsulting.Fonts` (the core API, with no font data) and five font packages that embed the fonts as
-  resources of their own assembly. The fonts are the unmodified upstream files under the SIL Open Font License 1.1,
+  resources of their own assembly. The fonts are the upstream files under the SIL Open Font License 1.1 (Noto Sans is a
+  static instance that was cut from the upstream variable font, as its provenance document records),
   each package ships the license text and a provenance document (source, version, SHA-256 of every file), and the
   tests prove that the fonts parse as TrueType, match the recorded checksums, and cover the characters that the
   packages promise. The API is small (`FontFace` and `FontCollection`); fallback and shaping stay in the consuming

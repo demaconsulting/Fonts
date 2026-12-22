@@ -13,7 +13,7 @@
      This file is distributed in packages and relative links will not resolve. -->
 
 DEMA Consulting's single source of bundled fonts for .NET libraries. One repository builds six NuGet packages that
-share one version: a small core API and five font packages that embed unmodified, OFL-licensed fonts, each with its
+share one version: a small core API and five font packages that embed OFL-licensed fonts, each with its
 license text and a provenance document that records the source and SHA-256 checksum of every font file.
 
 ![Fonts architecture: an application uses the core library and the font packages, which embed the font files, the license text, and the provenance document][architecture]
@@ -24,12 +24,13 @@ Fonts provides:
 
 - 🔤 **Liberation Fonts**: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic (12 faces)
 - 🧩 **Noto Fonts**: Noto Sans, Noto Sans Math, Noto Sans Symbols and Symbols 2, and monochrome Noto Emoji in separate
-  packages, so an application takes only the fonts it needs (packages are added as they are delivered)
+  packages, so an application takes only the fonts it needs
 - 🧱 **Small Core API**: `FontFace` (family, style, file name, license, length, SHA-256, read-only stream) and
   `FontCollection` (faces, `Find` by family and style, license text, provenance)
 - 📦 **Embedded Resources**: the fonts are resources of the package assembly, so no file-system access or installed
   fonts are needed
-- 🔒 **Unmodified Fonts**: byte-identical to the upstream releases; tests prove the SHA-256 of every file
+- 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream
+  variable font, and its provenance says so); tests prove the SHA-256 of every file
 - 📜 **License and Provenance Included**: the SIL Open Font License text and a provenance document ship in every font
   package, in the collection API, and under `licenses/`
 - ✅ **Verified Coverage**: tests parse every face as TrueType and check the character coverage that each package
@@ -48,12 +49,15 @@ All packages share one version, so a font package always depends on the core pac
 
 | Package | Contents | License |
 | --- | --- | --- |
-| [DemaConsulting.Fonts][link-nuget] | Core API (`FontFace`, `FontCollection`); no font data | MIT |
-| DemaConsulting.Fonts.Liberation | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1 |
-| DemaConsulting.Fonts.NotoSymbols | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1 |
-| DemaConsulting.Fonts.NotoMath | Noto Sans Math (Regular; version 3.000) | OFL-1.1 |
-| DemaConsulting.Fonts.NotoSans | Noto Sans Regular (version 2.015, instanced from the variable font) | OFL-1.1 |
-| DemaConsulting.Fonts.NotoEmoji | Noto Emoji, monochrome (version 3.006) | OFL-1.1 |
+| [DemaConsulting.Fonts][core] | Core API (`FontFace`, `FontCollection`); no font data | MIT |
+| [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math (Regular; version 3.000) | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular (version 2.015, instanced from variable font) | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji, monochrome (version 3.006) | OFL-1.1 |
+
+The packages stay pure data with a minimal API: they give you the font files and their license and provenance. Choosing
+a fallback font for a missing character, shaping text, and measuring glyphs stay in the consuming library.
 
 ## Installation
 
@@ -156,6 +160,12 @@ By contributing to this project, you agree that your contributions will be licen
 [link-quality]: https://sonarcloud.io/dashboard?id=demaconsulting_Fonts
 [link-security]: https://sonarcloud.io/dashboard?id=demaconsulting_Fonts
 [link-nuget]: https://www.nuget.org/packages/DemaConsulting.Fonts
+[core]: https://www.nuget.org/packages/DemaConsulting.Fonts
+[lib]: https://www.nuget.org/packages/DemaConsulting.Fonts.Liberation
+[sym]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSymbols
+[math]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoMath
+[sans]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSans
+[emoji]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoEmoji
 [link-continuous-compliance]: https://github.com/demaconsulting/ContinuousCompliance
 [link-apimark]: https://github.com/demaconsulting/ApiMark
 [link-sbommark]: https://github.com/demaconsulting/SbomMark

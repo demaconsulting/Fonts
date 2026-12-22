@@ -39,12 +39,12 @@ All packages share one version, so a font package always depends on the core pac
 
 | Package | Contents | License |
 | --- | --- | --- |
-| [DemaConsulting.Fonts][link-nuget-core] | Core API, no font data | MIT |
-| DemaConsulting.Fonts.Liberation | Liberation Sans, Serif, and Mono (Regular, Bold, Italic, Bold Italic) | OFL-1.1 |
-| DemaConsulting.Fonts.NotoSymbols | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1 |
-| DemaConsulting.Fonts.NotoMath | Noto Sans Math | OFL-1.1 |
-| DemaConsulting.Fonts.NotoSans | Noto Sans Regular | OFL-1.1 |
-| DemaConsulting.Fonts.NotoEmoji | Noto Emoji (monochrome) Regular | OFL-1.1 |
+| [DemaConsulting.Fonts][core] | Core API, no font data | MIT |
+| [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces) | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular | OFL-1.1 |
+| [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji (monochrome) Regular | OFL-1.1 |
 
 ## License
 
@@ -52,4 +52,9 @@ The code of this package is licensed under the MIT License. The fonts of the fon
 SIL Open Font License 1.1; each font package ships the license text and a provenance document.
 
 [link-repo]: https://github.com/demaconsulting/Fonts
-[link-nuget-core]: https://www.nuget.org/packages/DemaConsulting.Fonts
+[core]: https://www.nuget.org/packages/DemaConsulting.Fonts
+[lib]: https://www.nuget.org/packages/DemaConsulting.Fonts.Liberation
+[sym]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSymbols
+[math]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoMath
+[sans]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSans
+[emoji]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoEmoji

@@ -9,7 +9,7 @@ the license text, and the provenance document live.
 
 This document is the user guide for Fonts, DEMA Consulting's single source of bundled fonts for .NET libraries. Fonts is
 one repository that builds six NuGet packages with one shared version: the core library `DemaConsulting.Fonts` and five
-font packages that embed unmodified, OFL-licensed fonts as resources of their own assemblies. Libraries such as
+font packages that embed OFL-licensed fonts as resources of their own assemblies. Libraries such as
 PrintMark and CanvasNet use the packages instead of bundling their own copies of the same fonts.
 
 ## Scope
@@ -57,6 +57,9 @@ font package installs the core library too. Install only the fonts that you need
 | `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1 |
 | `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (2.015, instanced from the variable font) | OFL-1.1 |
 | `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (3.006) | OFL-1.1 |
+
+The font packages are pure data with a minimal API: font files, their license text, and their provenance. Choosing a
+fallback font for a missing character, shaping text, and reading the font tables stay in the consuming library.
 
 Install a package using the .NET CLI, for example the Liberation fonts:
 
@@ -206,10 +209,10 @@ happens to cover are not part of the promise.
 | Package | Promised coverage |
 | --- | --- |
 | `DemaConsulting.Fonts.Liberation` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
-| `DemaConsulting.Fonts.NotoEmoji` | ❌ U+274C, ✅ U+2705, 😀 U+1F600, 👍 U+1F44D, ❤ U+2764, 🔥 U+1F525 (monochrome) |
+| `DemaConsulting.Fonts.NotoEmoji` | Cross mark U+274C, check mark button U+2705, U+1F600, U+1F44D, U+2764, U+1F525 |
 | `DemaConsulting.Fonts.NotoMath` | ∑ U+2211, ∫ U+222B, ≤ U+2264, ≥ U+2265 |
 | `DemaConsulting.Fonts.NotoSans` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
-| `DemaConsulting.Fonts.NotoSymbols` | Collection: ✓ ✔ ✗ ✘ ⚠ ☐ ☑ ☒ (U+2713, 2714, 2717, 2718, 26A0, 2610 to 2612) |
+| `DemaConsulting.Fonts.NotoSymbols` | Collection: U+2713, U+2714, U+2717, U+2718, U+26A0, U+2610, U+2611, U+2612 |
 
 # Examples
 
@@ -255,7 +258,9 @@ Console.WriteLine(collection.LicenseText);
 The code of the packages is licensed under the MIT License. The fonts are licensed under the SIL Open Font License 1.1
 (SPDX `OFL-1.1`), which allows you to use, embed, and redistribute the fonts with your software provided that the
 copyright notices and the license text accompany them and that you do not sell the fonts by themselves. The fonts are
-embedded unmodified, so the Reserved Font Names that some of them declare (for example Liberation) do not restrict you.
+embedded as the upstream files (Noto Sans is a static instance that was cut from the upstream variable font, as its
+provenance document states), so the Reserved Font Names that some of them declare (for example Liberation) do not
+restrict you.
 
 - Every font package returns the license text from `Collection.LicenseText` and contains it as a file under `licenses/`
   in the package, together with a `PROVENANCE.md` that records the upstream source, the version, and the SHA-256

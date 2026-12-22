@@ -85,6 +85,10 @@ __pycache__/
 # Generated documentation
 **/generated/
 
+# SBOM report scratch folders (the build-docs job and local runs write them)
+sbom-reports/
+sbom-packages/
+
 # Test results
 TestResults/
 *.trx
