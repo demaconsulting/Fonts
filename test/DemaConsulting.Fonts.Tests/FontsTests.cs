@@ -205,28 +205,31 @@ public class FontsTests
     ///     Validates that font data with a malformed structure is reported as invalid data and never as another failure.
     /// </summary>
     /// <remarks>
-    ///     The font readers are internal until the public face API exposes them, so this system test drives the
-    ///     internal table directory reader (through the internal visibility of the library to this test assembly) with
-    ///     a synthetic font: the well-formed font is accepted, and every truncation of its offset table and table
-    ///     directory throws InvalidDataException.
+    ///     The font readers are internal until the public face API exposes them, so this system test drives the internal
+    ///     stream reader (through the internal visibility of the library to this test assembly) with a synthetic font: the
+    ///     well-formed font is accepted, and every truncated copy of it throws InvalidDataException and nothing else.
     /// </remarks>
     [Fact]
     public void Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData()
     {
-        // Arrange: a valid synthetic font, and every truncation of its header and table directory
-        var font = SyntheticFontBuilder.MinimalValid().Build();
-        var directoryEnd = 12 + (6 * 16);
+        // Arrange: a valid synthetic font
+        var font = SyntheticFontBuilder.BuildFace(codePoints: new[] { 0x41 });
 
-        // Act: the valid font is read, and so is every shortened copy of the directory
-        var container = SfntContainer.Parse(font);
+        // Act: the valid font is read, and so is every shortened copy of it
+        using var whole = new MemoryStream(font);
+        var info = SfntHeaderReader.ReadFace(whole, 0);
         var failures = new List<Exception?>();
-        for (var length = 0; length < directoryEnd; length++)
+        for (var length = 0; length < font.Length; length++)
         {
-            failures.Add(Record.Exception(() => SfntContainer.Parse(font.Take(length).ToArray())));
+            failures.Add(Record.Exception(() =>
+            {
+                using var truncated = new MemoryStream(font.Take(length).ToArray());
+                SfntHeaderReader.ReadFace(truncated, 0);
+            }));
         }
 
-        // Assert: the valid font has its tables, and every truncated copy fails with InvalidDataException only
-        Assert.True(container.TryGetTable("head", out _));
+        // Assert: the valid font is read, and every truncated copy fails with InvalidDataException only
+        Assert.Equal("Synthetic Sans", info.FamilyName);
         Assert.Multiple(failures.Select<Exception?, Action>(failure => () => Assert.IsType<InvalidDataException>(failure)).ToArray());
     }
 
@@ -235,8 +238,8 @@ public class FontsTests
     /// </summary>
     /// <remarks>
     ///     The font readers are internal until the public face API exposes them, so this system test drives the internal
-    ///     table readers through the internal visibility of the library to this test assembly, with a synthetic bold
-    ///     serif face.
+    ///     stream reader through the internal visibility of the library to this test assembly, with a synthetic bold serif
+    ///     face.
     /// </remarks>
     [Fact]
     public void Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle()
@@ -252,24 +255,20 @@ public class FontsTests
             .AddTable("post", SyntheticFontBuilder.Post(0))
             .Build();
 
-        // Act: find the tables and read the names and the style
-        var container = SfntContainer.Parse(font);
-        Assert.True(container.TryGetTable("name", out var nameRange));
-        Assert.True(container.TryGetTable("OS/2", out var os2Range));
-        Assert.True(container.TryGetTable("post", out var postRange));
-        var name = NameTable.Parse(font, nameRange.Offset, nameRange.Length);
-        var style = StyleTable.Parse(font, 1, os2Range, postRange);
+        // Act: read the face from a stream
+        using var stream = new MemoryStream(font);
+        var info = SfntHeaderReader.ReadFace(stream, 0);
 
         // Assert: the identity and the style of the face
         Assert.Multiple(
-            () => Assert.Equal("System Serif", name.FamilyName),
-            () => Assert.Equal("Bold", name.SubfamilyName),
-            () => Assert.True(style.IsBold),
-            () => Assert.False(style.IsItalic),
-            () => Assert.False(style.IsFixedPitch),
-            () => Assert.Equal(700, style.WeightClass),
-            () => Assert.True(style.IsEmbeddable),
-            () => Assert.Equal(true, style.IsSerif));
+            () => Assert.Equal("System Serif", info.FamilyName),
+            () => Assert.Equal("Bold", info.SubfamilyName),
+            () => Assert.True(info.Bold),
+            () => Assert.False(info.Italic),
+            () => Assert.False(info.FixedPitch),
+            () => Assert.Equal(700, info.WeightClass),
+            () => Assert.True(info.IsEmbeddable),
+            () => Assert.Equal(true, info.Serif));
     }
 
     /// <summary>
@@ -277,7 +276,7 @@ public class FontsTests
     /// </summary>
     /// <remarks>
     ///     The font readers are internal until the public face API exposes them, so this system test drives the internal
-    ///     table readers through the internal visibility of the library to this test assembly, with synthetic faces.
+    ///     stream reader through the internal visibility of the library to this test assembly, with synthetic faces.
     /// </remarks>
     [Fact]
     public void Fonts_SystemIntegration_FontCoverage_SyntheticFaces_ReportCoveredCharacters()
@@ -289,11 +288,11 @@ public class FontsTests
             .Build();
         var none = SyntheticFontBuilder.MinimalValid().Build();
 
-        // Act: read the cmap table of each face
+        // Act: read the cmap table of each face from a stream
         var tables = new[] { bmp, full, none }.Select(font =>
         {
-            var container = SfntContainer.Parse(font);
-            return container.TryGetTable("cmap", out var range) ? CmapTable.Parse(font, range.Offset, range.Length) : CmapTable.Empty;
+            using var stream = new MemoryStream(font);
+            return SfntHeaderReader.ReadCmapTable(stream, 0);
         }).ToList();
 
         // Assert: coverage follows each face's cmap table, and a face without a cmap table covers nothing

@@ -22,6 +22,8 @@ It contains these units:
 - **StyleTable Unit**: bold, italic, fixed pitch, weight class, embedding permission, and serif class from the `head`,
   `OS/2`, and `post` tables
 - **CmapTable Unit**: the mapping of Unicode code points to glyphs, and so the character coverage, from the `cmap` table
+- **SfntHeaderReader Unit**: the face count, the names and style, and the `cmap` table of a face, read from a seekable
+  stream by reading only header data
 
 The subsystem exists as a separate item (and not as part of `FontFace`) because the reading of untrusted binary data is
 a distinct responsibility with its own failure modes, its own robustness requirements, and its own tests; keeping it
@@ -42,6 +44,9 @@ namespace). It consumes only the .NET base class library.
 | `StyleTable.Parse(byte[], int, ranges)` | In and out | Table ranges inside the data; returns the style |
 | `CmapTable.Parse(byte[], int, int)` | In and out | A table range inside the data; returns the lookup |
 | `CmapTable.GetGlyphIndex(int)` and `Covers(int)` | Out | Any `int`; values that are not scalar values are not covered |
+| `SfntHeaderReader.GetFaceCount(Stream)` | In and out | A readable, seekable stream; returns the face count |
+| `SfntHeaderReader.ReadFace(Stream, int)` | In and out | A face index; returns the `SfntFaceInfo` of the face |
+| `SfntHeaderReader.ReadCmapTable(Stream, int)` | In and out | A face index; returns the parsed `cmap` table |
 
 Every malformed input is reported as `InvalidDataException`; no other exception type is part of the contract for font
 data (see *Error Handling* of each unit).
@@ -58,9 +63,12 @@ outlive it.
 
 The caller combines the units for one face: it parses the container (for a collection, once for each face through its
 offset), reads the `head` table for `macStyle`, parses the `name` table with `NameTable` and the `OS/2` and `post`
-tables with `StyleTable`, and, when it needs coverage, the `cmap` table with `CmapTable`. The tables `name`, `OS/2`,
+tables with `StyleTable`, and, when it needs coverage, the `cmap` table with `CmapTable`. `SfntHeaderReader` does this
+composition over a seekable stream: it reads the directory, checks that the face has the tables of a usable font, and
+reads only the header bytes that the three table readers need (the `cmap` table on demand), never the outline or metrics
+data, so that the face of a file or of a resource can be described without loading it. The tables `name`, `OS/2`,
 `post`, and `cmap` are optional, so a face without them yields no names, the default style, and no coverage instead of
-an error; only a structural problem of the container is an error.
+an error; only a structural problem of the container, or a face that lacks the tables of a usable font, is an error.
 
 **Robustness is a design property of the subsystem.** Each unit validates every offset and every count against the data
 length before it sizes an allocation or a loop from it, never uses unchecked 32-bit arithmetic on file values, and

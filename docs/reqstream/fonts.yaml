@@ -152,6 +152,7 @@ sections:
           crash, a hang, or an unbounded allocation in the application that only wanted to list or choose a font.
         children:
           - Fonts-SfntReading-Structure
+          - Fonts-SfntReading-HeaderRead
         tests:
           - Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData
 
@@ -166,6 +167,7 @@ sections:
           file, a folder, or the fonts of the system) needs them without loading megabytes of outlines for every file.
         children:
           - Fonts-SfntReading-Identity
+          - Fonts-SfntReading-HeaderRead
         tests:
           - Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle
 
@@ -180,5 +182,6 @@ sections:
           faces it needs their coverage without loading their glyphs.
         children:
           - Fonts-SfntReading-Coverage
+          - Fonts-SfntReading-HeaderRead
         tests:
           - Fonts_SystemIntegration_FontCoverage_SyntheticFaces_ReportCoveredCharacters

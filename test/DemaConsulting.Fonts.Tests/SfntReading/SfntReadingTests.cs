@@ -224,6 +224,82 @@ public class SfntReadingTests
     }
 
     /// <summary>
+    ///     Validates that the face count, the identity and style, and the coverage of every face of a collection are read
+    ///     from a stream, each face from its own tables.
+    /// </summary>
+    [Fact]
+    public void SfntReading_HeaderRead_CollectionFaces_ReportCountNamesStyleAndCoverage()
+    {
+        // Arrange: a collection of a regular sans face that covers A and a bold serif face that covers B
+        var sans = SyntheticFontBuilder.BuildFace("Stream Sans", "Regular", 400, 0, false, new[] { 0x41 });
+        var serif = SyntheticFontBuilder.MinimalValid(macStyle: 1)
+            .AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "Stream Serif"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 2, "Bold"),
+            }))
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(700, 0x20, sFamilyClass: 0x0105))
+            .AddTable("cmap", SyntheticFontBuilder.CmapFormat4(3, 1, new[] { (0x42, 1) }))
+            .Build();
+        using var stream = new MemoryStream(SyntheticFontBuilder.Ttc(new[] { sans, serif }));
+
+        // Act: count the faces, then read the identity, the style, and the coverage of each
+        var count = SfntHeaderReader.GetFaceCount(stream);
+        var infos = Enumerable.Range(0, count).Select(index => SfntHeaderReader.ReadFace(stream, index)).ToList();
+        var coverageTables = Enumerable.Range(0, count).Select(index => SfntHeaderReader.ReadCmapTable(stream, index)).ToList();
+
+        // Assert: two faces, each with its own names, style, and coverage
+        Assert.Equal(2, count);
+        Assert.Multiple(
+            () => Assert.Equal("Stream Sans", infos[0].FamilyName),
+            () => Assert.False(infos[0].Bold),
+            () => Assert.Equal("Stream Serif", infos[1].FamilyName),
+            () => Assert.True(infos[1].Bold),
+            () => Assert.Equal(true, infos[1].Serif),
+            () => Assert.True(coverageTables[0].Covers(0x41)),
+            () => Assert.False(coverageTables[0].Covers(0x42)),
+            () => Assert.True(coverageTables[1].Covers(0x42)),
+            () => Assert.False(coverageTables[1].Covers(0x41)));
+    }
+
+    /// <summary>
+    ///     Validates that reading the identity and the style of a face reads only header data, never the glyph data.
+    /// </summary>
+    [Fact]
+    public void SfntReading_HeaderRead_LargeGlyphData_IsNotRead()
+    {
+        // Arrange: a face with 300 000 bytes of glyph data, a large hmtx table, and a recording stream over it
+        var data = SyntheticFontBuilder.MinimalValid()
+            .AddTable("glyf", new byte[300_000])
+            .AddTable("hmtx", new byte[100_000])
+            .AddTable("name", SyntheticFontBuilder.Name(new[] { new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "Big Glyphs") }))
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(400, 0))
+            .AddTable("post", SyntheticFontBuilder.Post(0))
+            .Build();
+        var container = SfntContainer.Parse(data);
+        Assert.True(container.TryGetTable("glyf", out var glyf));
+        Assert.True(container.TryGetTable("hmtx", out var hmtx));
+        using var stream = new RecordingStream(data);
+
+        // Act: read the identity and the style
+        var info = SfntHeaderReader.ReadFace(stream, 0);
+
+        // Assert: the names are right, a few kilobytes at most were read, and none of them were glyph or metrics data
+        Assert.Equal("Big Glyphs", info.FamilyName);
+        Assert.True(stream.TotalBytesRead < 4096, "bytes read: " + stream.TotalBytesRead);
+        Assert.DoesNotContain(stream.Reads, read => Overlaps(read, glyf) || Overlaps(read, hmtx));
+    }
+
+    /// <summary>
+    ///     Determines whether a read overlaps a table.
+    /// </summary>
+    /// <param name="read">The position and count of the read.</param>
+    /// <param name="table">The offset and length of the table.</param>
+    /// <returns><see langword="true"/> when the read touches the table.</returns>
+    private static bool Overlaps((long Position, int Count) read, (int Offset, int Length) table) =>
+        read.Position < table.Offset + (long)table.Length && read.Position + read.Count > table.Offset;
+
+    /// <summary>
     ///     Reads the coverage of one face from its cmap table.
     /// </summary>
     /// <param name="data">The font data (the whole collection for a face of a collection).</param>
@@ -285,5 +361,95 @@ public class SfntReadingTests
         var copy = (byte[])data.Clone();
         copy[index] = value;
         return copy;
+    }
+
+    /// <summary>
+    ///     A read-only seekable stream over a byte array that records every read, so that a test can see which bytes of
+    ///     a font file a reader touched.
+    /// </summary>
+    private sealed class RecordingStream : Stream
+    {
+        /// <summary>
+        ///     The stream that holds the data.
+        /// </summary>
+        private readonly MemoryStream _inner;
+
+        /// <summary>
+        ///     The position and count of every read.
+        /// </summary>
+        private readonly List<(long Position, int Count)> _reads = new();
+
+        /// <summary>
+        ///     Initializes a new instance of the <see cref="RecordingStream"/> class.
+        /// </summary>
+        /// <param name="data">The data to serve.</param>
+        public RecordingStream(byte[] data)
+        {
+            _inner = new MemoryStream(data, writable: false);
+        }
+
+        /// <summary>
+        ///     Gets the position and count of every read, in order.
+        /// </summary>
+        public IReadOnlyList<(long Position, int Count)> Reads => _reads;
+
+        /// <summary>
+        ///     Gets the total number of bytes that were read.
+        /// </summary>
+        public long TotalBytesRead => _reads.Sum(read => (long)read.Count);
+
+        /// <inheritdoc/>
+        public override bool CanRead => true;
+
+        /// <inheritdoc/>
+        public override bool CanSeek => true;
+
+        /// <inheritdoc/>
+        public override bool CanWrite => false;
+
+        /// <inheritdoc/>
+        public override long Length => _inner.Length;
+
+        /// <inheritdoc/>
+        public override long Position
+        {
+            get => _inner.Position;
+            set => _inner.Position = value;
+        }
+
+        /// <inheritdoc/>
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var position = _inner.Position;
+            var read = _inner.Read(buffer, offset, count);
+            _reads.Add((position, read));
+            return read;
+        }
+
+        /// <inheritdoc/>
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+
+        /// <inheritdoc/>
+        public override void Flush()
+        {
+            // Nothing to flush: the stream is read-only
+        }
+
+        /// <inheritdoc/>
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        /// <inheritdoc/>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
     }
 }

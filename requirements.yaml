@@ -16,6 +16,7 @@ includes:
   - docs/reqstream/fonts/sfnt-reading/name-table.yaml
   - docs/reqstream/fonts/sfnt-reading/style-table.yaml
   - docs/reqstream/fonts/sfnt-reading/cmap-table.yaml
+  - docs/reqstream/fonts/sfnt-reading/sfnt-header-reader.yaml
   - docs/reqstream/fonts/platform-requirements.yaml
   - docs/reqstream/fonts-liberation.yaml
   - docs/reqstream/fonts-liberation/liberation-fonts.yaml

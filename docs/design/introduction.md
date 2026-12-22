@@ -34,6 +34,8 @@ system is delivered as one NuGet package:
     - **NameTable (Unit)** — The family, subfamily, full, and PostScript names of a face
     - **StyleTable (Unit)** — Bold, italic, fixed pitch, weight class, embedding permission, and serif class of a face
     - **CmapTable (Unit)** — The mapping of Unicode code points to glyphs, and so the character coverage of a face
+    - **SfntHeaderReader (Unit)** — The face count, names, style, and `cmap` of a face, read from a stream by reading
+      only header data
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
@@ -138,7 +140,8 @@ src/DemaConsulting.Fonts/
 │   ├── SfntContainer.cs                        — Table directory, TrueType Collection header, big-endian readers
 │   ├── NameTable.cs                            — Family, subfamily, full, and PostScript names
 │   ├── StyleTable.cs                           — Bold, italic, fixed pitch, weight, embedding, serif class
-│   └── CmapTable.cs                            — Unicode code point to glyph mapping and character coverage
+│   ├── CmapTable.cs                            — Unicode code point to glyph mapping and character coverage
+│   └── SfntHeaderReader.cs                     — Face count, names, style, and cmap read from a stream
 ├── NamespaceDoc.cs                             — Namespace documentation that ApiMark turns into the API reference landing page
 ├── README.md                                   — Package README
 └── sbom-decoration.yaml                        — SBOM credits for the source-only Polyfill package

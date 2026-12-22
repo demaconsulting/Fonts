@@ -38,6 +38,22 @@ Wraps three synthetic faces (one with a `name` table, one with CFF outlines) in 
 header, parses every face through its own offset, and asserts that each face reports its own tables and that every table
 range lies inside the file.
 
+#### Fonts-SfntReading-HeaderRead: Count, Names, Style, And Coverage From A Stream
+
+**Test**: `SfntReading_HeaderRead_CollectionFaces_ReportCountNamesStyleAndCoverage`
+
+Wraps a regular sans face that covers A and a bold serif face that covers B in a collection, and reads the face count,
+the identity and style, and the coverage of each face from a stream with the stream reader; asserts that each face has
+its own names, style, serif class, and coverage.
+
+#### Fonts-SfntReading-HeaderRead: Glyph Data Is Not Read
+
+**Test**: `SfntReading_HeaderRead_LargeGlyphData_IsNotRead`
+
+Builds a face with 300 000 bytes of glyph data and 100 000 bytes of metrics data, reads its identity and style through a
+stream that records every read, and asserts that the names are right, that less than 4096 bytes were read in total, and
+that no read touched the glyph table or the metrics table.
+
 #### Fonts-SfntReading-Coverage: Coverage Of Collection Faces
 
 **Test**: `SfntReading_Coverage_CollectionFaces_CoverageIsReadFromEachFace`

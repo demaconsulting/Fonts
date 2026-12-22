@@ -73,3 +73,23 @@ sections:
             tests:
               - SfntReading_Coverage_CollectionFaces_CoverageIsReadFromEachFace
               - SfntReading_Coverage_FaceWithoutUsableCmap_CoversNothing
+
+          - id: Fonts-SfntReading-HeaderRead
+            title: >-
+              The SfntReading subsystem shall report the number of faces of a font file, the names, style, and character
+              coverage of each face, from a seekable stream by reading only the offset table, the table directory, the
+              header parts of the head, maxp, name, OS/2, and post tables, and the cmap table, and never the glyph or
+              metrics data, shall refuse a face that lacks the tables that a usable font needs, and shall not allocate
+              from a declared table length above the bound that a real font never reaches.
+            justification: |
+              Offering the fonts of a system or a folder means describing thousands of files; only the headers can be
+              read for that, and since the files are untrusted the amount that is read must not be decided by the file.
+            children:
+              - Fonts-SfntHeaderReader-FaceCount
+              - Fonts-SfntHeaderReader-Metadata
+              - Fonts-SfntHeaderReader-Usability
+              - Fonts-SfntHeaderReader-Coverage
+              - Fonts-SfntHeaderReader-Malformed
+            tests:
+              - SfntReading_HeaderRead_CollectionFaces_ReportCountNamesStyleAndCoverage
+              - SfntReading_HeaderRead_LargeGlyphData_IsNotRead

@@ -208,6 +208,22 @@ reviews:
       - "docs/verification/fonts/sfnt-reading/cmap-table.md"                # unit verification
       - "src/DemaConsulting.Fonts/SfntReading/CmapTable.cs"                 # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/CmapTableTests.cs"     # unit tests
+
+  # Fonts-SfntReading-SfntHeaderReader Review (one per unit)
+  - id: Fonts-SfntReading-SfntHeaderReader
+    title: Review that Fonts SfntReading SfntHeaderReader Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/sfnt-header-reader.yaml"         # unit requirements
+      - "docs/design/fonts/sfnt-reading/sfnt-header-reader.md"              # unit design
+      - "docs/verification/fonts/sfnt-reading/sfnt-header-reader.md"        # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/SfntHeaderReader.cs"          # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntHeaderReaderTests.cs"  # unit tests
   - id: FontsLiberation-Architecture
     title: Review that FontsLiberation Architecture Satisfies Requirements
     context:

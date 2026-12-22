@@ -105,28 +105,28 @@ faces of the same family and style, and an empty family passed to `Find` are rej
 
 **Test**: `Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData`
 
-Builds a valid synthetic font with the shared test support, reads it, and then reads every truncation of its offset
-table and table directory; asserts that the valid font has its tables and that every truncated copy fails with
-`InvalidDataException` and with no other exception type. The font readers are internal until the public face API exposes
-them, so this test drives the internal table directory reader through the internal visibility of the library to the test
-assembly.
+Builds a valid synthetic font with the shared test support, reads it from a stream, and then reads every truncated copy
+of it; asserts that the valid font is read and that every truncated copy fails with `InvalidDataException` and with no
+other exception type. The font readers are internal until the public face API exposes them, so this test drives the
+internal stream reader through the internal visibility of the library to the test assembly.
 
 ### Integration: Font Identity
 
 **Test**: `Fonts_SystemIntegration_FontIdentity_SyntheticFace_ReportsNamesAndStyle`
 
-Builds a synthetic bold serif face with names, an `OS/2` table, and a `post` table, finds its tables, and asserts that
-the family and subfamily names, the bold, italic, and fixed-pitch flags, the weight class, the embedding permission, and
-the serif class are read from them. Like the malformed font data scenario it drives the internal readers until the
-public face API exposes them.
+Builds a synthetic bold serif face with names, an `OS/2` table, and a `post` table, reads it from a stream, and asserts
+that the family and subfamily names, the bold, italic, and fixed-pitch flags, the weight class, the embedding
+permission, and the serif class are read from its tables. Like the malformed font data scenario it drives the internal
+stream reader until the public face API exposes it.
 
 ### Integration: Font Coverage
 
 **Test**: `Fonts_SystemIntegration_FontCoverage_SyntheticFaces_ReportCoveredCharacters`
 
-Builds three synthetic faces (a BMP `cmap`, a full repertoire `cmap`, and no `cmap`), reads the `cmap` of each, and
-asserts that each face covers its own characters and no others, that a face without a `cmap` table covers nothing, and
-that a negative code point is never covered. It drives the internal readers like the other font reading scenarios.
+Builds three synthetic faces (a BMP `cmap`, a full repertoire `cmap`, and no `cmap`), reads the `cmap` of each from a
+stream, and asserts that each face covers its own characters and no others, that a face without a `cmap` table covers
+nothing, and that a negative code point is never covered. It drives the internal stream reader like the other font
+reading scenarios.
 
 ### Package: No Font Data
 
