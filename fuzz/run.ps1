@@ -456,7 +456,7 @@ function Invoke-SelfTest {
         $armedOom = (& dotnet $plain replay selftest-oom $oomFile.FullName 2>&1 | Out-String)
         $armedOomExit = $LASTEXITCODE
         Remove-Item Env:FONTS_FUZZ_SELFTEST, Env:DOTNET_GCHeapHardLimit
-        Add-Check 'replay of the oom file reproduces the failure' ($armedOomExit -ne 0 -and $armedOom -match 'OutOfMemoryException') "plain harness exit code $armedOomExit"
+        Add-Check 'replay of the oom file reproduces the failure' ($armedOomExit -ne 0 -and $armedOom -match 'OutOfMemoryException|Out of memory') "plain harness exit code $armedOomExit ($(($armedOom -split '\r?\n' | Where-Object { $_.Trim() } | Select-Object -First 1)))"
         $env:DOTNET_GCHeapHardLimit = $HeapHardLimit
         $inertOom = (& dotnet $plain replay selftest-oom $oomFile.FullName 2>&1 | Out-String)
         $inertOomExit = $LASTEXITCODE
