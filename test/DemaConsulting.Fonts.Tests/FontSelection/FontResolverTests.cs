@@ -717,6 +717,186 @@ public class FontResolverTests
     }
 
     /// <summary>
+    ///     Proves that the request cache never holds more than <see cref="FontResolverOptions.MaxCachedRequests"/> entries,
+    ///     however many distinct requests are resolved, and that the default capacity is 1,024.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_ManyDistinctRequests_KeepTheCacheWithinItsCapacity()
+    {
+        // Arrange: a resolver with a small capacity and one with the default capacity
+        var small = new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = 16 });
+        var standard = new FontResolver(Chain);
+        var largest = 0;
+
+        // Act: resolve far more distinct family lists than either capacity
+        for (var index = 0; index < 3000; index++)
+        {
+            small.Resolve($"Family {index}, serif", index % 2 == 0, index % 3 == 0, out _);
+            standard.Resolve($"Family {index}", false, false, out _);
+            largest = Math.Max(largest, small.CachedRequestCount);
+        }
+
+        // Assert: the caches are full and were never over their capacity
+        Assert.Equal(1024, new FontResolverOptions().MaxCachedRequests);
+        Assert.Equal(16, largest);
+        Assert.Equal(16, small.CachedRequestCount);
+        Assert.Equal(1024, standard.CachedRequestCount);
+    }
+
+    /// <summary>
+    ///     Proves that a full cache drops the entry that was used least recently, and that a request that is used again
+    ///     stays while the others turn over.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_FullCache_DropsTheLeastRecentlyUsedRequest()
+    {
+        // Arrange: a cache of two entries
+        var resolver = new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = 2 });
+
+        // Act: fill the cache with A and B, use A again, and add C; then ask for A and for B
+        var a1 = resolver.Resolve("A, serif", false, false, out _);
+        var b1 = resolver.Resolve("B, serif", false, false, out _);
+        var a2 = resolver.Resolve("A, serif", false, false, out _);
+        resolver.Resolve("C, serif", false, false, out _);
+        var a3 = resolver.Resolve("A, serif", false, false, out _);
+        var b2 = resolver.Resolve("B, serif", false, false, out _);
+
+        // Assert: A stayed (the hot entry is the same object), B was dropped and is resolved afresh with the same value
+        Assert.Same(a1, a2);
+        Assert.Same(a1, a3);
+        Assert.NotSame(b1, b2);
+        Assert.Equal(b1, b2);
+        Assert.Equal(2, resolver.CachedRequestCount);
+    }
+
+    /// <summary>
+    ///     Proves that the request cache changes no result: with the cache disabled, of one entry, of two entries, and of
+    ///     the default size, every request gives the same face, source, style, and failure reason, in a first and a repeated
+    ///     pass that make the small caches turn over, and that a disabled cache keeps nothing.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_AnyCacheSize_GivesTheSameResultsAsNoCache()
+    {
+        // Arrange: resolvers that differ only in the size of the cache, over a chain with a named face
+        var brand = SelectionTestFonts.Face("Brand", name: "brand.ttf", codePoints: [0x41]);
+        var sizes = new[] { 0, 1, 2, 1024 };
+        var resolvers = sizes
+            .Select(size => new FontResolver(
+                Chain,
+                new FontResolverOptions { MaxCachedRequests = size, AdditionalFaces = [brand], MapCommonAliasesToBundled = true }))
+            .ToArray();
+        var lists = new string?[]
+        {
+            null, string.Empty, "serif", "Brand", "brand, monospace", "Arial", "Times New Roman, serif", "Missing",
+            "Missing, Also Missing", "Missing, 'Liberation Mono'", "'Noto Sans Math'", "\"unterminated",
+        };
+
+        // Act / Assert: each pass compares every resolver with the uncached one
+        for (var pass = 0; pass < 2; pass++)
+        {
+            foreach (var list in lists)
+            {
+                foreach (var (bold, italic) in new[] { (false, false), (true, false), (false, true), (true, true) })
+                {
+                    var expected = resolvers[0].Resolve(list, bold, italic, out var expectedFailure);
+                    foreach (var resolver in resolvers.Skip(1))
+                    {
+                        var actual = resolver.Resolve(list, bold, italic, out var actualFailure);
+                        Assert.Equal(expected, actual);
+                        Assert.Equal(expectedFailure, actualFailure);
+                    }
+                }
+            }
+        }
+
+        // Assert: the disabled cache kept nothing, the others stayed within their sizes (null and empty are one request)
+        Assert.Equal(0, resolvers[0].CachedRequestCount);
+        Assert.Equal(1, resolvers[1].CachedRequestCount);
+        Assert.Equal(2, resolvers[2].CachedRequestCount);
+        Assert.Equal((lists.Length - 1) * 4, resolvers[3].CachedRequestCount);
+        Assert.NotSame(
+            resolvers[0].Resolve("serif", false, false, out _),
+            resolvers[0].Resolve("serif", false, false, out _));
+    }
+
+    /// <summary>
+    ///     Proves that a family list longer than the documented limit is resolved correctly but never cached, so that one
+    ///     huge string cannot pin memory, and that a list of exactly the limit is cached.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_VeryLongFamilyList_IsResolvedButNotCached()
+    {
+        // Arrange: a list of exactly the limit and one that is a character longer, both naming an unknown family
+        var resolver = new FontResolver(Chain);
+        var atLimit = new string('a', FontResolver.MaxCachedListLength);
+        var overLimit = new string('a', FontResolver.MaxCachedListLength + 1);
+
+        // Act: resolve the two lists, a long list that ends with a keyword, and the long list again
+        var cached = resolver.Resolve(atLimit, false, false, out var atLimitFailure);
+        var countAfterLimit = resolver.CachedRequestCount;
+        var notCached = resolver.Resolve(overLimit, false, false, out var overLimitFailure);
+        var notCachedAgain = resolver.Resolve(overLimit, false, false, out _);
+        var keyword = resolver.Resolve(overLimit + ", serif", false, false, out var keywordFailure);
+
+        // Assert: the long lists resolve as any list does, and only the list of the limit was kept
+        Assert.Equal(1, countAfterLimit);
+        Assert.Equal(1, resolver.CachedRequestCount);
+        Assert.Equal(4096, FontResolver.MaxCachedListLength);
+        Assert.Equal("no such font family was found", atLimitFailure);
+        Assert.Equal("no such font family was found", overLimitFailure);
+        Assert.Equal(cached, notCached);
+        Assert.NotSame(notCached, notCachedAgain);
+        Assert.Equal("Liberation Serif", keyword.Family);
+        Assert.Null(keywordFailure);
+    }
+
+    /// <summary>
+    ///     Proves that a resolver with a small cache gives the right results for every request when many threads resolve
+    ///     overlapping lists at once, and that the cache stays within its capacity.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_ConcurrentRequestsOverASmallCache_AreCorrectAndBounded()
+    {
+        // Arrange: a resolver with a cache of eight entries, and the answers of an uncached resolver
+        var resolver = new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = 8 });
+        var reference = new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = 0 });
+        var lists = Enumerable.Range(0, 100).Select(index => index % 5 == 0 ? $"Family {index}, monospace" : $"Family {index}").ToArray();
+        var expected = lists.Select(list => (Resolved: reference.Resolve(list, false, false, out var failure), Failure: failure)).ToArray();
+        var mismatches = new System.Collections.Concurrent.ConcurrentBag<string>();
+
+        // Act: resolve the lists from many threads, most of them repeatedly
+        Parallel.For(0, 4000, index =>
+        {
+            var which = (index * 7) % lists.Length;
+            var actual = resolver.Resolve(lists[which], false, false, out var failure);
+            if (!actual.Equals(expected[which].Resolved) || failure != expected[which].Failure)
+            {
+                mismatches.Add(lists[which]);
+            }
+        });
+
+        // Assert: every answer was right and the cache is full and not over capacity
+        Assert.Empty(mismatches);
+        Assert.Equal(8, resolver.CachedRequestCount);
+    }
+
+    /// <summary>
+    ///     Proves that the cache size is validated when the resolver is created: a negative size is refused, zero disables
+    ///     the cache, and a size of one is accepted.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Constructor_MaxCachedRequests_IsValidated()
+    {
+        // Act / Assert: a negative size is refused with the argument and the value, zero and one are accepted
+        var negative = Assert.Throws<ArgumentOutOfRangeException>("options", () => new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = -1 }));
+        Assert.Throws<ArgumentOutOfRangeException>("options", () => new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = int.MinValue }));
+        Assert.Equal(-1, negative.ActualValue);
+        Assert.Contains("MaxCachedRequests", negative.Message, StringComparison.Ordinal);
+        Assert.Equal("Liberation Sans", new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = 0 }).Resolve(null, false, false, out _).Family);
+        Assert.Equal("Liberation Sans", new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = 1 }).Resolve(null, false, false, out _).Family);
+    }
+
+    /// <summary>
     ///     Proves that the resolved font record has value equality by its members.
     /// </summary>
     [Fact]

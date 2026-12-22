@@ -94,6 +94,16 @@ between, over the primary face that the resolver chose for `Arial` (a synthetic 
 the chain: one run for each face, the spaces (which the primary face does not map) and the mark with the run before
 them, and the ideograph as a run of the primary face that is not covered.
 
+#### Fonts-FontSelection-ResolveCache: A Bounded Request Cache
+
+**Test**: `FontSelection_HostileFamilyLists_KeepTheRequestCacheBoundedAndTheResultsTheSame`
+
+Resolves five hundred hostile or distinct family lists (unterminated quotes, stray backslashes, and a list of one
+hundred thousand characters) with a resolver that caches 32 requests and with one that caches none: after every request
+the answer and the failure reason equal the uncached ones and the cache holds at most 32 entries; at the end it holds
+exactly 32, and the resolver without a cache holds none. The unit tests of `Fonts-FontResolver-RequestCache` verify the
+eviction order, the limit on the length of a cached list, the validation of the size, and the concurrent use.
+
 #### Evidence Of The Decomposed Resolver And Chain Requirements
 
 Several subsystem requirements are verified mainly at the unit level, because the subsystem tests use synthetic fonts

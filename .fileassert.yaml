@@ -141,6 +141,7 @@ tests:
                 - contains: "[UseSystemFonts](FontResolverOptions/UseSystemFonts.md)"
                 - contains: "[AdditionalFaces](FontResolverOptions/AdditionalFaces.md)"
                 - contains: "[EmbeddableOnly](FontResolverOptions/EmbeddableOnly.md)"
+                - contains: "[MaxCachedRequests](FontResolverOptions/MaxCachedRequests.md)"
             - pattern: "api/DemaConsulting.Fonts/FontResolver.md"
               min: 1
               max: 1
@@ -148,6 +149,7 @@ tests:
                 - contains: "public sealed class FontResolver"
                 - contains: "](FontResolver/Resolve.md)"
                 - contains: "System fonts are opt-in"
+                - contains: "The cache is bounded"
                 - contains: "UseSystemFonts = true, EmbeddableOnly = true"
                 - contains: "AdditionalFaces = brandFaces"
                 - contains: "Brand, Arial, sans-serif"

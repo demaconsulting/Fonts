@@ -508,6 +508,22 @@ sections:
           - Fonts_SystemIntegration_FontResolver_RealChain_ResolvesFamilyLists
           - Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly
 
+      - id: Fonts-Core-FontResolveBounded
+        title: >-
+          The library shall keep the memory that a font resolver uses to remember answered requests within a bound that
+          the caller can set (1,024 requests by default), so that a resolver that lives as long as a process and
+          resolves family lists from untrusted input does not grow without limit, and shall give the same results with
+          any bound.
+        tags: [system]
+        justification: |
+          A viewer that renders untrusted documents keeps one resolver for its whole life; the family lists of those
+          documents are chosen by an attacker, so the memory that the resolver keeps for them must not depend on how
+          many lists it has seen.
+        children:
+          - Fonts-FontSelection-ResolveCache
+        tests:
+          - Fonts_SystemIntegration_FontResolver_RealChain_ManyDistinctLists_KeepTheRequestCacheBounded
+
       - id: Fonts-Core-FontResolveCancel
         title: >-
           The library shall stop resolving a font-family list with an OperationCanceledException when the cancellation

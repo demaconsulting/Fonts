@@ -192,4 +192,36 @@ public class FontSelectionTests
             Assert.True(resolved.Source == FontSource.Bundled, list);
         }
     }
+
+    /// <summary>
+    ///     Validates at subsystem level that the resolver keeps its memory bounded when it resolves hostile family lists
+    ///     (the cache holds at most the configured number of requests, a huge list is not kept) and that the answers do not
+    ///     depend on the cache.
+    /// </summary>
+    [Fact]
+    public void FontSelection_HostileFamilyLists_KeepTheRequestCacheBoundedAndTheResultsTheSame()
+    {
+        // Arrange: a resolver with a cache of 32 requests and one without a cache
+        var chain = SelectionTestFonts.StandardChain();
+        var cached = new FontResolver(chain, new FontResolverOptions { MaxCachedRequests = 32 });
+        var uncached = new FontResolver(chain, new FontResolverOptions { MaxCachedRequests = 0 });
+        var lists = Enumerable.Range(0, 500)
+            .Select(index => index % 3 == 0 ? $"'unterminated {index}" : $"Name {index}, \\{index}, serif")
+            .Append(new string('a', 100_000))
+            .ToArray();
+
+        // Act / Assert: every answer equals the uncached answer, and the cache stays within its bound
+        foreach (var list in lists)
+        {
+            var expected = uncached.Resolve(list, true, false, out var expectedFailure);
+            var actual = cached.Resolve(list, true, false, out var actualFailure);
+
+            Assert.Equal(expected, actual);
+            Assert.Equal(expectedFailure, actualFailure);
+            Assert.True(cached.CachedRequestCount <= 32);
+        }
+
+        Assert.Equal(32, cached.CachedRequestCount);
+        Assert.Equal(0, uncached.CachedRequestCount);
+    }
 }

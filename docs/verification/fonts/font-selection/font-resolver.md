@@ -100,9 +100,9 @@ throws for a valid call: the cancellation, and nothing else.
 `FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle`,
 `ResolvedFont_Equality_ComparesAllMembers`
 
-The bold and italic requests select the style variant and the result reports it; the same request returns the same
-result object; a family that lacks the style is used with the style it has, and the result says so; and the result
-record compares by all members.
+The bold and italic requests select the style variant and the result reports it; the same request returns an equal
+result (the same object while the cache holds it); a family that lacks the style is used with the style it has, and the
+result says so; and the result record compares by all members.
 
 ##### Fonts-FontResolver-Options: Opt-In, Embeddable Only, Arguments
 
@@ -132,6 +132,28 @@ resolver share the faces of one scan and another resolver has its own; sixty-fou
 A family that is found nowhere gives the default face and the reason `no such font family was found`; a later family in
 the list that is met clears the reason; a common alias is an ordinary unknown name unless the aliases are mapped.
 
+##### Fonts-FontResolver-RequestCache: The Bounded Cache
+
+**Tests**: `FontResolver_Resolve_ManyDistinctRequests_KeepTheCacheWithinItsCapacity`,
+`FontResolver_Resolve_FullCache_DropsTheLeastRecentlyUsedRequest`,
+`FontResolver_Resolve_AnyCacheSize_GivesTheSameResultsAsNoCache`,
+`FontResolver_Resolve_VeryLongFamilyList_IsResolvedButNotCached`,
+`FontResolver_Resolve_ConcurrentRequestsOverASmallCache_AreCorrectAndBounded`,
+`FontResolver_Constructor_MaxCachedRequests_IsValidated`
+
+The count of cached requests is read through the internal `CachedRequestCount`. Three thousand distinct lists leave a
+cache of 16 with exactly 16 entries (and never more, checked after every request) and a default cache with exactly
+1,024, and the default size is 1,024. With a cache of two requests, a request that is used again stays (the same result
+object is returned) while the one that was not used again is dropped and is resolved afresh to an equal result.
+Resolvers with a cache of 0, 1, 2, and 1,024 entries answer twelve lists (keywords, an alias, a named face, unknown
+families, a quoted family, and a malformed list) in the four styles, in two passes that make the small caches turn over,
+with equal results and equal failure reasons; the disabled cache holds nothing and returns a new result object every
+time. A list of exactly 4,096 characters is cached, a list of 4,097 is resolved but not cached (the count does not
+change, a repeat is a new object), and a long list that ends with `serif` resolves to the serif face. Four thousand
+concurrent requests over a hundred lists and a cache of eight entries all get the answer of an uncached resolver, and
+the cache holds exactly eight afterwards. A negative size (also `int.MinValue`) is refused with
+`ArgumentOutOfRangeException` naming `options` and the value, and 0 and 1 are accepted.
+
 #### Requirements Coverage
 
 - **`Fonts-FontResolver-Order`**: nine tests above
@@ -140,12 +162,14 @@ the list that is met clears the reason; a common alias is an ordinary unknown na
 - **`Fonts-FontResolver-Style`**: three tests above
 - **`Fonts-FontResolver-Options`**: seven tests above
 - **`Fonts-FontResolver-Failure`**: one test above
+- **`Fonts-FontResolver-RequestCache`**: six tests above
 
 #### Intentional Differences From The Source
 
 The tests of the source are ported with their scenarios, with the bundled Liberation faces replaced by the synthetic
 chain and the copies of the bundled fonts in the directories replaced by synthetic font files. The test of a face that
-is found but whose file cannot be loaded is not ported: the resolver selects and never opens a file. The test of the
+is found but whose file cannot be loaded is not ported: the resolver selects and never opens a file. The test of the the
 cache of loaded fonts by path is replaced by the test that the faces of a scan are shared by the requests of one
-resolver and not by two. New tests cover the embeddable-only option, the lookup of a family of a later stage of the
-chain, the default face of a chain with a prepended face, a chain of one face, and the refusal of a null or empty chain.
+resolver and not by two. The bounded request cache has tests of its own (the unit has no such cache in the source). New
+tests cover the embeddable-only option, the lookup of a family of a later stage of the chain, the default face of a
+chain with a prepended face, a chain of one face, and the refusal of a null or empty chain.

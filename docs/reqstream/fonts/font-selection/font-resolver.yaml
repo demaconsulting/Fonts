@@ -72,11 +72,31 @@ sections:
                   - FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput
                   - FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet
 
+              - id: Fonts-FontResolver-RequestCache
+                title: >-
+                  The FontResolver unit shall remember the answers to the requests that it has resolved in a cache of
+                  bounded size: at most FontResolverOptions.MaxCachedRequests entries (1,024 by default), dropping the
+                  entry used least recently when the cache is full, never remembering a family list longer than 4,096
+                  characters, remembering nothing when the size is zero, and refusing a negative size when the resolver
+                  is created; and shall give the same face and the same failure reason for a request whatever the size
+                  of the cache, including when called from many threads.
+                justification: |
+                  A resolver that lives as long as a process (a viewer of SVG files, for example) resolves family lists
+                  that an attacker chooses, so the memory that it keeps for them must have a bound that does not depend
+                  on the input; the cache is only an optimization and must therefore never change a result.
+                tests:
+                  - FontResolver_Resolve_ManyDistinctRequests_KeepTheCacheWithinItsCapacity
+                  - FontResolver_Resolve_FullCache_DropsTheLeastRecentlyUsedRequest
+                  - FontResolver_Resolve_AnyCacheSize_GivesTheSameResultsAsNoCache
+                  - FontResolver_Resolve_VeryLongFamilyList_IsResolvedButNotCached
+                  - FontResolver_Resolve_ConcurrentRequestsOverASmallCache_AreCorrectAndBounded
+                  - FontResolver_Constructor_MaxCachedRequests_IsValidated
+
               - id: Fonts-FontResolver-Style
                 title: >-
                   The FontResolver unit shall choose, within a family, the face whose bold and italic flags differ least
                   from the request, the first found winning a tie, shall report the style of the face that it chose, and
-                  shall return the same result object for the same request.
+                  shall return an equal result for the same request.
                 justification: |
                   A family rarely has every style; the closest face is the best that can be done without synthesizing
                   one, and the consumer needs to know what it got to decide whether to synthesize.

@@ -40,11 +40,12 @@ namespace DemaConsulting.Fonts;
 ///         <c>FontResolverOptions.AdditionalFaces</c> (named faces: found by family name, after a generic keyword and
 ///         before a common alias, the directories, the installed fonts, and the chain, but never the default and never
 ///         the face of a generic keyword); give a face the family name and the style of the theme with
-///         <c>FontFace.WithFamily</c> and <c>FontFace.WithStyle</c>. <b>A <c>FontResolver</c> caches
-///         every distinct request (family-list text, bold, italic) for its whole life, with no size limit and no
-///         eviction</b>: share the immutable chain for the life of the process, but create a resolver for each render or
-///         job (or limit the number and the length of the distinct lists) when the family lists come from untrusted
-///         input. This library selects faces; shaping and glyph outlines stay in
+///         <c>FontFace.WithFamily</c> and <c>FontFace.WithStyle</c>. <b>A <c>FontResolver</c> caches the requests that it
+///         answers (family-list text, bold, italic), but the cache is bounded</b>: at most
+///         <c>FontResolverOptions.MaxCachedRequests</c> entries (1,024 by default; 0 disables the cache), the least
+///         recently used entry is dropped when it is full, and a list longer than 4,096 characters is never cached; the
+///         cache changes no result, so a long-lived resolver can resolve family lists from untrusted input without its
+///         memory growing beyond that bound. This library selects faces; shaping and glyph outlines stay in
 ///         the consuming libraries, such as PrintMark and CanvasNet.
 ///     </para>
 ///     <para>

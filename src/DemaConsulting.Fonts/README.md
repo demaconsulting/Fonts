@@ -151,10 +151,11 @@ token, and only when a lookup reaches the scan of an additional directory.
 A consumer that holds a font of its own (not a `FontFace`) and knows its design and style asks for the fallback list
 with `chain.GetCandidates(serif, fixedPitch, bold, italic)`: the same list that a face with those traits gets.
 
-**The resolver caches every distinct request** (the exact family-list text, bold, and italic) for the life of the
-resolver, with no size limit and no eviction. Share the immutable chain for the life of the process, but create a
-resolver for each render or job (or limit the number and the length of the distinct lists) when the family lists come
-from untrusted input.
+**The resolver caches the requests that it answers** (the exact family-list text, bold, and italic), but the cache is
+bounded: `FontResolverOptions.MaxCachedRequests` entries at most (1,024 by default; `0` disables the cache), the least
+recently used entry is dropped when it is full, and a list longer than 4,096 characters is never cached. The cache
+changes no result, so a long-lived resolver can resolve family lists from untrusted input without its memory growing
+beyond that bound.
 
 ## Using a Theme Font
 

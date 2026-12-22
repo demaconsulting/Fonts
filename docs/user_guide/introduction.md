@@ -98,7 +98,7 @@ FontFace? serifItalic = LiberationFonts.Collection.Find(LiberationFonts.SerifFam
 ```
 
 Nothing reads font data until a face is opened, and all types are thread-safe and immutable (except that a
-`FontResolver` keeps a request cache, see below).
+`FontResolver` keeps a bounded request cache, see below).
 
 ## API Reference
 
@@ -342,9 +342,10 @@ below):
 style, searched before a common alias and the folders, and never the default face; see Example 9),
 `AdditionalDirectories` (folders searched next), `UseSystemFonts` (the opt-in to the fonts of the machine, `false` by
 default), `MapCommonAliasesToBundled` (names such as `Arial` resolve to the chain's face of that design before any
-folder is looked at, unless you supplied a face with exactly that name), `ScanLimits`, and `EmbeddableOnly` (a folder
+folder is looked at, unless you supplied a face with exactly that name), `ScanLimits`, `EmbeddableOnly` (a folder
 face or a system face whose license forbids embedding behaves as not found; the additional faces and the faces of the
-chain are not filtered, so check `IsEmbeddable` of the result). The list is read left to right and the first family that
+chain are not filtered, so check `IsEmbeddable` of the result), and `MaxCachedRequests` (the size of the request cache,
+1,024 by default, 0 disables it; see below). The list is read left to right and the first family that
 resolves wins: a generic keyword resolves to the chain's default face of that design; otherwise the additional faces,
 then (when asked) a common alias, resolving to the chain's default face of that design unless the chain holds a face of
 exactly that family name (a real `Segoe UI` that you appended is found, and is not replaced by Liberation Sans), then
@@ -358,11 +359,13 @@ the result are the style that the face really has (or that you gave it with `Wit
 The token that you give to the constructor cancels the scan of the `AdditionalDirectories`: `Resolve` throws
 `OperationCanceledException` only when a lookup reaches that scan and the token is canceled (a generic keyword or a
 family of the chain needs no scan and is not affected), and a malformed or unknown family text never throws; it gives
-the default face. **The resolver caches the result of every distinct request** (the exact family-list text, the bold
-flag, and the italic flag), including a request that found nothing, for its whole life: the cache has no size limit and
-never evicts. Share the immutable chain for the life of the process, but create a resolver for each render or job (or
-limit the number and length of distinct lists) when the family lists come from untrusted input, so that the memory is
-released with the resolver.
+the default face. **The resolver caches the result of the requests that it answers** (the exact family-list text, the
+bold flag, and the italic flag), including a request that found nothing, but **the cache is bounded**: it holds at most
+`FontResolverOptions.MaxCachedRequests` entries (1,024 by default; `0` disables the cache; a negative value makes the
+constructor throw `ArgumentOutOfRangeException`) and drops the entry that was used least recently when it is full, and a
+list longer than 4,096 characters is never cached. A cache never changes a result, only the time a request takes, so a
+long-lived resolver may resolve family lists from untrusted input (a viewer of SVG files, for example) without its
+memory growing beyond the bound (by default at most about 8 MB of keys), however many distinct lists arrive.
 
 ### LiberationFonts
 

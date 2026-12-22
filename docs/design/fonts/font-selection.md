@@ -143,11 +143,13 @@ The alternatives that were weighed for registering a named face:
   declares and not by the name that the document uses.
 
 **No hidden machine dependence.** The resolver reads installed fonts only when asked; the directories are scanned once,
-on the first lookup that needs them, and a canceled scan is not kept. All results of a resolver are cached per request,
-so repeated requests return the same object.
+on the first lookup that needs them, and a canceled scan is not kept. The results of a resolver are cached per request
+in a **bounded** least-recently-used cache (see *FontResolver*, *Request cache*), so repeated requests are answered
+without a lookup and a long-lived resolver cannot grow without limit.
 
-**Threading:** every type is immutable or guards its one-time work (the directory scan runs under a lock, the
-per-request caches are `ConcurrentDictionary` instances); all members may be called from any number of threads.
+**Threading:** every type is immutable or guards its one-time work (the directory scan runs under a lock, the request
+cache of the resolver under a lock of its own, and the best-face cache of the chain is a `ConcurrentDictionary` of at
+most twelve entries); all members may be called from any number of threads.
 
 ### Consumer Integration
 

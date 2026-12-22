@@ -160,6 +160,19 @@ sections:
             tests:
               - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
 
+          - id: Fonts-FontSelection-ResolveCache
+            title: >-
+              The FontSelection subsystem shall keep the memory that a resolver uses to remember answered requests
+              within a configurable bound (1,024 requests by default), however many distinct family lists it is given,
+              without changing any result.
+            justification: |
+              A resolver that lives as long as a process resolves family lists from untrusted input, so the memory that
+              it keeps must be bounded; the cache is an optimization and must not change what a request resolves to.
+            children:
+              - Fonts-FontResolver-RequestCache
+            tests:
+              - FontSelection_HostileFamilyLists_KeepTheRequestCacheBoundedAndTheResultsTheSame
+
           - id: Fonts-FontSelection-ResolveCancel
             title: >-
               The FontSelection subsystem shall stop a resolution with an OperationCanceledException only when the

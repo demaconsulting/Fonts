@@ -271,6 +271,40 @@ public class FontsFallbackChainTests
     }
 
     /// <summary>
+    ///     Validates the resolver with the real chain as a long-lived resolver of untrusted lists: many thousands of
+    ///     distinct lists and one very long list never grow the request cache past its default bound, and a list that is
+    ///     asked again after the flood gets the same face and reason as before it.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FontResolver_RealChain_ManyDistinctLists_KeepTheRequestCacheBounded()
+    {
+        // Arrange: one resolver with the default options, and the answers to two lists before the flood
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        var resolver = new FontResolver(chain);
+        var before = resolver.Resolve("Georgia, serif", true, false, out var beforeFailure);
+        var beforeUnknown = resolver.Resolve("No Such Family", false, false, out var beforeUnknownFailure);
+
+        // Act: resolve thousands of distinct lists, a list of a million characters, and the first two lists again
+        for (var index = 0; index < 5000; index++)
+        {
+            resolver.Resolve($"Untrusted {index}, 'x{index}'", index % 2 == 0, false, out _);
+        }
+
+        resolver.Resolve(new string('x', 1_000_000), false, false, out _);
+        var after = resolver.Resolve("Georgia, serif", true, false, out var afterFailure);
+        var afterUnknown = resolver.Resolve("No Such Family", false, false, out var afterUnknownFailure);
+
+        // Assert: the cache holds no more than its bound, and the answers are what they were
+        Assert.Multiple(
+            () => Assert.Equal(new FontResolverOptions().MaxCachedRequests, resolver.CachedRequestCount),
+            () => Assert.Equal(before, after),
+            () => Assert.Equal(beforeFailure, afterFailure),
+            () => Assert.Equal(beforeUnknown, afterUnknown),
+            () => Assert.Equal("no such font family was found", beforeUnknownFailure),
+            () => Assert.Equal(beforeUnknownFailure, afterUnknownFailure));
+    }
+
+    /// <summary>
     ///     Validates the options of the resolver at system level: a font file of a user directory that forbids embedding is
     ///     used when the caller does not mind and skipped when the caller asks for embeddable faces only, and the installed
     ///     fonts, which are opt-in, are only ever used when they may be embedded if the caller says so.

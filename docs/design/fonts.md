@@ -151,7 +151,8 @@ applications:
   family, `FontSource`, style) for a family list; never fails
 - **FontResolverOptions**: `AdditionalFaces` (the named faces of the caller, such as a theme font: found by family name
   and style, never the default, not filtered by `EmbeddableOnly`), `AdditionalDirectories`, `UseSystemFonts` (the
-  opt-in, false by default), `MapCommonAliasesToBundled`, `ScanLimits`, `EmbeddableOnly`
+  opt-in, false by default), `MapCommonAliasesToBundled`, `ScanLimits`, `EmbeddableOnly`, `MaxCachedRequests` (the
+  bound of the request cache, 1,024 by default, 0 disables it)
 - **FontFace.Length**: Length of the font file in bytes (computed on the first successful use, then cached)
 - **FontFace.Sha256**: SHA-256 checksum of the font file as 64 lowercase hexadecimal characters (computed on the first
   successful use, then cached)

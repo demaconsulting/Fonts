@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 namespace DemaConsulting.Fonts;
 
 /// <summary>
@@ -78,26 +76,32 @@ namespace DemaConsulting.Fonts;
 ///         unknown family text never throws; it resolves to the default face.
 ///     </para>
 ///     <para>
-///         <b>Request cache.</b> The resolver caches the result of every request it has answered, so a repeated request
+///         <b>Request cache.</b> The resolver caches the result of the requests it has answered, so a repeated request
 ///         is answered without a lookup. There is one entry for each distinct combination of the exact family-list text
 ///         (compared character for character, so two spellings of one list are two entries), the bold flag, and the
-///         italic flag, and a
-///         request that found nothing is cached as well. <b>The cache has no size limit and never evicts</b>: an entry
-///         (the key text, the result, and a reference to the face) lives as long as the resolver does, and the longer
-///         the lists the more memory it keeps. Memory therefore grows with the number of distinct requests, and it is
-///         bounded only by the lifetime of the resolver. A request that is canceled during the scan is not cached.
+///         italic flag, and a request that found nothing is cached as well. <b>The cache is bounded</b>: it holds at
+///         most <see cref="FontResolverOptions.MaxCachedRequests"/> entries (1,024 by default; 0 disables the cache).
+///         When it is full, the entry that was used least recently is dropped to make room for a new one (a
+///         least-recently-used cache), so a request that is repeated stays and one that is not repeated goes. A family
+///         list longer than 4,096 characters is never cached, so one huge string cannot pin memory. The cache is only an
+///         optimization: a request gives the same face and the same <c>failure</c> whether its entry is in the cache,
+///         was dropped, was never stored, or the cache is disabled. A request that is canceled during the scan is not
+///         cached.
 ///     </para>
 ///     <para>
-///         <b>Untrusted family lists.</b> Do not keep one resolver for the life of a process that resolves family lists
-///         from untrusted input: a caller that sends many distinct lists makes the cache, and so the memory of the
-///         process, grow without bound. Create a resolver for each render or job (the chain, which is immutable, is
-///         the object to share; a resolver costs one scan of the additional directories on its first lookup that needs
-///         them), or limit the length and the number of distinct lists before they reach <see cref="Resolve"/>.
+///         <b>Untrusted family lists.</b> A resolver may be kept for the life of a process that resolves family lists from
+///         untrusted input (a viewer of SVG files, for example): the memory of the cache is bounded by the capacity and
+///         by the length limit (at most 1,024 entries of at most 4,096 characters each by default, about 8 MB of keys),
+///         however many distinct lists arrive. A flood of distinct lists only makes the cache turn over, so every request
+///         is then resolved afresh, which costs time and no memory. The chain, which is immutable, may be shared by
+///         resolvers; a resolver costs one scan of the additional directories on its first lookup that needs them.
 ///     </para>
 ///     <para>
 ///         <b>Thread safety</b>: every member may be called concurrently. The one-time directory scan runs under a
-///         lock (concurrent first callers wait for one scan), and the results of earlier requests are kept in a
-///         <see cref="ConcurrentDictionary{TKey, TValue}"/>, the request cache described above.
+///         lock (concurrent first callers wait for one scan), and the request cache described above is guarded by a
+///         lock of its own that is held only for the few pointer updates of a lookup or a store, never while a request is
+///         resolved (two callers that miss on the same request both resolve it and agree, because the result is
+///         deterministic).
 ///     </para>
 /// </remarks>
 /// <example>
@@ -181,6 +185,12 @@ public sealed class FontResolver
     /// <summary>The reason reported when a family is found nowhere.</summary>
     private const string NotFoundReason = "no such font family was found";
 
+    /// <summary>
+    ///     The longest family-list text, in characters, whose result is cached (4,096). A longer text is resolved every
+    ///     time and never kept, so that one huge string cannot pin memory as a cache key.
+    /// </summary>
+    internal const int MaxCachedListLength = 4096;
+
     /// <summary>The faces of the fallback chain.</summary>
     private readonly FontFallbackChain _chain;
 
@@ -208,8 +218,8 @@ public sealed class FontResolver
     /// <summary>Supplies the installed faces; read only when <see cref="_useSystemFonts"/> is set and a lookup needs it.</summary>
     private readonly Func<IReadOnlyList<FontFace>> _systemFaces;
 
-    /// <summary>The resolutions already made, by family list, bold and italic.</summary>
-    private readonly ConcurrentDictionary<(string Family, bool Bold, bool Italic), Resolution> _resolved = new();
+    /// <summary>The bounded cache of the resolutions already made; <see langword="null"/> when caching is disabled.</summary>
+    private readonly RequestCache? _cache;
 
     /// <summary>Guards the one-time scan of the additional directories.</summary>
     private readonly object _scanLock = new();
@@ -240,6 +250,9 @@ public sealed class FontResolver
     ///     Thrown when <paramref name="bundled"/> has no face, so that there is no last resort, and when
     ///     <see cref="FontResolverOptions.AdditionalFaces"/> contains a <see langword="null"/> face.
     /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when <see cref="FontResolverOptions.MaxCachedRequests"/> of <paramref name="options"/> is negative.
+    /// </exception>
     public FontResolver(
         FontFallbackChain bundled,
         FontResolverOptions? options = null,
@@ -267,6 +280,14 @@ public sealed class FontResolver
         ArgumentNullException.ThrowIfNull(options.AdditionalDirectories);
         ArgumentNullException.ThrowIfNull(options.AdditionalFaces);
         ArgumentNullException.ThrowIfNull(options.ScanLimits);
+        if (options.MaxCachedRequests < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                options.MaxCachedRequests,
+                "FontResolverOptions.MaxCachedRequests must not be negative (0 disables the request cache).");
+        }
+
         if (bundled.FindDefault(serif: false, fixedPitch: false, bold: false, italic: false) is null)
         {
             throw new ArgumentException("The fallback chain has no face, so there is no default font.", nameof(bundled));
@@ -281,7 +302,14 @@ public sealed class FontResolver
         _limits = options.ScanLimits;
         _cancellation = cancellationToken;
         _systemFaces = systemFaces;
+        _cache = options.MaxCachedRequests > 0 ? new RequestCache(options.MaxCachedRequests) : null;
     }
+
+    /// <summary>
+    ///     Gets the number of requests that the request cache holds now (a test seam; never more than
+    ///     <see cref="FontResolverOptions.MaxCachedRequests"/>).
+    /// </summary>
+    internal int CachedRequestCount => _cache?.Count ?? 0;
 
     /// <summary>
     ///     Resolves a family list and the bold and italic flags to a font face.
@@ -300,11 +328,35 @@ public sealed class FontResolver
     /// <exception cref="OperationCanceledException">Thrown when the token of the resolver is canceled while the additional directories are scanned.</exception>
     public ResolvedFont Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)
     {
-        var resolution = _resolved.GetOrAdd(
-            (cssFamilyList ?? string.Empty, bold, italic),
-            key => ResolveUncached(key.Family, key.Bold, key.Italic));
+        var text = cssFamilyList ?? string.Empty;
+        var resolution = _cache is null || text.Length > MaxCachedListLength
+            ? ResolveUncached(text, bold, italic)
+            : ResolveCached(_cache, text, bold, italic);
         failure = resolution.Failure;
         return resolution.Font;
+    }
+
+    /// <summary>
+    ///     Resolves a request through the cache: a hit is answered without a lookup, a miss is resolved (outside the lock of
+    ///     the cache, because the lookup may scan the directories) and then remembered.
+    /// </summary>
+    /// <param name="cache">The request cache.</param>
+    /// <param name="cssFamilyList">The family list; not longer than <see cref="MaxCachedListLength"/>.</param>
+    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="italic">Whether italic is requested.</param>
+    /// <returns>The resolution.</returns>
+    private Resolution ResolveCached(RequestCache cache, string cssFamilyList, bool bold, bool italic)
+    {
+        var key = (cssFamilyList, bold, italic);
+        if (cache.TryGet(key, out var cached))
+        {
+            return cached;
+        }
+
+        // A canceled scan throws here, before anything is stored. Two threads that miss together both resolve (the result
+        // is deterministic, so they agree) and the first store wins, as in GetOrAdd.
+        var resolution = ResolveUncached(cssFamilyList, bold, italic);
+        return cache.Add(key, resolution);
     }
 
     /// <summary>
@@ -332,9 +384,9 @@ public sealed class FontResolver
     private Resolution ResolveUncached(string cssFamilyList, bool bold, bool italic)
     {
         string? firstFailure = null;
-        foreach (var family in GenericFontFamilies.SplitFamilyList(cssFamilyList))
+        foreach (var resolved in GenericFontFamilies.SplitFamilyList(cssFamilyList)
+                     .Select(family => TryResolveFamily(family, bold, italic)))
         {
-            var resolved = TryResolveFamily(family, bold, italic);
             if (resolved is not null)
             {
                 return new Resolution(resolved, null);
@@ -467,4 +519,125 @@ public sealed class FontResolver
     /// <param name="Font">The face.</param>
     /// <param name="Failure">The reason, or <see langword="null"/> when the request was met.</param>
     private sealed record Resolution(ResolvedFont Font, string? Failure);
+
+    /// <summary>
+    ///     A least-recently-used cache of resolutions with a fixed capacity. A dictionary finds an entry and a linked list
+    ///     keeps the order of use (the most recent first); both are guarded by one lock whose critical sections are a few
+    ///     pointer updates, so the lock is never held while a request is resolved. When the cache is full, adding an entry
+    ///     evicts the least recently used one and reuses its list node, so a full cache allocates one entry for each miss
+    ///     and never grows.
+    /// </summary>
+    private sealed class RequestCache
+    {
+        /// <summary>The most entries that the cache holds.</summary>
+        private readonly int _capacity;
+
+        /// <summary>The nodes by request.</summary>
+        private readonly Dictionary<(string Family, bool Bold, bool Italic), LinkedListNode<Entry>> _nodes = new();
+
+        /// <summary>The entries, the most recently used first.</summary>
+        private readonly LinkedList<Entry> _order = new();
+
+        /// <summary>Guards the dictionary and the list.</summary>
+        private readonly object _lock = new();
+
+        /// <summary>
+        ///     Initializes an empty cache.
+        /// </summary>
+        /// <param name="capacity">The most entries that the cache holds; positive.</param>
+        public RequestCache(int capacity) => _capacity = capacity;
+
+        /// <summary>
+        ///     Gets the number of entries.
+        /// </summary>
+        public int Count
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _nodes.Count;
+                }
+            }
+        }
+
+        /// <summary>
+        ///     Looks a request up and, when it is found, marks it as the most recently used.
+        /// </summary>
+        /// <param name="key">The request.</param>
+        /// <param name="resolution">Receives the resolution when found.</param>
+        /// <returns><see langword="true"/> when the request is in the cache.</returns>
+        public bool TryGet((string Family, bool Bold, bool Italic) key, out Resolution resolution)
+        {
+            lock (_lock)
+            {
+                if (_nodes.TryGetValue(key, out var node))
+                {
+                    Touch(node);
+                    resolution = node.Value.Resolution;
+                    return true;
+                }
+            }
+
+            resolution = null!;
+            return false;
+        }
+
+        /// <summary>
+        ///     Stores a resolution as the most recently used one, evicting the least recently used entry when the cache is
+        ///     full. A request that another thread stored meanwhile keeps its earlier resolution.
+        /// </summary>
+        /// <param name="key">The request.</param>
+        /// <param name="resolution">The resolution.</param>
+        /// <returns>The resolution that the cache now holds for the request.</returns>
+        public Resolution Add((string Family, bool Bold, bool Italic) key, Resolution resolution)
+        {
+            lock (_lock)
+            {
+                if (_nodes.TryGetValue(key, out var existing))
+                {
+                    Touch(existing);
+                    return existing.Value.Resolution;
+                }
+
+                LinkedListNode<Entry> node;
+                if (_nodes.Count >= _capacity)
+                {
+                    // Reuse the node of the least recently used entry
+                    node = _order.Last!;
+                    _order.RemoveLast();
+                    _nodes.Remove(node.Value.Key);
+                    node.Value = new Entry(key, resolution);
+                    _order.AddFirst(node);
+                }
+                else
+                {
+                    node = _order.AddFirst(new Entry(key, resolution));
+                }
+
+                _nodes.Add(key, node);
+                return resolution;
+            }
+        }
+
+        /// <summary>
+        ///     Marks an entry as the most recently used; the caller holds the lock.
+        /// </summary>
+        /// <param name="node">The node of the entry.</param>
+        private void Touch(LinkedListNode<Entry> node)
+        {
+            if (!ReferenceEquals(_order.First, node))
+            {
+                _order.Remove(node);
+                _order.AddFirst(node);
+            }
+        }
+
+        /// <summary>
+        ///     An entry of the cache.
+        /// </summary>
+        /// <param name="Key">The request.</param>
+        /// <param name="Resolution">The resolution.</param>
+        private readonly record struct Entry((string Family, bool Bold, bool Italic) Key, Resolution Resolution);
+    }
 }

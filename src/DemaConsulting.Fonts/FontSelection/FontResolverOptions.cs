@@ -117,4 +117,26 @@ public sealed record FontResolverOptions
     ///     decides what they hold and reports the problem (see <see cref="FontFace.IsEmbeddable"/>).
     /// </summary>
     public bool EmbeddableOnly { get; init; }
+
+    /// <summary>
+    ///     Gets the most requests that the request cache of the resolver holds; 1,024 by default.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     The resolver remembers the answer to a request (the exact family-list text, the bold flag, and the italic
+    ///     flag) so that a repeated request needs no lookup. This value bounds that memory: when the cache is full, the
+    ///     entry that was used least recently is dropped to make room for a new one, so a request that is repeated stays
+    ///     and one that is not repeated goes. A long-lived resolver that resolves family lists from untrusted input (a
+    ///     viewer of SVG files, for example) therefore cannot grow without limit. The default of 1,024 holds the lists of
+    ///     any realistic document many times over.
+    ///     </para>
+    ///     <para>
+    ///     The value changes only speed and memory, never a result: a request gives the same face and the same failure
+    ///     reason with a cache of any size. <c>0</c> disables the cache, so every request is resolved afresh. A negative
+    ///     value makes the <see cref="FontResolver"/> constructor throw <see cref="ArgumentOutOfRangeException"/>. A family
+    ///     list longer than 4,096 characters is never cached, whatever this value is, so that one huge string cannot pin
+    ///     memory.
+    ///     </para>
+    /// </remarks>
+    public int MaxCachedRequests { get; init; } = 1024;
 }

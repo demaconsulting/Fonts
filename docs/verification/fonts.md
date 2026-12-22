@@ -264,7 +264,8 @@ chosen face is never its own fallback).
 `Fonts_SystemIntegration_FontResolver_RealChain_TextIsDrawnWithTheCoveringFaces`,
 `Fonts_SystemIntegration_FontResolver_Options_DirectoryAndSystemFontsRespectEmbeddableOnly`,
 `Fonts_SystemIntegration_FontResolver_NamedFaces_AreFoundByNameAndNeverTheDefault`,
-`Fonts_SystemIntegration_FontResolver_ExplicitFaces_WinOverTheAliasMap`
+`Fonts_SystemIntegration_FontResolver_ExplicitFaces_WinOverTheAliasMap`,
+`Fonts_SystemIntegration_FontResolver_RealChain_ManyDistinctLists_KeepTheRequestCacheBounded`
 
 Resolves family lists with the real chain: a list of aliases and a generic keyword resolves to Liberation Sans Regular,
 `Courier New, monospace` in bold to Liberation Mono Bold, `Georgia` in bold italic to Liberation Serif Bold Italic, a
@@ -293,7 +294,11 @@ The resolver tests are the evidence of the split resolver requirements: the fami
 `Fonts-Core-FontResolve` (a face for every list), `Fonts-Core-FontResolveOrder` (the order of the sources), and
 `Fonts-Core-FontResolveReason` (the reason for the default face); the named-faces test is the evidence of
 `Fonts-Core-FontResolveNamedFaces`; the options test is the evidence of
-`Fonts-Core-FontResolveSystemOptIn` and `Fonts-Core-FontResolveEmbeddable` (and of the reason for a skipped face).
+`Fonts-Core-FontResolveSystemOptIn` and `Fonts-Core-FontResolveEmbeddable` (and of the reason for a skipped face); the
+bounded-cache test is the evidence of `Fonts-Core-FontResolveBounded`: a resolver with the default options and the real
+chain resolves five thousand distinct lists and a list of a million characters, holds exactly 1,024 requests afterwards
+(the bound, read through the internal count that the test assembly sees), and gives the same faces and reasons for a
+list that was answered before the flood.
 `Fonts-Core-FontResolveCancel` (the one exception, `OperationCanceledException`, only when a lookup reaches the scan of
 an additional directory and the token is canceled) has no system-level test: its evidence is the children, the unit test
 `FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo` through `Fonts-FontSelection-ResolveCancel` and
