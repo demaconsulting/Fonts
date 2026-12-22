@@ -1,0 +1,320 @@
+using System.Collections.Concurrent;
+
+namespace DemaConsulting.Fonts;
+
+/// <summary>
+///     Resolves a CSS <c>font-family</c> list, a weight and a style to a font face, deterministically and without ever
+///     failing: the default face of the fallback chain (the Liberation Sans of the standard chain) is the last resort.
+/// </summary>
+/// <remarks>
+///     <para>
+///         <b>Selection only.</b> The resolver chooses a <see cref="FontFace"/>; it does not load a font into a renderer.
+///         The consumer reads the bytes of the face (<see cref="FontFace.Open"/>) and builds whatever it draws with.
+///     </para>
+///     <para>
+///         <b>Order.</b> The list is read from left to right and the first family that resolves wins. For each
+///         family: (1) a generic keyword (<c>sans-serif</c>, <c>serif</c>, <c>monospace</c>, ... - and, when
+///         <see cref="FontResolverOptions.MapCommonAliasesToBundled"/> is set, a common alias such as <c>Arial</c> or
+///         <c>Times New Roman</c>; see <see cref="GenericFontFamilies"/>) resolves to the default face of that design from
+///         the chain (<see cref="FontFallbackChain.FindDefault"/>, for the standard chain the Liberation font); (2)
+///         otherwise the family is looked up by exact name (ignoring case) in the
+///         <see cref="FontResolverOptions.AdditionalDirectories"/>; (3) then, only when
+///         <see cref="FontResolverOptions.UseSystemFonts"/> is set, among the installed fonts; (4) then among the faces
+///         of the chain itself, by family name (for the standard chain: <c>Liberation Sans</c>,
+///         <c>Liberation Serif</c>, <c>Liberation Mono</c>, <c>Noto Sans</c>, and so on). A family that is found nowhere is
+///         skipped, and an empty list, or a list that is exhausted, resolves to the default sans-serif face of the chain.
+///         The generic substitution of <see cref="SystemFontCatalog.FindBestMatch"/> is deliberately not used, because it
+///         would make the result depend on what the host has installed. Generic keywords always resolve to the chain
+///         first (CSS reserves those names), so a font family literally named <c>serif</c> or <c>monospace</c> in a
+///         directory or among the installed fonts is never used.
+///     </para>
+///     <para>
+///         <b>Style.</b> Within a family the face whose bold and italic flags differ from the request least wins, and
+///         the first one found wins a tie (see <see cref="SystemFontCatalog.FindInFamily"/>); a family that lacks the
+///         requested style is used as it is. <see cref="ResolvedFont.Bold"/> and <see cref="ResolvedFont.Italic"/> tell
+///         the style of the face that was chosen.
+///     </para>
+///     <para>
+///         <b>System fonts are opt-in.</b> The operating system's font directories are not scanned unless
+///         <see cref="FontResolverOptions.UseSystemFonts"/> is set and a lookup reaches that step; a program that never
+///         sets it never depends on, or pays for, the fonts of the machine. With
+///         <see cref="FontResolverOptions.EmbeddableOnly"/> a directory or system face whose license forbids embedding is
+///         treated as not found.
+///     </para>
+///     <para>
+///         <b>Failure reporting.</b> A request that names a family that is found nowhere is reported through the
+///         <c>failure</c> output of <see cref="Resolve"/> (<c>no such font family was found</c>) when no later family in
+///         the list was met either. A face that is found is not opened by the resolver, so a font file that has vanished
+///         after the scan is reported by the consumer when it reads the face (an <see cref="IOException"/> from
+///         <see cref="FontFace.Open"/>).
+///     </para>
+///     <para>
+///         <b>Directories.</b> The additional directories are scanned once, on the first lookup that needs them, with
+///         <see cref="FontDirectoryScanner.Scan"/> (deterministic, bounded by
+///         <see cref="FontResolverOptions.ScanLimits"/>, header-only, never following a link and skipping linked
+///         files); a canceled token stops the scan with <see cref="OperationCanceledException"/>.
+///     </para>
+///     <para>
+///         <b>Thread safety</b>: every member may be called concurrently. The one-time directory scan runs under a
+///         lock (concurrent first callers wait for one scan), and the results of earlier requests are kept in a
+///         <see cref="ConcurrentDictionary{TKey, TValue}"/> - one entry per distinct request, so use one resolver per
+///         render or job rather than one for the life of a process that resolves untrusted family lists.
+///     </para>
+/// </remarks>
+/// <example>
+///     Resolve the family list of a style sheet to a face, as a renderer such as PrintMark does, and draw a character that
+///     the face lacks with a face of the chain.
+///     <code language="csharp">
+/// using System;
+/// using DemaConsulting.Fonts;
+/// using DemaConsulting.Fonts.Liberation;
+/// using DemaConsulting.Fonts.NotoEmoji;
+/// using DemaConsulting.Fonts.NotoMath;
+/// using DemaConsulting.Fonts.NotoSans;
+/// using DemaConsulting.Fonts.NotoSymbols;
+///
+/// FontFallbackChain chain = FontFallbackChain.CreateStandard(
+///     LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
+///     NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);
+///
+/// var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+/// ResolvedFont primary = resolver.Resolve("\"Helvetica Neue\", Arial, sans-serif", bold: false, italic: false, out string? failure);
+/// Console.WriteLine($"{primary.Family} ({primary.Source}), failure: {failure ?? "none"}");   // Liberation Sans (Bundled), failure: none
+///
+/// GlyphResolution r = GlyphFallback.Resolve(primary.Face, 0x221D, chain);   // r.Face is Noto Sans Math
+///
+/// // Opt into the fonts of the machine, and never choose one that forbids embedding:
+/// var withSystemFonts = new FontResolver(chain, new FontResolverOptions { UseSystemFonts = true, EmbeddableOnly = true });
+/// </code>
+/// </example>
+public sealed class FontResolver
+{
+    /// <summary>The reason reported when a family is found nowhere.</summary>
+    private const string NotFoundReason = "no such font family was found";
+
+    /// <summary>The faces of the fallback chain.</summary>
+    private readonly FontFallbackChain _chain;
+
+    /// <summary>The additional directories, in search order (a private copy).</summary>
+    private readonly string[] _directories;
+
+    /// <summary>Whether the installed fonts are consulted.</summary>
+    private readonly bool _useSystemFonts;
+
+    /// <summary>Whether common aliases resolve to the chain before any lookup.</summary>
+    private readonly bool _mapAliases;
+
+    /// <summary>Whether a face that forbids embedding is skipped.</summary>
+    private readonly bool _embeddableOnly;
+
+    /// <summary>The bounds of the scan of the additional directories.</summary>
+    private readonly FontScanLimits _limits;
+
+    /// <summary>The token that cancels the scan of the additional directories.</summary>
+    private readonly CancellationToken _cancellation;
+
+    /// <summary>Supplies the installed faces; read only when <see cref="_useSystemFonts"/> is set and a lookup needs it.</summary>
+    private readonly Func<IReadOnlyList<FontFace>> _systemFaces;
+
+    /// <summary>The resolutions already made, by family list, bold and italic.</summary>
+    private readonly ConcurrentDictionary<(string Family, bool Bold, bool Italic), Resolution> _resolved = new();
+
+    /// <summary>Guards the one-time scan of the additional directories.</summary>
+    private readonly object _scanLock = new();
+
+    /// <summary>The faces of the additional directories; <see langword="null"/> until the first lookup that needs them.</summary>
+    private IReadOnlyList<FontFace>? _directoryFaces;
+
+    /// <summary>
+    ///     Initializes a resolver.
+    /// </summary>
+    /// <param name="bundled">
+    ///     The fallback chain whose faces are the bundled fonts: the source of the generic keywords and the last resort. Use
+    ///     <see cref="FontFallbackChain.CreateStandard(FontCollection[])"/> with the collections of the font packages you
+    ///     ship. Must not be <see langword="null"/> and must offer a default face (see
+    ///     <see cref="FontFallbackChain.FindDefault"/>), so it must not be empty.
+    /// </param>
+    /// <param name="options">The options, or <see langword="null"/> for the defaults (the chain only).</param>
+    /// <param name="cancellationToken">
+    ///     A token that cancels the scan of the additional directories: while the scan runs (on the first lookup that
+    ///     needs it) a canceled token makes <see cref="Resolve"/> throw <see cref="OperationCanceledException"/>, and
+    ///     the scan is not kept, so a later call scans again.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="bundled"/> is <see langword="null"/>, or a list or limit of
+    ///     <paramref name="options"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="bundled"/> has no face, so that there is no last resort.</exception>
+    public FontResolver(
+        FontFallbackChain bundled,
+        FontResolverOptions? options = null,
+        CancellationToken cancellationToken = default)
+        : this(bundled, options, cancellationToken, static () => SystemFontCatalog.Faces)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a resolver over an explicit list of installed faces (a test seam, so the installed-font step
+    ///     can be exercised without depending on the host).
+    /// </summary>
+    /// <param name="bundled">The fallback chain.</param>
+    /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">The token that cancels the scan of the additional directories.</param>
+    /// <param name="systemFaces">Supplies the installed faces.</param>
+    internal FontResolver(
+        FontFallbackChain bundled,
+        FontResolverOptions? options,
+        CancellationToken cancellationToken,
+        Func<IReadOnlyList<FontFace>> systemFaces)
+    {
+        ArgumentNullException.ThrowIfNull(bundled);
+        options ??= new FontResolverOptions();
+        ArgumentNullException.ThrowIfNull(options.AdditionalDirectories);
+        ArgumentNullException.ThrowIfNull(options.ScanLimits);
+        if (bundled.FindDefault(serif: false, fixedPitch: false, bold: false, italic: false) is null)
+        {
+            throw new ArgumentException("The fallback chain has no face, so there is no default font.", nameof(bundled));
+        }
+
+        _chain = bundled;
+        _directories = options.AdditionalDirectories.ToArray();
+        _useSystemFonts = options.UseSystemFonts;
+        _mapAliases = options.MapCommonAliasesToBundled;
+        _embeddableOnly = options.EmbeddableOnly;
+        _limits = options.ScanLimits;
+        _cancellation = cancellationToken;
+        _systemFaces = systemFaces;
+    }
+
+    /// <summary>
+    ///     Resolves a family list, a weight and a style to a font face.
+    /// </summary>
+    /// <param name="cssFamilyList">
+    ///     The CSS family list (<c>"Helvetica Neue", Arial, sans-serif</c>); <see langword="null"/>, empty or white
+    ///     space means the default, the sans-serif default face of the chain.
+    /// </param>
+    /// <param name="bold">Whether a bold face is requested.</param>
+    /// <param name="italic">Whether an italic (or oblique) face is requested.</param>
+    /// <param name="failure">
+    ///     Receives <see langword="null"/> when the request was met (or named no family); otherwise a short reason
+    ///     the default face was used instead - <c>no such font family was found</c>.
+    /// </param>
+    /// <returns>The face; never <see langword="null"/>, because the default face of the chain is the last resort.</returns>
+    /// <exception cref="OperationCanceledException">Thrown when the token of the resolver is canceled while the additional directories are scanned.</exception>
+    public ResolvedFont Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)
+    {
+        var resolution = _resolved.GetOrAdd(
+            (cssFamilyList ?? string.Empty, bold, italic),
+            key => ResolveUncached(key.Family, key.Bold, key.Italic));
+        failure = resolution.Failure;
+        return resolution.Font;
+    }
+
+    /// <summary>
+    ///     Gets the face that a generic design stands for in the chain.
+    /// </summary>
+    /// <param name="serif">Whether the serif design is requested.</param>
+    /// <param name="fixedPitch">Whether the monospace design is requested.</param>
+    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="italic">Whether italic is requested.</param>
+    /// <returns>The face.</returns>
+    private ResolvedFont Bundled(bool serif, bool fixedPitch, bool bold, bool italic)
+    {
+        // The constructor proved that the chain has a default face
+        var face = _chain.FindDefault(serif, fixedPitch, bold, italic)!;
+        return new ResolvedFont(face, face.Family, FontSource.Bundled, face.IsBold, face.IsItalic);
+    }
+
+    /// <summary>
+    ///     Resolves a family list that is not in the cache.
+    /// </summary>
+    /// <param name="cssFamilyList">The family list.</param>
+    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="italic">Whether italic is requested.</param>
+    /// <returns>The resolution.</returns>
+    private Resolution ResolveUncached(string cssFamilyList, bool bold, bool italic)
+    {
+        string? firstFailure = null;
+        foreach (var family in GenericFontFamilies.SplitFamilyList(cssFamilyList))
+        {
+            if (GenericFontFamilies.TryClassify(family, _mapAliases, out var serif, out var fixedPitch))
+            {
+                return new Resolution(Bundled(serif, fixedPitch, bold, italic), null);
+            }
+
+            var resolved = TryResolveNamed(family, bold, italic);
+            if (resolved is not null)
+            {
+                return new Resolution(resolved, null);
+            }
+
+            firstFailure ??= NotFoundReason;
+        }
+
+        // Nothing named was met: the default, with the reason when a family was asked for
+        return new Resolution(Bundled(serif: false, fixedPitch: false, bold, italic), firstFailure);
+    }
+
+    /// <summary>
+    ///     Looks a family up by name: the additional directories, then the installed fonts, then the chain.
+    /// </summary>
+    /// <param name="family">The family name.</param>
+    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="italic">Whether italic is requested.</param>
+    /// <returns>The face, or <see langword="null"/> when the family is not found.</returns>
+    private ResolvedFont? TryResolveNamed(string family, bool bold, bool italic)
+    {
+        if (_directories.Length > 0
+            && SystemFontCatalog.FindInFamily(DirectoryFaces(), family, bold, italic, _embeddableOnly) is { } fromDirectory)
+        {
+            return From(fromDirectory, FontSource.AdditionalDirectory);
+        }
+
+        if (_useSystemFonts
+            && SystemFontCatalog.FindInFamily(_systemFaces(), family, bold, italic, _embeddableOnly) is { } installed)
+        {
+            return From(installed, FontSource.System);
+        }
+
+        return SystemFontCatalog.FindInFamily(_chain.Faces, family, bold, italic) is { } bundled
+            ? From(bundled, FontSource.Bundled)
+            : null;
+    }
+
+    /// <summary>
+    ///     Describes a found face.
+    /// </summary>
+    /// <param name="face">The face.</param>
+    /// <param name="source">Where the face was found.</param>
+    /// <returns>The resolved font.</returns>
+    private static ResolvedFont From(FontFace face, FontSource source) =>
+        new(face, face.Family, source, face.IsBold, face.IsItalic);
+
+    /// <summary>
+    ///     Gets the faces of the additional directories, scanning them on the first call.
+    /// </summary>
+    /// <returns>The faces, in scan order.</returns>
+    /// <exception cref="OperationCanceledException">Thrown when the token of the resolver is canceled during the scan.</exception>
+    private IReadOnlyList<FontFace> DirectoryFaces()
+    {
+        var faces = Volatile.Read(ref _directoryFaces);
+        if (faces is not null)
+        {
+            return faces;
+        }
+
+        lock (_scanLock)
+        {
+            // A canceled scan throws before the field is assigned, so the next call scans again
+            _directoryFaces ??= FontDirectoryScanner.Scan(_directories, _limits, trustLinkedFiles: false, _cancellation);
+            return _directoryFaces;
+        }
+    }
+
+    /// <summary>
+    ///     A cached resolution: the face and the reason it is the fallback, if it is.
+    /// </summary>
+    /// <param name="Font">The face.</param>
+    /// <param name="Failure">The reason, or <see langword="null"/> when the request was met.</param>
+    private sealed record Resolution(ResolvedFont Font, string? Failure);
+}

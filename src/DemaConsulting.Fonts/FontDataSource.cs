@@ -27,6 +27,18 @@ internal interface IFontDataSource
     /// <exception cref="InvalidOperationException">Thrown by an embedded source when the resource does not exist.</exception>
     /// <exception cref="IOException">Thrown by a file source when the file cannot be opened or read.</exception>
     Stream Open();
+
+    /// <summary>
+    ///     Determines whether another source describes the same font file: the same embedded resource, the same path, or
+    ///     the same private copy of a byte array.
+    /// </summary>
+    /// <param name="other">The other source.</param>
+    /// <returns><see langword="true"/> when both sources open the same font file.</returns>
+    /// <remarks>
+    ///     Used by the font selection to recognize that a face of a fallback chain is the face that the caller chose, even
+    ///     when the two objects were created separately.
+    /// </remarks>
+    bool IsSameData(IFontDataSource other);
 }
 
 /// <summary>
@@ -57,6 +69,12 @@ internal sealed class ResourceFontSource : IFontDataSource
 
     /// <inheritdoc/>
     public Stream Open() => FontFace.OpenResource(_assembly, _resourceName);
+
+    /// <inheritdoc/>
+    public bool IsSameData(IFontDataSource other) =>
+        other is ResourceFontSource resource
+        && ReferenceEquals(_assembly, resource._assembly)
+        && string.Equals(_resourceName, resource._resourceName, StringComparison.Ordinal);
 }
 
 /// <summary>
@@ -97,6 +115,10 @@ internal sealed class FileFontSource : IFontDataSource
             BufferSize,
             FileOptions.RandomAccess);
     }
+
+    /// <inheritdoc/>
+    public bool IsSameData(IFontDataSource other) =>
+        other is FileFontSource file && string.Equals(_path, file._path, StringComparison.Ordinal);
 }
 
 /// <summary>
@@ -124,4 +146,7 @@ internal sealed class BytesFontSource : IFontDataSource
         // A non-writable memory stream over the copy: the caller can read and seek but cannot change the font
         return new MemoryStream(_data, false);
     }
+
+    /// <inheritdoc/>
+    public bool IsSameData(IFontDataSource other) => other is BytesFontSource bytes && ReferenceEquals(_data, bytes._data);
 }

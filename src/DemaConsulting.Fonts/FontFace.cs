@@ -598,6 +598,24 @@ public sealed class FontFace
     }
 
     /// <summary>
+    ///     Determines whether another face is the same face as this one: the same object, or a face with the same face index
+    ///     of the same embedded resource, the same file path, or the same private copy of a byte array.
+    /// </summary>
+    /// <param name="other">The other face; may be <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when both describe the same face of the same font file.</returns>
+    /// <remarks>
+    ///     Internal: the font selection uses it to skip the face that the caller chose when it meets that face again in a
+    ///     fallback chain, even when the chain holds another object for it. Two faces made by separate
+    ///     <see cref="FromBytes"/> calls are different faces, even when the data is equal.
+    /// </remarks>
+    internal bool IsSameFace(FontFace? other)
+    {
+        return other is not null
+            && (ReferenceEquals(this, other)
+                || (FaceIndex == other.FaceIndex && _source.IsSameData(other._source)));
+    }
+
+    /// <summary>
     ///     Opens an embedded resource of an assembly.
     /// </summary>
     /// <param name="assembly">The assembly that holds the resource.</param>
