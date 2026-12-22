@@ -1,0 +1,138 @@
+---
+# Software Unit Requirements for FontResolver
+#
+# These requirements describe the design-level behavior of the FontResolver unit (with FontResolverOptions,
+# ResolvedFont, and FontSource): the order of the sources, the style, the options, and the failure report.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontSelection Requirements
+        sections:
+          - title: FontResolver Requirements
+            requirements:
+              - id: Fonts-FontResolver-Order
+                title: >-
+                  The FontResolver unit shall read a family list from left to right and use the first family that
+                  resolves: a generic keyword to the default face of its design in the chain, otherwise the additional
+                  faces of the caller, then (only when asked) a common alias to the default face of its design unless
+                  the chain holds a face of exactly that family name, then the additional directories, then, only when
+                  enabled, the installed fonts, then the families of the chain; and shall resolve an empty list or an
+                  exhausted list to the default sans-serif face of the chain.
+                justification: |
+                  The order makes the result deterministic and lets a caller predict it; a keyword is reserved by CSS
+                  and must not be hijacked by a font of that name, while a face that the caller supplied under the name
+                  of an alias is more specific than the alias and must win.
+                tests:
+                  - FontResolver_Resolve_DefaultAndGenericKeywords_UseTheChain
+                  - FontResolver_Resolve_CommonAliases_AreMappedBeforeDirectoriesOnlyWhenRequested
+                  - FontResolver_Resolve_NamedFamily_SearchesDirectoriesThenSystemThenTheChain
+                  - FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle
+                  - FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput
+                  - FontResolver_Resolve_PrependedFace_BecomesTheDefault
+                  - FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain
+                  - FontResolver_Resolve_AdditionalFaceNamedLikeAnAlias_WinsOverTheAliasMap
+                  - FontResolver_Resolve_ChainFaceNamedLikeAnAlias_WinsOverTheAliasMap
+
+              - id: Fonts-FontResolver-NamedFaces
+                title: >-
+                  The FontResolver unit shall find the additional faces that the caller registered by their family name
+                  (ignoring case, in the closest style as the faces state it, under the alias and the style that the
+                  face was given) and report them as coming from the additional faces, shall use the first of two faces
+                  of one family and style, shall never use them as the default face, for a generic keyword or a common
+                  alias, or for an empty or unknown family, shall not filter them by the embeddable-only option, and
+                  shall leave a face that was not requested out of the glyph fallback while the face that was requested
+                  is the primary face of that fallback.
+                justification: |
+                  A theme or brand font must be selectable by the name that the document uses without changing what
+                  serif, sans-serif, and monospace mean or which fonts draw the characters that the theme font lacks;
+                  making the font the first stage of the chain would change all three. The caller supplied these faces,
+                  so the caller reports a theme font that forbids embedding instead of the resolver replacing it
+                  silently.
+                tests:
+                  - FontResolver_Resolve_AdditionalFaces_AreFoundByNameAndNeverTheDefault
+                  - FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain
+                  - FontResolver_Resolve_AdditionalFaces_TakePartInGlyphFallbackOnlyAsThePrimaryFaceOrWhenAppended
+                  - FontResolver_Resolve_AdditionalFaces_AreNotFilteredByEmbeddableOnly
+                  - FontResolver_Resolve_AdditionalFacesWithSameFamilyAndStyle_FirstWins
+                  - FontResolver_Resolve_AdditionalFacesWithStyleOverride_AreMatchedByTheOverride
+
+              - id: Fonts-FontResolver-Cancellation
+                title: >-
+                  The FontResolver unit shall throw OperationCanceledException from Resolve only when the lookup reaches
+                  the scan of the additional directories and the cancellation token that it was given is canceled, shall
+                  scan the additional directories once, with the bounds of the options, and shall resolve a family text
+                  that names no known family to the default face without throwing.
+                justification: |
+                  A bounded, stoppable one-time scan keeps a hostile folder from costing more than once and lets the
+                  caller stop it; a lookup that needs no scan (a keyword, a family of the chain) is instant, so a
+                  canceled token must not change its result, and no family text is a reason to throw.
+                tests:
+                  - FontResolver_Resolve_CanceledToken_StopsTheScanOnlyWhenThereIsOneToDo
+                  - FontResolver_Resolve_AdditionalDirectories_AreScannedWithTheLimitsAndSkipUnusableInput
+                  - FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet
+
+              - id: Fonts-FontResolver-RequestCache
+                title: >-
+                  The FontResolver unit shall remember the answers to the requests that it has resolved in a cache of
+                  bounded size: at most FontResolverOptions.MaxCachedRequests entries (1,024 by default), dropping the
+                  entry used least recently when the cache is full, never remembering a family list longer than 4,096
+                  characters, remembering nothing when the size is zero, and refusing a negative size when the resolver
+                  is created; and shall give the same face and the same failure reason for a request whatever the size
+                  of the cache, including when called from many threads.
+                justification: |
+                  A resolver that lives as long as a process (a viewer of SVG files, for example) resolves family lists
+                  that an attacker chooses, so the memory that it keeps for them must have a bound that does not depend
+                  on the input; the cache is only an optimization and must therefore never change a result.
+                tests:
+                  - FontResolver_Resolve_ManyDistinctRequests_KeepTheCacheWithinItsCapacity
+                  - FontResolver_Resolve_FullCache_DropsTheLeastRecentlyUsedRequest
+                  - FontResolver_Resolve_AnyCacheSize_GivesTheSameResultsAsNoCache
+                  - FontResolver_Resolve_VeryLongFamilyList_IsResolvedButNotCached
+                  - FontResolver_Resolve_ConcurrentRequestsOverASmallCache_AreCorrectAndBounded
+                  - FontResolver_Constructor_MaxCachedRequests_IsValidated
+
+              - id: Fonts-FontResolver-Style
+                title: >-
+                  The FontResolver unit shall choose, within a family, the face whose bold and italic flags differ least
+                  from the request, the first found winning a tie, shall report the style of the face that it chose, and
+                  shall return an equal result for the same request.
+                justification: |
+                  A family rarely has every style; the closest face is the best that can be done without synthesizing
+                  one, and the consumer needs to know what it got to decide whether to synthesize.
+                tests:
+                  - FontResolver_Resolve_BoldAndItalic_SelectTheStyleVariant
+                  - FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle
+                  - ResolvedFont_Equality_ComparesAllMembers
+
+              - id: Fonts-FontResolver-Options
+                title: >-
+                  The FontResolver unit shall consult the installed fonts only when the options enable them (and never
+                  read them otherwise), shall treat a directory face or an installed face that forbids embedding as not
+                  found when the options ask for embeddable faces only (and shall not filter the additional faces and
+                  the faces of the chain), shall copy the options it is given, and shall refuse a null chain, a chain
+                  without a face, options with a null member, a null list of additional faces, and additional faces that
+                  contain a null face.
+                justification: |
+                  System fonts are the one source that depends on the machine, so they are an explicit choice; a
+                  document writer that embeds fonts must not be given one that forbids it from a source that the caller
+                  does not control; invalid arguments are refused at construction and not at the first request.
+                tests:
+                  - FontResolver_Resolve_SystemFontsDisabled_NeverAsksForTheInstalledFaces
+                  - FontResolver_Resolve_EmbeddableOnly_SkipsFacesThatForbidEmbedding
+                  - FontResolver_Resolve_AdditionalFaces_AreNotFilteredByEmbeddableOnly
+                  - FontResolver_Constructor_CopiesDirectoriesAndRejectsInvalidArguments
+                  - FontResolver_Constructor_AdditionalFaces_AreValidatedAndCopied
+                  - FontResolver_Resolve_DirectoryFaces_AreScannedPerResolver
+                  - FontResolver_Resolve_ConcurrentRequests_ShareOneResultFace
+
+              - id: Fonts-FontResolver-Failure
+                title: >-
+                  The FontResolver unit shall report, through the failure output, that no such font family was found
+                  when the default face was used because no family of the list was met, and shall report nothing when a
+                  family of the list was met or the list named none.
+                justification: |
+                  The resolver never fails, so a caller that wants to warn the user about a missing font needs to be
+                  told that the default was substituted.
+                tests:
+                  - FontResolver_Resolve_UnknownFamily_FallsBackToSansAndReportsWhyOnlyWhenNothingWasMet

@@ -154,8 +154,8 @@ sections:
         title: The package shall embed the font in its single netstandard2.0 assembly.
         tags: [system]
         justification: |
-          Embedding the font once keeps the package small and independent of the target framework: five target
-          frameworks would multiply the size of the package by five.
+          Embedding the font once keeps the package small and independent of the target framework: three target
+          frameworks would multiply the size of the package by three.
         tests:
           - FontsNotoSansPackage_NuGetPackageContents
 

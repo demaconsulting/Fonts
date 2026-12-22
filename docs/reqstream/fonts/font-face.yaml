@@ -20,8 +20,8 @@ sections:
 
           - id: Fonts-FontFace-Open
             title: >-
-              The FontFace class shall return, on every call to Open, a new seekable stream over the embedded font file
-              that cannot be written.
+              The FontFace class shall return, on every call to Open, a new seekable stream over the font file (the
+              embedded resource, the file, or the copy of the bytes) that cannot be written.
             justification: |
               Independent read-only streams allow concurrent readers and make the shipped font data immutable for the
               consumer.
@@ -31,7 +31,7 @@ sections:
 
           - id: Fonts-FontFace-ReadAllBytes
             title: >-
-              The FontFace class shall return the whole embedded font file as a new byte array on every call to
+              The FontFace class shall return the whole font file as a new byte array on every call to
               ReadAllBytes.
             justification: |
               Consumers that need the font in memory get a copy they may modify without changing the font that later
@@ -41,7 +41,7 @@ sections:
               - FontFace_ReadAllBytes_ValidResource_MatchesOpenLengthAndSha256
 
           - id: Fonts-FontFace-Length
-            title: The FontFace class shall report the length in bytes of the embedded font file.
+            title: The FontFace class shall report the length in bytes of the font file.
             justification: |
               The length lets a consumer size buffers and report the size of a font without reading it.
             tests:
@@ -49,7 +49,7 @@ sections:
 
           - id: Fonts-FontFace-Digest
             title: >-
-              The FontFace class shall report the SHA-256 checksum of the embedded font file as 64 lowercase
+              The FontFace class shall report the SHA-256 checksum of the font file as 64 lowercase
               hexadecimal characters.
             justification: |
               The lowercase hexadecimal form is the format of the provenance documents, so a consumer or test can
@@ -68,20 +68,241 @@ sections:
 
           - id: Fonts-FontFace-ThreadSafe
             title: >-
-              The FontFace class shall report the same, complete length and checksum to every thread, also when several
-              threads request them for the first time at the same moment.
+              The FontFace class shall report the same, complete length, checksum, and character coverage to every
+              thread, also when several threads request them for the first time at the same moment.
             justification: |
               A half-computed value would be wrong, and callers must not need their own locking.
             tests:
               - FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread
+              - FontFace_Covers_ConcurrentFirstCalls_ReturnSameAnswers
 
           - id: Fonts-FontFace-Validation
             title: >-
-              The FontFace class shall reject a null argument of the constructor with ArgumentNullException and an empty
-              string argument with ArgumentException.
+              The FontFace class shall reject a null argument of the constructor and of the factory methods with
+              ArgumentNullException, an empty string argument with ArgumentException, and a negative face index with
+              ArgumentOutOfRangeException.
             justification: |
-              A face with a missing family, file name, license, or resource name could never work; refusing it at
-              construction reports the mistake where it was made.
+              A face with a missing family, file name, license, or resource name could never work, and a data array or
+              file path that is missing cannot be read; refusing them at the call reports the mistake where it was made.
             tests:
               - FontFace_Constructor_NullArguments_ThrowsArgumentNullException
               - FontFace_Constructor_EmptyStrings_ThrowsArgumentException
+              - FontFace_FromBytes_InvalidArguments_ThrowArgumentExceptions
+              - FontFace_ReadFaces_BytesInvalidArguments_ThrowArgumentExceptions
+              - FontFace_FromFile_InvalidArguments_ThrowArgumentExceptions
+
+          - id: Fonts-FontFace-FromBytes
+            title: >-
+              The FontFace class shall create a face from the bytes of a TrueType or OpenType font file over a private
+              copy of the bytes, reading the header of the face at once, and take the family of a font that has no
+              family name from the name that the caller gave to the data.
+            justification: |
+              Fonts that come from a network, a database, or a test are bytes and not files; a private copy keeps the
+              face immutable whatever the caller does with its array, and reading the header at once makes a malformed
+              font fail where it is handed over and not at a later, unrelated call.
+            tests:
+              - FontFace_FromBytes_ValidFont_ReadsIdentityStyleAndMetadata
+              - FontFace_FromBytes_FontWithoutFamilyName_UsesNameWithoutExtension
+              - FontFace_FromBytes_CallerChangesArray_FaceKeepsOriginalData
+              - FontFace_FromBytes_StyleBits_DeriveBoldAndItalic
+
+          - id: Fonts-FontFace-FromFile
+            title: >-
+              The FontFace class shall create a face from a font file on disk, reading the header of the face at once
+              without holding the file open, report the absolute path of the file, read the file again for Open and
+              ReadAllBytes, and compute Length and Sha256 on the first successful use; the failures to read the file
+              shall be those of FileStream.
+            justification: |
+              Applications offer the fonts that the user brings or that the system has; a face over a file must not
+              pin the file or load its megabytes of outlines, and an unreadable file must fail with the exception that
+              says why.
+            tests:
+              - FontFace_FromFile_ValidFile_ReadsFaceAndKeepsFileOnDisk
+              - FontFace_FromFile_AfterCreation_DoesNotHoldFileOpen
+              - FontFace_FromFile_LengthAndSha256_RetryAFailedFirstUseAndCacheSuccess
+              - FontFace_FromFile_MissingFileOrDirectory_ThrowsIoException
+
+          - id: Fonts-FontFace-Collections
+            title: >-
+              The FontFace class shall describe every readable member of a TrueType Collection as a face that is
+              addressed by its face index (at most 1024 faces per file), skip a member whose own tables are malformed,
+              and let Open, Length, and Sha256 describe the whole collection file.
+            justification: |
+              System fonts are often collections (.ttc); a consumer must be able to list and select each member, one
+              damaged member must not hide the others, and a collection header that declares millions of faces must not
+              decide how much work is done.
+            tests:
+              - FontFace_FromBytes_CollectionFaceIndex_SelectsMember
+              - FontFace_FromBytes_FaceIndexOutsideData_ThrowsInvalidDataException
+              - FontFace_FromFile_CollectionFaceIndex_SelectsMember
+              - FontFace_ReadFaces_BytesOfPlainFont_ReturnsOneFace
+              - FontFace_ReadFaces_BytesOfCollection_ReturnsEveryMemberWithFaceIndex
+              - FontFace_ReadFaces_CollectionWithDamagedMember_SkipsTheDamagedMember
+              - FontFace_ReadFaces_CollectionBeyondLimit_ReturnsFirst1024Faces
+              - FontFace_ReadFaces_File_ReturnsEveryFaceWithPath
+              - FontFace_Constructor_EmbeddedFace_HasIndexZeroAndNoFilePath
+
+          - id: Fonts-FontFace-Metadata
+            title: >-
+              The FontFace class shall report the subfamily name, the weight class, whether the font is fixed pitch, and
+              whether it is a serif design (or that this is unknown) from the font itself, and the style
+              flags of a face that is created from font data from the font and not from the caller.
+            justification: |
+              Selecting a face for a document by style needs these values, and reading them from the font is the only
+              way to describe a font that arrives without a catalog entry.
+            tests:
+              - FontFace_WeightClass_FontData_ReportsOs2WeightOrDefault
+              - FontFace_IsFixedPitch_FontData_FollowsPostTable
+              - FontFace_IsSerif_FontData_FollowsFamilyClassThenPanose
+              - FontFace_FromBytes_ValidFont_ReadsIdentityStyleAndMetadata
+              - FontFace_HeaderMembers_EmbeddedLiberationFaces_ReadFontHeader
+              - FontFace_Differential_BundledFonts_MatchIndependentReader
+              - FontFace_Differential_BundledFonts_IsSerifMatchesIndependentReader
+              - FontFace_Differential_SyntheticFonts_IsSerifMatchesIndependentReader
+              - FontFace_Differential_SyntheticFontWithoutOs2_IsSerifIsUnknown
+
+          - id: Fonts-FontFace-Embeddable
+            title: >-
+              The FontFace class shall report the raw embedding permission bits of the font and report that the font may
+              not be embedded when the bitmap-only bit is set, or when the restricted-license bit is set and neither the
+              preview-and-print bit nor the editable bit is (the least restrictive usage permission applies), and that
+              it may be embedded otherwise.
+            justification: |
+              A PDF writer must not embed a font whose license forbids it; the decision belongs with the font and is
+              made once, in one place. The OpenType specification lets fonts that set several usage bits (such as
+              fsType 14) be used under the least restrictive one, as PDF libraries do.
+            tests:
+              - FontFace_IsEmbeddable_FsTypeBits_LeastRestrictiveUsagePermissionApplies
+
+          - id: Fonts-FontFace-Coverage
+            title: >-
+              The FontFace class shall report whether the font has a glyph for a Unicode code point from its character
+              map, report no coverage for a value that is not a Unicode scalar value, for a font without a usable
+              character map, and for font data that cannot be read, never throw, and read the map once and cache it.
+            justification: |
+              Choosing the face that can draw a character is decided on every character of a document; the answer must
+              be cheap after the first call, must be wrong in the safe direction ("not covered") when a font is damaged,
+              and must never turn one broken candidate into a failure of the whole document.
+            tests:
+              - FontFace_Covers_CharacterMap_ReportsMappedCodePoints
+              - FontFace_Covers_InvalidCodePointsAndNoCharacterMap_ReturnsFalse
+              - FontFace_Covers_FileGoneAndBack_CachesSuccessAndRetriesFailure
+              - FontFace_Differential_BundledFonts_MatchIndependentReader
+              - FontFace_Differential_BundledFonts_NonScalarValuesAreNeverCovered
+              - FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers
+
+          - id: Fonts-FontFace-LazyHeader
+            title: >-
+              The FontFace class shall read the header members of an embedded face from its font resource on first use
+              and cache them, so that creating a face never reads the font, and shall report a resource that is not a
+              font as invalid data and a missing resource as an invalid operation.
+            justification: |
+              A font package creates a face for each of its fonts when it loads; reading every font then would cost
+              startup time that most applications never need, and a packaging defect must be reported as one.
+            tests:
+              - FontFace_HeaderMembers_EmbeddedLiberationFaces_ReadFontHeader
+              - FontFace_HeaderMembers_EmbeddedResourceIsNotFont_ThrowsInvalidDataAndCoversNothing
+              - FontFace_HeaderMembers_MissingResource_ThrowsInvalidOperationAndCoversNothing
+
+          - id: Fonts-FontFace-MalformedData
+            title: >-
+              The FontFace class shall report font data that is not a usable font, whatever the damage, as
+              InvalidDataException and as no other exception, including a face index that is not a face of the data, a
+              TrueType Collection whose header has a version that the format does not define, and a font file from
+              which no face can be read.
+            justification: |
+              Font data is untrusted input; callers must be able to handle "this is not a usable font" with one catch,
+              and no other failure (an index error, an overflow, an out-of-memory error, a hang) may escape a parser.
+            tests:
+              - FontFace_FromBytes_MalformedData_ThrowsInvalidDataException
+              - FontFace_ReadFaces_NoReadableFace_ThrowsInvalidDataException
+              - FontFace_FromFile_MalformedFile_ThrowsInvalidDataException
+              - FontFace_FromBytesAndReadFaces_Version1And2_ReturnTheFaces
+              - FontFace_FromBytesAndReadFaces_UnsupportedVersion_ThrowsInvalidDataException
+              - FontFace_FromFileAndReadFaces_Version1And2_ReturnTheFaces
+              - FontFace_FromFileAndReadFaces_UnsupportedVersion_ThrowsInvalidDataException
+              - FontFace_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData
+              - FontFace_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData
+              - FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers
+              - FontFace_Robustness_UndamagedBundledFonts_AreAccepted
+
+          - id: Fonts-FontFace-Identity
+            title: >-
+              The FontFace class shall be equal to another face (Equals, GetHashCode, IEquatable) when both have the
+              same face index, the same family (ignoring case), the same bold and italic flags, and the same font data:
+              the same embedded resource of the same assembly, the same file (the same absolute path, compared ignoring
+              case on Windows and macOS), or bytes of the same length and the same SHA-256 checksum, whichever array
+              they came from; shall not be equal for another face index, family, style, resource, file, or content, nor
+              for a face from a file and a face from bytes; and shall give a hash code of the face index, the family
+              (ignoring case), and the style that equal faces share.
+            justification: |
+              A consumer caches the objects of its renderer by face, and two copies of equal bytes under the same family
+              and style are one face. A file is never read to decide the sameness (it can change, and a comparison must
+              be cheap), so a file and bytes of equal content are different faces; the hash code never reads a file or
+              computes a checksum. The family and the style take part because they are what selection sees.
+            tests:
+              - FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace
+              - FontFace_Equals_BytesWithSameContent_AreEqualWithSameHash
+              - FontFace_Equals_Files_AreEqualByPathAndNeverEqualToBytes
+              - FontFace_Equals_CollectionMembers_AreDistinguishedByFaceIndex
+              - FontFace_Equals_EmbeddedFaces_AreEqualByResource
+              - FontFace_Equals_FamilyDifferingInCase_IsEqualWithSameHash
+              - FontFace_Equals_Style_IsPartOfTheIdentity
+              - FontFace_Equals_PathsDifferingInCase_FollowThePlatformRule
+              - FontFace_Equals_Resources_AreEqualByAssemblyAndName
+              - FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFace
+              - FontFace_Equals_NullAndOtherTypes_AreNotEqual
+
+          - id: Fonts-FontFace-IdentityCost
+            title: >-
+              The FontFace class shall compute the checksum of the bytes of a face once for its font data and not on
+              every comparison, never compute it, read a file, or throw in GetHashCode, and give every thread the same
+              answer when several threads compare or hash a face for the first time at the same moment.
+            justification: |
+              A renderer that caches a parsed font or an embedded PDF font keys its cache by the face; hashing a font on
+              every lookup would make the cache slower than the work it saves, and a hash code must be safe to compute
+              anywhere, also from several threads.
+            tests:
+              - FontFace_Equals_Bytes_ComputeTheChecksumLazilyAndOnce
+              - FontFace_GetHashCode_Bytes_NeverComputesTheChecksum
+              - FontFace_Equals_ConcurrentFirstUse_GivesTheSameAnswerOnEveryThread
+
+          - id: Fonts-FontFace-FamilyAlias
+            title: >-
+              The FontFace class shall return, from WithFamily, a face over the same font data with the family name that
+              the caller gave and every other property unchanged, shall keep the original family available as
+              OriginalFamily through any number of overrides, shall make the face another value than the original (the
+              family takes part in equality) over the same font data, and shall reject a null name with
+              ArgumentNullException and an empty or white-space name with ArgumentException.
+            justification: |
+              A font file rarely carries the family name that a document uses (a theme font that a style sheet calls
+              "Brand"); naming the face by the name of the document makes it selectable by that name without changing
+              the font, while the name that the font declares stays available for the caller that needs it.
+            tests:
+              - FontFace_WithFamily_ValidName_ReturnsTheSameFontUnderTheAlias
+              - FontFace_WithFamily_FileAndEmbeddedFaces_KeepTheirDescriptionAndTheOriginalFamily
+              - FontFace_WithFamily_SameName_ReturnsTheSameFace
+              - FontFace_WithFamily_InvalidName_ThrowsArgumentExceptions
+              - FontFace_WithFamily_Alias_IsAnotherValueOverTheSameData
+              - FontFace_WithFamily_InCollection_UsesTheAliasForUniqueness
+              - FontFace_IsSameData_FamilyAndStyleCopies_AreTheSameData
+
+          - id: Fonts-FontFace-StyleOverride
+            title: >-
+              The FontFace class shall return, from WithStyle, a face over the same font data with the bold and italic
+              flags that the caller gave and every other property unchanged, shall combine with WithFamily in either
+              order with the same result, and shall make every selection (the find in a collection, the match in a
+              family, the resolver, and the choice of a stage of a fallback chain for the style of a primary face) use
+              the overridden flags.
+            justification: |
+              A theme assigns the style of a font by the slot (regular, bold, italic, bold italic) in which the file is
+              listed, whatever the font file declares; the override lets the caller say so without altering the font and
+              without reading it again.
+            tests:
+              - FontFace_WithStyle_Flags_ReturnTheSameFontInTheGivenStyle
+              - FontFace_WithStyle_SameStyleOrFileFace_ReturnsTheSameFaceOrKeepsTheDescription
+              - FontFace_WithFamilyAndWithStyle_EitherOrder_GiveTheSameFace
+              - FontFace_WithStyle_Override_IsHonoredByFindAndFindInFamily
+              - FontFace_WithStyle_InCollection_UsesTheOverrideForUniqueness
+              - FontResolver_Resolve_AdditionalFacesWithStyleOverride_AreMatchedByTheOverride
+              - FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride

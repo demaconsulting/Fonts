@@ -26,6 +26,18 @@ package FontsDesignViews {
         expose FontsSystem;
     }
 
+    view SfntReadingView {
+        expose SfntReadingSubsystem;
+    }
+
+    view FontDiscoveryView {
+        expose FontDiscoverySubsystem;
+    }
+
+    view FontSelectionView {
+        expose FontSelectionSubsystem;
+    }
+
     view FontsLiberationView {
         expose FontsLiberationSystem;
     }

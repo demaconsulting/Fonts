@@ -147,3 +147,20 @@ sections:
           - Fonts-OTS-LintMark-Lint
           - Fonts-OTS-LintMark-Fix
           - Fonts-OTS-TextLint-SpellCheck
+
+      - id: Quality-FuzzTesting
+        title: >-
+          The font readers of untrusted font data shall be exercised by fuzz testing, and every defect found shall be
+          kept as a regression test.
+        tags: [quality]
+        justification: |
+          The library reads font files that it does not control: the table directory, the collection header, and the
+          head, maxp, hhea, name, OS/2, post, and cmap tables of any file a consumer passes to FontFace. Hand-written
+          tests only cover the inputs that someone thought of; fuzzing generates inputs that nobody thought of. The
+          evidence in the build is the replay of every committed seed through the same targets that the fuzzer drives
+          (SharpFuzz and LibFuzzer, run by fuzz/run.ps1 and by the scheduled fuzz workflow). This grouping requirement
+          links the fuzzing tools' OTS requirements to the quality root so they participate in orphan detection without
+          being falsely reported as disconnected from library functionality.
+        children:
+          - Fonts-OTS-SharpFuzz-Instrumentation
+          - Fonts-OTS-LibFuzzer-CrashDetection

@@ -6,24 +6,27 @@
 - **description**: DEMA Consulting's single source of bundled fonts. One repository builds six NuGet packages that share
   one version: `DemaConsulting.Fonts` (the core API, with no font data) and five font packages that embed the fonts as
   resources of their own assembly. The fonts are the upstream files under the SIL Open Font License 1.1 (Noto Sans is a
-  static instance that was cut from the upstream variable font, as its provenance document records),
-  each package ships the license text and a provenance document (source, version, SHA-256 of every file), and the
-  tests prove that the fonts parse as TrueType, match the recorded checksums, and cover the characters that the
-  packages promise. The API is small (`FontFace` and `FontCollection`); fallback and shaping stay in the consuming
-  libraries, such as PrintMark and CanvasNet.
+  static instance that was cut from the upstream variable font, as its provenance document records), each package ships
+  the license text and a provenance document (source, version, SHA-256 of every file), and the tests prove that the
+  fonts parse as TrueType, match the recorded checksums, and cover the characters that the packages promise. The core
+  API describes faces (`FontFace`, `FontCollection`), discovers fonts (`FontDirectoryScanner`, and, opt-in,
+  `SystemFontCatalog`), and selects fonts (`FontFallbackChain`, `GlyphFallback`, `FontResolver`): the selection of a
+  face moves into this library, shaping stays in the consuming libraries, such as PrintMark and CanvasNet. The readers
+  of untrusted input (font files and CSS font-family lists) are fuzzed (`fuzz/`, SharpFuzz and libFuzzer), and the
+  normal build replays the committed seeds.
 - **languages**: C#
-- **technologies**: .NET (`netstandard2.0`, `net8.0` to `net11.0`), NuGet, embedded resources, xUnit v3, SIL Open Font
+- **technologies**: .NET (`netstandard2.0`, `net10.0`, `net11.0`), NuGet, embedded resources, xUnit v3, SIL Open Font
   License 1.1 fonts (Liberation, Noto)
 - **packages**: NuGet packages `DemaConsulting.Fonts` (core API, no font data), `DemaConsulting.Fonts.Liberation`
   (12 faces: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic), `DemaConsulting.Fonts.NotoSymbols`
   (Noto Sans Symbols and Noto Sans Symbols 2), `DemaConsulting.Fonts.NotoMath` (Noto Sans Math),
   `DemaConsulting.Fonts.NotoSans` (Noto Sans Regular), and `DemaConsulting.Fonts.NotoEmoji` (monochrome Noto Emoji);
   libraries without a tool command, all released together with one shared version
-- **dotnet**: the core package targets `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` and `net11.0`; the font packages
+- **dotnet**: the core package targets `netstandard2.0`, `net10.0` and `net11.0`; the font packages
   target `netstandard2.0` only, so that the fonts are embedded once and not once per target framework; users need a
-  .NET Standard 2.0 runtime (tested on .NET Framework 4.8.1 and .NET 8 to 11)
+  .NET Standard 2.0 runtime (tested on .NET Framework 4.8.1, .NET 10 and .NET 11)
 - **tests**: xUnit v3 on Microsoft.Testing.Platform (`global.json` `test.runner`), multi-targeted `net481` (Windows
-  only), `net8.0`, `net9.0`, `net10.0` and `net11.0`; one test project per package
+  only), `net10.0` and `net11.0`; one test project per package
   (`test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.Fonts.Liberation.Tests/`, ...) with a system test file
   `{System}Tests.cs` (for example `FontsTests.cs`, `FontsLiberationTests.cs`) and one unit test file per unit
   (for example `FontFaceTests.cs`, `LiberationFontsTests.cs`); the runtime OTS items (the fonts) are verified by
@@ -54,7 +57,7 @@
 │   └── verification/
 ├── src/
 │   ├── Directory.Build.props           # settings shared by every package
-│   ├── DemaConsulting.Fonts/           # core API (FontFace, FontCollection); no font data
+│   ├── DemaConsulting.Fonts/           # core API (faces, discovery, font selection); no font data
 │   ├── DemaConsulting.Fonts.Liberation/   # the 12 Liberation faces
 │   ├── DemaConsulting.Fonts.NotoSymbols/  # Noto Sans Symbols and Noto Sans Symbols 2
 │   ├── DemaConsulting.Fonts.NotoMath/     # Noto Sans Math
@@ -69,6 +72,8 @@
     ├── DemaConsulting.Fonts.NotoEmoji.Tests/
     └── OtsSoftwareTests/               # integration tests of the runtime OTS items (the fonts)
 ```
+
+The fuzz harness (`fuzz/`, SharpFuzz and libFuzzer) is outside the solution; see `fuzz/README.md`.
 
 Each font package keeps its font files, license text, and provenance document under `thirdparty/` in its project
 folder; they are embedded in the assembly and the license and provenance files are also packed under `licenses/`.

@@ -1,0 +1,38 @@
+---
+# SharpFuzz OTS Software Requirements
+#
+# Requirements for the SharpFuzz instrumentation tool and library used to fuzz the font readers of DemaConsulting.Fonts.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: SharpFuzz Requirements
+        requirements:
+          - id: Fonts-OTS-SharpFuzz-Instrumentation
+            title: >-
+              SharpFuzz shall instrument the DemaConsulting.Fonts assembly so that a coverage-guided fuzzer can drive
+              the font reader entry points.
+            justification: |
+              Coverage-guided fuzzing finds the inputs that crash, hang, or exhaust a parser only when the fuzzer can
+              see which branches an input reaches. The SharpFuzz command line tool rewrites the DemaConsulting.Fonts
+              assembly to report that coverage, and the SharpFuzz library connects a fuzz target to the fuzzing driver.
+              The tool has no self-validation and runs only when a developer runs fuzz/run.ps1 and in the scheduled
+              fuzz workflow, so the evidence that the build records is that every fuzz target, the code that SharpFuzz
+              instruments, runs over its committed corpus without a defect, and that no target is left without a corpus.
+              The documented self-test procedure (fuzz/run.ps1 -Mode SelfTest, run by the scheduled workflow) adds CI
+              evidence that the instrumented assembly reports coverage to the driver; it is not a ReqStream test result.
+            tags: [ots]
+            # Test IDs below are the repository's own tests (Fuzz/FuzzCorpusReplayTests.cs in the core test project),
+            # which compile the fuzz targets into the test assembly and replay the committed seed corpora. Each ID
+            # matches a TestCase Name in the test TRX output (artifacts/**/*.trx in CI); ReqStream consumes the
+            # artifacts/**/*.trx glob.
+            tests:
+              - FuzzCorpus_Replay_Face_EveryInputIsHandled
+              - FuzzCorpus_Replay_Collection_EveryInputIsHandled
+              - FuzzCorpus_Replay_File_EveryInputIsHandled
+              - FuzzCorpus_Replay_Families_EveryInputIsHandled
+              - FuzzCorpus_Targets_EveryTargetHasSeeds
+              - FuzzCorpus_Seeds_Face_IncludeEveryBundledFont
+              - FuzzCorpus_Seeds_Collection_IncludeReadableCollections
+              - FuzzCorpus_Replay_TargetThrows_ReportsDefectNamingSeed
+              - FuzzCorpus_Replay_NotAFont_IsHandled

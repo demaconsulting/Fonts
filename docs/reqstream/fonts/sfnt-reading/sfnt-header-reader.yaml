@@ -1,0 +1,121 @@
+---
+# Software Unit Requirements for SfntHeaderReader
+#
+# These requirements describe the design-level behavior of the SfntHeaderReader unit (internal): the reading of the
+# face count, the identity and style, and the cmap table of a face from a seekable stream, reading only header data.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: SfntReading Requirements
+        sections:
+          - title: SfntHeaderReader Requirements
+            requirements:
+              - id: Fonts-SfntHeaderReader-FaceCount
+                title: >-
+                  The SfntHeaderReader unit shall report the number of faces of a TrueType Collection from its header,
+                  and one face for a font file that is not a collection, also when the stream is shorter than a header.
+                justification: |
+                  A font file may hold several faces and every one must be addressable; a file that is not a collection
+                  is a single face, and what is wrong with a file that is too short is reported when its face is read.
+                tests:
+                  - SfntHeaderReader_GetFaceCount_NonCollection_ReturnsOne
+                  - SfntHeaderReader_ReadFace_CollectionFaces_AreReadIndependently
+
+              - id: Fonts-SfntHeaderReader-Metadata
+                title: >-
+                  The SfntHeaderReader unit shall read from a seekable stream, for a given face, the family and
+                  subfamily names, whether the face is bold, italic, or fixed pitch, its weight class, its embedding
+                  permission, and its serif class, for faces with TrueType and with CFF outlines, with each face of a
+                  collection read from its own tables, whatever the position of the stream, and with the optional tables
+                  name, OS/2, and post treated as absent information when they are missing or short.
+                justification: |
+                  Listing and choosing fonts needs only this information; reading it from the headers is what makes it
+                  possible to describe thousands of installed fonts without loading their outlines.
+                tests:
+                  - SfntHeaderReader_ReadFace_ValidFace_ReturnsNamesAndStyle
+                  - SfntHeaderReader_ReadFace_CffFace_IsAccepted
+                  - SfntHeaderReader_ReadFace_OnlyRequiredTables_ReturnsDefaults
+                  - SfntHeaderReader_ReadFace_StyleFromSeveralTables_AreCombined
+                  - SfntHeaderReader_ReadFace_ShortOs2AndPostTables_AreReadAsFarAsTheyGo
+                  - SfntHeaderReader_ReadFace_CollectionFaces_AreReadIndependently
+                  - SfntHeaderReader_ReadFace_StreamPositionAnywhere_GivesSameResult
+
+              - id: Fonts-SfntHeaderReader-Usability
+                title: >-
+                  The SfntHeaderReader unit shall throw InvalidDataException for a face that lacks one of the tables
+                  that a usable font needs (head, maxp, hhea, hmtx, and loca with glyf unless the sfntVersion is OTTO),
+                  that has an OTTO version without a CFF table, that has a head table that is too short or has no design
+                  units per em, that has an invalid loca format with TrueType outlines, or that has a maxp table that
+                  does not match the outline flavor that its sfntVersion declares (OTTO is CFF outlines, 0x00010000 and
+                  true are TrueType outlines, whether or not the font also has a CFF table).
+                justification: |
+                  A file that parses as a container but lacks the core tables is not a font that can be used; refusing
+                  it when it is listed keeps broken files out of the choices that a user is offered. The outline flavor
+                  is what the sfntVersion declares, so a stray CFF table cannot turn a TrueType font into one that is
+                  accepted without its glyf and loca tables.
+                tests:
+                  - SfntHeaderReader_ReadFace_MissingRequiredTable_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_OttoWithoutCffTable_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_TrueTypeVersionWithCffTableButNoGlyf_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_TrueTypeWithStrayCffTable_IsReadAsTrueType
+                  - SfntHeaderReader_ReadFace_OttoWithCffTable_IsReadAsCff
+                  - SfntHeaderReader_ReadFace_ZeroUnitsPerEm_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_ShortHeadTable_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_InvalidIndexToLocFormat_RejectedForTrueTypeOnly
+                  - SfntHeaderReader_ReadFace_InconsistentMaxp_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_OneFaceMalformedInCollection_OtherFaceStillReadable
+
+              - id: Fonts-SfntHeaderReader-CollectionVersion
+                title: >-
+                  The SfntHeaderReader unit shall read the faces of a TrueType Collection whose header has version 1.0
+                  or version 2.0, and shall throw InvalidDataException, for the face count and for every face, when the
+                  header has any other version or a version 2.0 header lacks its digital-signature fields.
+                justification: |
+                  The stream reader is the path that every file takes; it must refuse the collections that the format
+                  does not define exactly as the in-memory reader does, or the same bytes would be a font on one path
+                  and not on the other.
+                tests:
+                  - SfntHeaderReader_Version1And2_CountsAndReadsFaces
+                  - SfntHeaderReader_UnsupportedVersion_ThrowsInvalidDataException
+                  - SfntHeaderReader_Version2WithoutSignatureFields_ThrowsInvalidDataException
+
+              - id: Fonts-SfntHeaderReader-Coverage
+                title: >-
+                  The SfntHeaderReader unit shall read and parse the cmap table of a given face (each face of a
+                  collection from its own table), shall give the empty table for a face without a cmap table or with one
+                  longer than 4 MiB, and shall need only a valid table directory for it.
+                justification: |
+                  The coverage of a face is read on demand and separately from its identity, because it is the largest
+                  header table and few callers need it; a table of an absurd size must not be allocated.
+                tests:
+                  - SfntHeaderReader_ReadCmapTable_FaceWithCmap_ReturnsLookup
+                  - SfntHeaderReader_ReadCmapTable_FaceWithoutCmap_ReturnsEmptyTable
+                  - SfntHeaderReader_ReadCmapTable_TableAtAndBeyondBound_ReadAndIgnored
+                  - SfntHeaderReader_ReadCmapTable_CollectionFaces_AreReadIndependently
+                  - SfntHeaderReader_ReadCmapTable_StructurallyValidFaceWithoutRequiredTables_StillReadsCmap
+
+              - id: Fonts-SfntHeaderReader-Malformed
+                title: >-
+                  The SfntHeaderReader unit shall throw InvalidDataException, before sizing any buffer from a declared
+                  value, for a stream whose offset table, table directory, or collection header is truncated or
+                  inconsistent, whose version is unknown, whose table lies outside the file, whose face index or face
+                  offset is outside the file, whose name table is longer than 1 MiB, or that ends before data that its
+                  own headers declare, and ArgumentNullException for a null stream, and shall allocate nothing in
+                  proportion to a declared collection face count.
+                justification: |
+                  The stream is untrusted input; a declared count, offset, or length must never decide how much memory
+                  is allocated, and a file that is cut off must be reported as a damaged font and not as an
+                  end-of-stream error that a caller cannot tell from a bug.
+                tests:
+                  - SfntHeaderReader_GetFaceCount_MalformedCollectionHeader_ThrowsInvalidDataException
+                  - TtcFaceCount_HugeDeclaredCountInTinyFile_IsRejectedWithoutLargeAllocation
+                  - TtcFaceCount_DeclaredCountAboveCapThatFitsInData_IsCappedWithoutLargeAllocation
+                  - SfntHeaderReader_ReadFace_FaceOffsetBeyondFile_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_MalformedDirectory_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_NonZeroFaceIndexForPlainFont_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_FaceIndexOutsideCollection_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_NameTableAtAndBeyondBound_AcceptedAndRejected
+                  - SfntHeaderReader_ReadFace_StreamEndsBeforeItsLength_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadCmapTable_MalformedDirectory_ThrowsInvalidDataException
+                  - SfntHeaderReader_NullStream_ThrowsArgumentNullException

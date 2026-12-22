@@ -1,0 +1,135 @@
+---
+# Software Unit Requirements for CmapTable
+#
+# These requirements describe the design-level behavior of the CmapTable unit (internal): the mapping of Unicode code
+# points to glyphs, and so the character coverage of a face, read from the cmap table.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: SfntReading Requirements
+        sections:
+          - title: CmapTable Requirements
+            requirements:
+              - id: Fonts-CmapTable-Lookup
+                title: >-
+                  The CmapTable unit shall map a Unicode code point to the glyph index that a format 4 (BMP) or a format
+                  12 (full repertoire) subtable of the cmap table assigns to it, including the glyph id array of format
+                  4 and the consecutive glyphs of a format 12 group, and shall map a code point that is not assigned to
+                  glyph 0.
+                justification: |
+                  The cmap table is the font's own statement of which characters it can draw; every decision about
+                  whether a face covers a character, or about which face to use instead, rests on this mapping.
+                tests:
+                  - CmapTable_Format4_BmpLookup_ReturnsMappedGlyphIndex
+                  - CmapTable_Format4_UnmappedCodepoint_ReturnsZero
+                  - CmapTable_Format4_IdRangeOffsetIntoGlyphIdArray_ReturnsArrayGlyphPlusDelta
+                  - CmapTable_Format12_SupplementaryPlaneLookup_ReturnsMappedGlyphIndex
+                  - CmapTable_Format12_GroupRange_ReturnsOffsetGlyphIndex
+                  - CmapTable_Format4_ManySegments_LookupAgreesWithReferenceMap
+                  - CmapTable_Parse_TableAtNonZeroOffset_ResolvesGlyphs
+                  - CmapTable_Empty_GetGlyphIndexReturnsZero
+
+              - id: Fonts-CmapTable-Selection
+                title: >-
+                  The CmapTable unit shall use the first usable subtable in the order Windows full repertoire (format
+                  12), Unicode platform format 12, Windows Unicode BMP, Unicode platform BMP, any other Unicode platform
+                  format 4, and Windows Symbol, shall try subtables of equal priority in table order, shall ignore every
+                  other platform, encoding, and format, and shall resolve a plain 8-bit code through U+F000 to U+F0FF
+                  only when the subtable is used through its Windows Symbol record, and not when another record of
+                  the table that has a better priority uses the same subtable.
+                justification: |
+                  Fonts carry several subtables for the same characters; the choice must prefer the richest Unicode
+                  encoding and be deterministic, and a symbol font (such as a bullet or dingbat font) is addressed with
+                  plain codes although it stores its glyphs in the private use area; a Unicode font that happens to
+                  share its subtable with a symbol record must not have its plain characters mapped onto private use
+                  glyphs.
+                tests:
+                  - CmapTable_Platform3Encoding10Format12_HighestPriority_ReturnsMappedGlyphIndex
+                  - CmapTable_SeveralSubtables_SelectsByPriority
+                  - CmapTable_EqualPriority_FirstRecordInTableOrderWins
+                  - CmapTable_NoSupportedSubtable_GetGlyphIndexReturnsZero
+                  - CmapTable_UnrecognizedSubtableFormat_GetGlyphIndexReturnsZero
+                  - CmapTable_SymbolSubtable_PlainEightBitCodeResolvesViaPrivateUseArea
+                  - CmapTable_SymbolSubtable_OutOfRangeCodesNotRemappedAndDirectHitWins
+                  - CmapTable_SymbolAndUnicodeSubtables_PrefersUnicodeSubtable
+                  - CmapTable_SharedSubtable_UnicodeRecordSelected_IsNotInterpretedAsSymbol
+                  - CmapTable_SharedSubtable_OnlySymbolRecord_IsInterpretedAsSymbol
+                  - CmapTable_UnusableUnicodeRecord_SymbolRecordSelected_IsInterpretedAsSymbol
+
+              - id: Fonts-CmapTable-Coverage
+                title: >-
+                  The CmapTable unit shall report a code point as covered when it maps to a glyph other than glyph 0,
+                  and shall report a value that is not a Unicode scalar value (negative, above U+10FFFF, or a surrogate)
+                  as not covered, whatever the table says.
+                justification: |
+                  Coverage is the question that fallback and font selection ask: "can this face draw this character";
+                  glyph 0 is the missing-character glyph, so mapping to it is no coverage, and callers must be able to
+                  pass any integer without an exception.
+                tests:
+                  - CmapTable_Covers_MappedAndUnmappedCodepoints_ReportsCoverage
+                  - CmapTable_Covers_NotAUnicodeScalarValue_ReturnsFalse
+                  - CmapTable_Covers_SymbolSubtableAndEmptyTable_FollowGlyphLookup
+                  - CmapTable_Covers_CodepointMappedToNotdef_ReturnsFalse
+
+              - id: Fonts-CmapTable-Validation
+                title: >-
+                  The CmapTable unit shall reject, and then try the next subtable instead of, a format 4 subtable whose
+                  segment count is odd or zero, whose segments are out of order, overlap, or have a start above their
+                  end, whose last segment is not the 0xFFFF terminator, that reads past its declared length, or whose
+                  glyph id address lies outside the glyph id array, and a format 12 subtable whose groups overlap, have
+                  a start above their end, or end above U+10FFFF.
+                justification: |
+                  A subtable that breaks the rules of the format cannot be searched correctly; using it would return
+                  glyph indices that come from garbage, so it must be refused and a valid subtable of lower priority
+                  may be used.
+                tests:
+                  - CmapTable_Format4_DeclaredLengthShorterThanEnclosingTable_IsRejected
+                  - CmapTable_Format4_OddSegCountX2_IsRejected
+                  - CmapTable_Format4_ZeroSegments_IsRejected
+                  - CmapTable_Format4_SegmentStartCodeExceedsEndCode_IsRejected
+                  - CmapTable_Format4_SegmentsNotStrictlyIncreasing_IsRejected
+                  - CmapTable_Format4_MissingTerminatorSegment_IsRejected
+                  - CmapTable_Format4_TerminatorStartCodeNotFFFF_IsRejected
+                  - CmapTable_Format4_OverlappingSegmentsWithIncreasingEndCode_IsRejected
+                  - CmapTable_Format4_IdRangeOffsetPointsBackward_ReturnsZero
+                  - CmapTable_Format12_GroupsOverlap_IsRejected
+                  - CmapTable_Format12_GroupStartExceedsEnd_IsRejected
+                  - CmapTable_Format12_GroupEndCodeExceedsMaxUnicodeCodepoint_IsRejected
+
+              - id: Fonts-CmapTable-Bounds
+                title: >-
+                  The CmapTable unit shall bound its work and memory whatever the table declares: it shall reject a
+                  format 12 subtable of more than 65536 groups, shall try at most 32 distinct subtables (and each
+                  subtable once however many records name it), and shall compute every offset, address, and glyph index
+                  in arithmetic that cannot overflow.
+                justification: |
+                  The cmap table is untrusted input; a count or an offset that the file declares must never decide how
+                  much is allocated, how long parsing takes, or whether a bounds check can be defeated by an integer
+                  overflow.
+                tests:
+                  - CmapTable_Format12_NumGroupsExceedsCap_IsRejected
+                  - CmapTable_Format12_NumGroupsAtCap_IsAccepted
+                  - CmapTable_Parse_ManyRecordsPointingAtOneMalformedSubtable_ReturnsEmpty
+                  - CmapTable_Parse_MoreFailingSubtablesThanTheBound_StopsTrying
+                  - CmapTable_SubtableOffsetNearIntMaxValue_GetGlyphIndexReturnsZero
+                  - CmapTable_Format4_GlyphIndexAddressArithmeticOverflow_ReturnsZero
+                  - CmapTable_Format4_GlyphIndexAddressBoundaries_AreInclusiveStartAndExclusiveEnd
+                  - CmapTable_Format4_OffsetChainArithmeticOverflow_ReturnsZero
+                  - CmapTable_Format4_OffsetChainForNormalSubtable_ReturnsPositions
+                  - CmapTable_Format12_StartGlyphIdPlusOffsetOverflowsUInt32_ReturnsZero
+
+              - id: Fonts-CmapTable-Tolerance
+                title: >-
+                  The CmapTable unit shall treat a table that is shorter than its header or whose subtable offsets lie
+                  outside the table as having no usable subtable (every code point maps to glyph 0 and is not covered),
+                  and shall reject a null array with ArgumentNullException and a table range outside the data with
+                  ArgumentOutOfRangeException.
+                justification: |
+                  The cmap table of a font that cannot be used for lookup must not make the font unreadable or throw; a
+                  face without usable coverage is simply a face that covers nothing.
+                tests:
+                  - CmapTable_TruncatedTable_GetGlyphIndexReturnsZero
+                  - CmapTable_MalformedSubtableOffset_GetGlyphIndexReturnsZero
+                  - CmapTable_Parse_NullData_ThrowsArgumentNullException
+                  - CmapTable_Parse_RangeOutsideData_ThrowsArgumentOutOfRangeException

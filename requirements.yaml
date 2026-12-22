@@ -11,6 +11,20 @@ includes:
   - docs/reqstream/fonts.yaml
   - docs/reqstream/fonts/font-face.yaml
   - docs/reqstream/fonts/font-collection.yaml
+  - docs/reqstream/fonts/sfnt-reading.yaml
+  - docs/reqstream/fonts/sfnt-reading/sfnt-container.yaml
+  - docs/reqstream/fonts/sfnt-reading/name-table.yaml
+  - docs/reqstream/fonts/sfnt-reading/style-table.yaml
+  - docs/reqstream/fonts/sfnt-reading/cmap-table.yaml
+  - docs/reqstream/fonts/sfnt-reading/sfnt-header-reader.yaml
+  - docs/reqstream/fonts/font-discovery.yaml
+  - docs/reqstream/fonts/font-discovery/font-directory-scanner.yaml
+  - docs/reqstream/fonts/font-discovery/system-font-catalog.yaml
+  - docs/reqstream/fonts/font-selection.yaml
+  - docs/reqstream/fonts/font-selection/generic-font-families.yaml
+  - docs/reqstream/fonts/font-selection/font-fallback-chain.yaml
+  - docs/reqstream/fonts/font-selection/glyph-fallback.yaml
+  - docs/reqstream/fonts/font-selection/font-resolver.yaml
   - docs/reqstream/fonts/platform-requirements.yaml
   - docs/reqstream/fonts-liberation.yaml
   - docs/reqstream/fonts-liberation/liberation-fonts.yaml
@@ -44,3 +58,5 @@ includes:
   - docs/reqstream/ots/tools/sonarscanner.yaml
   - docs/reqstream/ots/tools/textlint.yaml
   - docs/reqstream/ots/tools/yamllint.yaml
+  - docs/reqstream/ots/tools/sharpfuzz.yaml
+  - docs/reqstream/ots/tools/libfuzzer.yaml

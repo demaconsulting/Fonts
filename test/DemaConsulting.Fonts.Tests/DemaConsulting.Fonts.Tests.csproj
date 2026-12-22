@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <!-- Build Configuration -->
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net481;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
-    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net481;net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0;net11.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -48,7 +48,7 @@
   </ItemGroup>
 
   <!-- Transitive Dependency Pins -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net481' Or '$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net9.0'">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net481'">
     <!-- Pinned for CVE-2026-128145 (GHSA-jhxf-6qff-p2jg): coverlet.MTP brings in a vulnerable System.Text.Json 10.0.12.
          Remove once it depends on a patched version. -->
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
@@ -76,12 +76,36 @@
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
   </ItemGroup>
 
+  <!-- The font packages: used only as a source of real fonts for the robustness tests of the font readers (the bundled
+       fonts are the seeds that are truncated and corrupted); every unit test uses synthetic fonts or the sample files. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.Liberation\DemaConsulting.Fonts.Liberation.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoEmoji\DemaConsulting.Fonts.NotoEmoji.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoMath\DemaConsulting.Fonts.NotoMath.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSans\DemaConsulting.Fonts.NotoSans.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSymbols\DemaConsulting.Fonts.NotoSymbols.csproj" />
+  </ItemGroup>
+
   <!-- Sample font data: tiny stand-ins (not fonts) that the tests embed in this assembly, so that the core library is
        tested without any font package. The tests know the length and SHA-256 of each file. -->
   <ItemGroup>
     <EmbeddedResource Include="TestData\*.bin" LogicalName="DemaConsulting.Fonts.Tests.TestData.%(Filename)%(Extension)" />
     <EmbeddedResource Include="TestData\License.txt" LogicalName="DemaConsulting.Fonts.Tests.TestData.License.txt" />
     <EmbeddedResource Include="TestData\Provenance.md" LogicalName="DemaConsulting.Fonts.Tests.TestData.Provenance.md" />
+  </ItemGroup>
+
+  <!-- Shared test support (the synthetic font builder, the minimal TrueType reader, the checksum helpers, and the
+       first-access probe) -->
+  <ItemGroup>
+    <Compile Include="..\TestSupport\*.cs" Link="TestSupport\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Fuzz corpus replay: the fuzz targets (the code that SharpFuzz instruments and libFuzzer drives) are compiled into
+       this assembly, and every committed seed is copied next to it, so that the normal build replays the corpora
+       without a fuzzer (Fuzz/FuzzCorpusReplayTests.cs). The harness executable itself is not part of any build. -->
+  <ItemGroup>
+    <Compile Include="..\..\fuzz\DemaConsulting.Fonts.Fuzz\Targets\*.cs" Link="Fuzz\Targets\%(Filename)%(Extension)" />
+    <None Include="..\..\fuzz\corpus\**\*.seed" Link="Fuzz\Corpus\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

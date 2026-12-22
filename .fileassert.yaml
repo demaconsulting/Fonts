@@ -55,11 +55,105 @@ tests:
               max: 1
               text:
                 - contains: "public sealed class FontFace"
+                - contains: "[FromFile(string path, int faceIndex = 0)](FontFace/FromFile.md)"
+                - contains: "[FromBytes(byte[] data, string name, int faceIndex = 0)](FontFace/FromBytes.md)"
+                - contains: "[ReadFaces (2 overloads)](FontFace/ReadFaces.md)"
+                - contains: "[Covers(int codePoint)](FontFace/Covers.md)"
+                - contains: "public sealed class FontFace : IEquatable<FontFace>"
+                - contains: "[WithFamily(string family)](FontFace/WithFamily.md)"
+                - contains: "[WithStyle(bool bold, bool italic)](FontFace/WithStyle.md)"
+                - contains: "[OriginalFamily](FontFace/OriginalFamily.md)"
+                - contains: "[Equals (2 overloads)](FontFace/Equals.md)"
             - pattern: "api/DemaConsulting.Fonts/FontCollection.md"
               min: 1
               max: 1
               text:
                 - contains: "public sealed class FontCollection"
+            - pattern: "api/DemaConsulting.Fonts/FontDirectoryScanner.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class FontDirectoryScanner"
+            - pattern: "api/DemaConsulting.Fonts/FontScanLimits.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public sealed record FontScanLimits"
+            - pattern: "api/DemaConsulting.Fonts/SystemFontCatalog.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class SystemFontCatalog"
+                - contains: "System fonts are opt-in"
+                - contains: "[Faces](SystemFontCatalog/Faces.md)"
+                - contains: "embeddableOnly: true"
+            - pattern: "api/DemaConsulting.Fonts/GenericFontFamilies.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class GenericFontFamilies"
+                - contains: "](GenericFontFamilies/SplitFamilyList.md)"
+                - contains: "](GenericFontFamilies/TryClassify.md)"
+            - pattern: "api/DemaConsulting.Fonts/GlyphResolution.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public readonly record struct GlyphResolution"
+            - pattern: "api/DemaConsulting.Fonts/GlyphRun.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public readonly record struct GlyphRun"
+            - pattern: "api/DemaConsulting.Fonts/GlyphFallback.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class GlyphFallback"
+                - contains: "](GlyphFallback/Resolve.md)"
+                - contains: "](GlyphFallback/FindMissing.md)"
+                - contains: "](GlyphFallback/SplitRuns.md)"
+                - contains: "FindMissing(primary"
+            - pattern: "api/DemaConsulting.Fonts/FontFallbackChain.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public sealed class FontFallbackChain"
+                - contains: "](FontFallbackChain/CreateStandard.md)"
+                - contains: "](FontFallbackChain/Append.md)"
+                - contains: "](FontFallbackChain/GetCandidates.md)"
+                - contains: "FontFallbackChain.CreateStandard("
+            - pattern: "api/DemaConsulting.Fonts/FontSource.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public enum FontSource"
+                - contains: "[AdditionalFace](FontSource/AdditionalFace.md)"
+            - pattern: "api/DemaConsulting.Fonts/ResolvedFont.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public sealed record ResolvedFont"
+            - pattern: "api/DemaConsulting.Fonts/FontResolverOptions.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public sealed record FontResolverOptions"
+                - contains: "[UseSystemFonts](FontResolverOptions/UseSystemFonts.md)"
+                - contains: "[AdditionalFaces](FontResolverOptions/AdditionalFaces.md)"
+                - contains: "[EmbeddableOnly](FontResolverOptions/EmbeddableOnly.md)"
+                - contains: "[MaxCachedRequests](FontResolverOptions/MaxCachedRequests.md)"
+            - pattern: "api/DemaConsulting.Fonts/FontResolver.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public sealed class FontResolver"
+                - contains: "](FontResolver/Resolve.md)"
+                - contains: "System fonts are opt-in"
+                - contains: "The cache is bounded"
+                - contains: "UseSystemFonts = true, EmbeddableOnly = true"
+                - contains: "AdditionalFaces = brandFaces"
+                - contains: "Brand, Arial, sans-serif"
+                - contains: "GlyphFallback.SplitRuns(brand.Face"
             - pattern: "api/**/*.md"
               min: 5
       - pattern: "src/DemaConsulting.Fonts.Liberation/bin/Release/DemaConsulting.Fonts.Liberation.*.nupkg"
@@ -315,14 +409,10 @@ tests:
         count: 1
         zip:
           files:
-            # One assembly and one XML documentation file for each of the five target frameworks, and nothing else
+            # One assembly and one XML documentation file for each of the three target frameworks, and nothing else
             - pattern: "lib/**"
-              count: 10
+              count: 6
             - pattern: "lib/netstandard2.0/DemaConsulting.Fonts.dll"
-              count: 1
-            - pattern: "lib/net8.0/DemaConsulting.Fonts.dll"
-              count: 1
-            - pattern: "lib/net9.0/DemaConsulting.Fonts.dll"
               count: 1
             - pattern: "lib/net10.0/DemaConsulting.Fonts.dll"
               count: 1
@@ -330,7 +420,7 @@ tests:
               count: 1
             # No font data: the core library is code only, far smaller than any font
             - pattern: "lib/**/*.dll"
-              count: 5
+              count: 3
               max-size: 1000000
             - pattern: "**/*.ttf"
               count: 0

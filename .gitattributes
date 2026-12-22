@@ -10,6 +10,10 @@
 *.woff2 binary
 *.bin binary
 
+# Fuzz seed corpora are inputs, byte for byte (font files, and damaged ones on purpose); they must never be rewritten.
+fuzz/corpus/** binary
+fuzz/crashes/** binary
+
 # The bundled upstream license files are shipped and embedded byte for byte as the upstream projects publish them
 # (including their line endings), and their SHA-256 checksums are recorded in the provenance documents. Git must never
 # normalize them.

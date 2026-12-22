@@ -10,9 +10,9 @@ unmodified TrueType files embedded in the assembly, with the license text and a 
 dotnet add package DemaConsulting.Fonts.Liberation
 ```
 
-Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`. It
+Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 10 and 11) and depends on `DemaConsulting.Fonts`. It
 targets .NET Standard 2.0 only, on purpose: the fonts are embedded in the assembly, so every additional target framework
-would embed another copy and multiply the package size (about 2.5 MB now, about 12 MB with the five target frameworks
+would embed another copy and multiply the package size (about 2.5 MB now, about 7.5 MB with the three target frameworks
 of the core package).
 
 ## Getting Started
@@ -51,6 +51,26 @@ string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " I
 Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
 // pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
 ```
+
+## Coverage
+
+Which characters a face has is a property of the font, and `FontFace.Covers(codePoint)` is the authoritative
+per-code-point query (it reads the character map of the font); the list below is a guide to the Unicode blocks, measured
+from the character maps of the 12 faces against the Unicode data of the .NET runtime (the counts are assigned characters
+of the block without controls, so the figures are approximate). The package promises only that every face maps the
+printable ASCII characters (U+0020 to U+007E).
+
+- **All, or nearly all**: Basic Latin, Latin-1 Supplement, Latin Extended-A, Latin Extended-B (every character in at
+  least one face, all but one in every face), IPA Extensions, Spacing Modifier Letters, Combining Diacritical Marks,
+  Cyrillic, Phonetic Extensions and their Supplement, Greek Extended, Latin Extended Additional (247 of 256), Greek and
+  Coptic (127 of 135), and Hebrew (87 of 88)
+- **Partly**: Cyrillic Supplement (24 of 48), General Punctuation (57 of 111), Superscripts and Subscripts (22 of 42),
+  Currency Symbols (23 of 33), Latin Extended-C (21 of 32), Alphabetic Presentation Forms (48 of 58, the Latin
+  ligatures), Box Drawing (40 of 128), Geometric Shapes (24 of 96), Block Elements (8 of 32), Miscellaneous Symbols (21
+  of 256), and a few characters each of Letterlike Symbols, Number Forms, Arrows, Mathematical Operators, and
+  Miscellaneous Technical
+- **None**: scripts other than Latin, Greek, Cyrillic, and Hebrew (no Arabic, Indic, Thai, or CJK), and no emoji; the
+  other font packages and `FontFallbackChain` cover symbols and emoji
 
 ## Fonts and License
 

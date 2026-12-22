@@ -25,10 +25,17 @@ Fonts provides:
 - 🔤 **Liberation Fonts**: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic (12 faces)
 - 🧩 **Noto Fonts**: Noto Sans, Noto Sans Math, Noto Sans Symbols and Symbols 2, and monochrome Noto Emoji in separate
   packages, so an application takes only the fonts it needs
-- 🧱 **Small Core API**: `FontFace` (family, style, file name, license, length, SHA-256, read-only stream) and
-  `FontCollection` (faces, `Find` by family and style, license text, provenance)
+- 🧱 **Small Core API**: `FontFace` (family, style, file name, license, length, SHA-256, read-only stream; for a font
+  from a package, from a file, or from bytes: weight, serif, fixed pitch, embedding permission, and which characters it
+  covers) and `FontCollection` (faces, `Find` by family and style, license text, provenance)
 - 📦 **Embedded Resources**: the fonts are resources of the package assembly, so no file-system access or installed
   fonts are needed
+- 🔎 **Font Discovery**: `FontDirectoryScanner` describes the fonts of a folder (deterministic, bounded, link-safe);
+  installed system fonts are **opt-in** through `SystemFontCatalog`, never used unless your code asks, optionally only
+  fonts whose license allows embedding
+- 🔀 **Font Selection**: `FontFallbackChain` assembles the fonts you ship into one deterministic fallback chain
+  (Liberation, Noto Sans, Math, Symbols, Emoji), `GlyphFallback` finds the face that draws a character the chosen face
+  lacks, and `FontResolver` resolves a CSS `font-family` list to a face; selection only, shaping stays in your renderer
 - 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream
   variable font, and its provenance says so); tests prove the SHA-256 of every file
 - 📜 **License and Provenance Included**: the SIL Open Font License text and a provenance document ship in every font
@@ -49,20 +56,21 @@ All packages share one version, so a font package always depends on the core pac
 
 | Package | Contents | License |
 | --- | --- | --- |
-| [DemaConsulting.Fonts][core] | Core API (`FontFace`, `FontCollection`); no font data | MIT |
+| [DemaConsulting.Fonts][core] | Core API (faces, collections, discovery, font selection); no font data | MIT |
 | [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1-RFN |
 | [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math (Regular; version 3.000) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji, monochrome (version 3.006) | OFL-1.1-no-RFN |
 
-The packages stay pure data with a minimal API: they give you the font files and their license and provenance. Choosing
-a fallback font for a missing character, shaping text, and measuring glyphs stay in the consuming library.
+The font packages are pure data. The core package selects fonts for you (the fallback order, the face that draws a
+character, a CSS font-family list resolved to a face); shaping text and measuring glyphs stay in the consuming library.
 
 ## Installation
 
-The core package targets .NET Standard 2.0 and .NET 8 or later; the font packages target .NET Standard 2.0 (so each font
-is embedded once). Everything is tested on .NET Framework 4.8.1 and .NET 8 or later. Consumers need no particular SDK;
+The core package targets .NET Standard 2.0, .NET 10, and .NET 11; the font packages target .NET Standard 2.0 (so each
+font is embedded once). Everything is tested on .NET Framework 4.8.1, .NET 10, and .NET 11. Consumers need no particular
+SDK;
 building and packing from source needs the .NET 10 SDK or later, because the SbomMark generator that embeds the SBOMs
 runs on .NET 10 or later. Install the font package that you need with the .NET CLI; it brings the core package
 (`DemaConsulting.Fonts`, which contains no font data) along as a dependency, so you do not install the core package
@@ -88,6 +96,62 @@ Console.WriteLine(mono?.Sha256);     // the checksum that the provenance documen
 
 // The license text that must accompany the fonts when you redistribute them
 Console.WriteLine(LiberationFonts.Collection.LicenseText);
+```
+
+Select fonts the way a renderer does: build the fallback chain from the packages you ship, resolve a CSS family list to
+a face, and find the face that draws a character that it lacks (here U+221D, proportional to, which Liberation lacks):
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.NotoEmoji;
+using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.NotoSymbols;
+
+FontFallbackChain chain = FontFallbackChain.CreateStandard(
+    LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
+    NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);   // the order of the arguments does not matter
+
+var resolver = new FontResolver(chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+ResolvedFont primary = resolver.Resolve("\"Helvetica Neue\", Arial, sans-serif", bold: false, italic: false, out string? failure);
+
+GlyphResolution r = GlyphFallback.Resolve(primary.Face, 0x221D, chain);
+Console.WriteLine($"{r.Face.Family}, covered: {r.IsCovered}");   // Noto Sans Math, covered: True
+```
+
+System fonts are never part of the result unless you opt in with `FontResolverOptions.UseSystemFonts` (and
+`EmbeddableOnly` leaves out the fonts of folders and the installed fonts whose license forbids embedding).
+
+A theme or brand font is registered by name, as `FontResolverOptions.AdditionalFaces`, so that a family list finds it
+(`Brand, Arial, sans-serif`) without the font becoming the default: `serif` is still Liberation Serif, and the standard
+chain draws what the theme font lacks. `WithFamily` and `WithStyle` give a face the name and the style of its slot of
+the theme without reading anything. Faces are values (the same face index, family, style, and font data are equal), so a
+cache keyed by `FontFace` holds one renderer object for each face, and `GlyphFallback.SplitRuns` gives the runs of a
+text that each have one face:
+
+```csharp
+// bytes come from your own sandbox; WithFamily and WithStyle name the face as the theme does
+FontFace Theme(string file, bool bold, bool italic) =>
+    FontFace.FromBytes(sandbox.ReadAllBytes(file), file).WithFamily("Brand").WithStyle(bold, italic);
+FontFace[] brandFaces =
+[
+    Theme("fonts/Brand-Regular.ttf", bold: false, italic: false),
+    Theme("fonts/Brand-Bold.ttf", bold: true, italic: false),
+];
+var themed = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, MapCommonAliasesToBundled = true });
+
+ResolvedFont brand = themed.Resolve("Brand, Arial, sans-serif", bold: true, italic: false, out _);   // Source: AdditionalFace
+ResolvedFont serif = themed.Resolve("serif", bold: false, italic: false, out _);                     // Liberation Serif
+
+var renderers = new Dictionary<FontFace, object>();   // one renderer font for each face
+foreach (GlyphRun run in GlyphFallback.SplitRuns(brand.Face, "Status \u2713 \u4E2D", chain))
+{
+    if (!renderers.ContainsKey(run.Face))
+    {
+        renderers[run.Face] = new object();   // for example the parsed font of run.Face.Open()
+    }
+}
 ```
 
 ## API Reference

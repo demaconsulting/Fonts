@@ -6,7 +6,7 @@
 # Each requirement lists one system test of the core library and one of every font package, so that the evidence covers
 # every package.
 #
-# Test links can include a source filter prefix (e.g. "windows@", "ubuntu@", "net8.0@") to restrict
+# Test links can include a source filter prefix (e.g. "windows@", "ubuntu@", "net10.0@") to restrict
 # which test results count as evidence for a requirement. This is critical for platform and framework
 # requirements - removing these filters invalidates the evidence-based proof.
 #
@@ -14,8 +14,6 @@
 #   windows@TestName  - proves the test passed on a Windows platform
 #   ubuntu@TestName   - proves the test passed on a Linux (Ubuntu) platform
 #   macos@TestName    - proves the test passed on a macOS platform
-#   net8.0@TestName   - proves the test passed under the .NET 8 runtime
-#   net9.0@TestName   - proves the test passed under the .NET 9 runtime
 #   net10.0@TestName  - proves the test passed under the .NET 10 runtime
 #   net11.0@TestName  - proves the test passed under the .NET 11 runtime
 #   net481@TestName   - proves the test passed under .NET Framework 4.8.1 (implements .NET Standard 2.0)
@@ -66,37 +64,6 @@ sections:
               - "macos@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
               - "macos@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
               - "macos@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
-
-          - id: Fonts-Platform-Net8
-            title: The libraries shall support .NET 8 runtime.
-            tags: [system]
-            justification: |
-              .NET 8 is a Long-Term Support (LTS) release that reached end of support in November 2026.
-              The libraries continue to support this runtime so that users who have not yet migrated to
-              a newer release, such as enterprise environments with slow upgrade cycles, can keep
-              using them.
-            tests:
-              - "net8.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
-              - "net8.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
-              - "net8.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
-              - "net8.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "net8.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
-              - "net8.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
-
-          - id: Fonts-Platform-Net9
-            title: The libraries shall support .NET 9 runtime.
-            tags: [system]
-            justification: |
-              .NET 9 is a Standard-Term Support (STS) release that has reached end of support. The
-              libraries continue to support this runtime so that users who have not yet migrated to a
-              newer release can keep using them.
-            tests:
-              - "net9.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
-              - "net9.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
-              - "net9.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
-              - "net9.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "net9.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
-              - "net9.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Net10
             title: The libraries shall support .NET 10 runtime.

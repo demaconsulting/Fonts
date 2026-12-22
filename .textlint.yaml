@@ -55,6 +55,11 @@ words:
   - DEMA
   - demaconsulting
   - distinguishability
+  - dnlib
+  - dejavu
+  - blinkmacsystemfont
+  - fangsong
+  - FFFD
   - fvar
   - glyf
   - gmock
@@ -64,12 +69,24 @@ words:
   - hmtx
   - HVAR
   - instancer
+  - Jing
+  - Kaktovik
+  - Letterlike
+  - Phaistos
+  - Rumi
+  - selftest
+  - SELFTEST
+  - Xuan
+  - Yijing
+  - libfuzzer
   - lintmark
   - loca
   - maxp
+  - mklink
   - ncipollo
   - nestings
   - netstandard
+  - NOASSERTION
   - Noto
   - notdef
   - nullglob
@@ -81,14 +98,20 @@ words:
   - Sensmetry
   - Setext
   - sfnt
+  - sharpfuzz
   - shopt
+  - slnx
   - snupkg
   - sonarscanner
   - subtable
   - subtables
+  - subsetting
   - Syside
+  - taskset
   - thirdparty
+  - ttcf
   - unidirectionality
+  - Unthrottled
   - venv
   - Visio
   - wdth

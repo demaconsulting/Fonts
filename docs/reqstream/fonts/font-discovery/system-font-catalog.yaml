@@ -1,0 +1,97 @@
+---
+# Software Unit Requirements for SystemFontCatalog
+#
+# These requirements describe the design-level behavior of the SystemFontCatalog unit: the opt-in discovery of the fonts
+# that are installed on the operating system, the matching of a family name and style against discovered faces, and the
+# embeddable-only option.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontDiscovery Requirements
+        sections:
+          - title: SystemFontCatalog Requirements
+            requirements:
+              - id: Fonts-SystemFontCatalog-Discovery
+                title: >-
+                  The SystemFontCatalog unit shall provide the faces of the fonts that are installed on the operating
+                  system, found by scanning the well-known font directories of Windows, macOS, or Linux (with linked
+                  files and linked roots accepted and linked subdirectories never followed) within bounds far above
+                  those of a normal installation, scanning nothing until a member of the class is first used, scanning
+                  once per process however many threads ask at the same time, and skipping a missing directory, an
+                  unreadable font, or a damaged collection member without failing.
+                justification: |
+                  Using system fonts is an opt-in: a program that never asks must not pay for the scan or depend on the
+                  machine, a program that asks gets one consistent catalog, and a machine with no fonts, a damaged font,
+                  or a link cycle must not make the request fail or hang. The header metadata that the scan reports must
+                  be the metadata that the fonts declare.
+                tests:
+                  - SystemFontCatalog_Faces_LinkCycleInScanDirectory_DoesNotHangAndSiblingFontStillFound
+                  - SystemFontCatalog_Faces_MissingScanDirectory_SkippedWithoutThrowing
+                  - SystemFontCatalog_Faces_MalformedCandidateFile_SkippedWithoutThrowing
+                  - SystemFontCatalog_Faces_TruncatedAndInconsistentHeaders_AreSkipped
+                  - SystemFontCatalog_Faces_HeaderOnlyScan_MatchesDirectReadForSyntheticFacesAndCollections
+                  - SystemFontCatalog_Faces_HeaderOnlyScan_MatchesBundledFonts
+                  - SystemFontCatalog_Faces_IsLazilyBuiltOnceAndCachedForProcessLifetime
+                  - SystemFontCatalog_Faces_FreshCopy_IsNotScannedUntilReadAndScansOnce
+
+              - id: Fonts-SystemFontCatalog-RealDiscovery
+                title: >-
+                  The SystemFontCatalog unit shall, on the real file system of the machine that runs it, either list
+                  faces whose paths exist, whose family names are not empty, and whose extensions are font extensions,
+                  or list nothing, and shall resolve the family of an installed well-known sans-serif font to a face of
+                  that family.
+                justification: |
+                  What is installed is not under the control of the tests, so the behavior on the real file system is
+                  verified by properties that hold whatever is installed, on every platform that the library supports.
+                tests:
+                  - SystemFontCatalog_RealFilesystem_ScanKnownOsDirectories_DiscoversFontsOrIsGracefullyEmpty
+                  - SystemFontCatalog_RealFilesystem_KnownPlatformFontFamily_ResolvesToRealFontWhenInstalled
+
+              - id: Fonts-SystemFontCatalog-Matching
+                title: >-
+                  The SystemFontCatalog unit shall find the face for a family-name hint, a bold and an italic request,
+                  and a serif and a fixed-pitch request, first by exact family name (ignoring case) in the closest
+                  style, and only when the family is not present by the first present family of the generic list of the
+                  requested design (fixed pitch before serif before sans-serif), and shall give no face when neither
+                  exists, for an empty list, and for a null hint without failing.
+                justification: |
+                  A request for a font that the machine lacks should still give the most suitable installed font, by a
+                  documented order that does not depend on the order of the installed fonts.
+                tests:
+                  - SystemFontCatalog_FindBestMatch_ExactFamilyNameCaseInsensitive_ReturnsMatch
+                  - SystemFontCatalog_FindBestMatch_ExactFamilyStyleMismatch_PrefersClosestStyleVariant
+                  - SystemFontCatalog_FindBestMatch_NoExactFamily_FallsBackToGenericSansBucket
+                  - SystemFontCatalog_FindBestMatch_NoExactFamily_FallsBackToGenericSerifBucket
+                  - SystemFontCatalog_FindBestMatch_NoExactFamily_FallsBackToGenericFixedPitchBucket
+                  - SystemFontCatalog_FindBestMatch_EmptyCandidateList_ReturnsNull
+                  - SystemFontCatalog_FindBestMatch_NullFamilyHint_FallsThroughToGenericBucket
+                  - SystemFontCatalog_FindBestMatch_NullFamilyHint_BehavesLikeUnknownFamily
+                  - SystemFontCatalog_FindBestMatch_NoFamilyAndNoBucketMatch_ReturnsNull
+
+              - id: Fonts-SystemFontCatalog-FindInFamily
+                title: >-
+                  The SystemFontCatalog unit shall find, among given faces, the face whose family equals a given name
+                  (ignoring case) with the fewest differing bold and italic flags, the first of equally good faces
+                  winning, shall never substitute another family, and shall throw ArgumentNullException for a null list
+                  or a null family.
+                justification: |
+                  Callers apply their own substitution policy to faces that they scanned themselves; an exact, ordered,
+                  non-substituting search is the building block that the generic matching and the callers share.
+                tests:
+                  - SystemFontCatalog_FindInFamily_ExactFamilyClosestStyle_FirstWinsTie
+                  - SystemFontCatalog_FindInFamily_UnknownFamilyOrEmptyList_ReturnsNullAndNullArgumentsThrow
+
+              - id: Fonts-SystemFontCatalog-EmbeddableOnly
+                title: >-
+                  The SystemFontCatalog unit shall, when asked for embeddable faces only, skip in both tiers of the
+                  matching and in the family search every face whose license forbids embedding, so that such a face
+                  behaves as if it were not installed, and shall list such a face, reporting that it forbids embedding,
+                  when the option is not used.
+                justification: |
+                  A document writer that embeds fonts must never be handed a font that forbids it; a program that lists
+                  fonts must still see every one.
+                tests:
+                  - SystemFontCatalog_FindInFamily_EmbeddableOnly_SkipsFacesThatForbidEmbedding
+                  - SystemFontCatalog_FindBestMatch_EmbeddableOnly_AppliesToBothTiers
+                  - SystemFontCatalog_Faces_FaceThatForbidsEmbedding_IsListedAndReportsIt

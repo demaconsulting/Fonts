@@ -10,12 +10,14 @@ package OtsTools {
         part buildMark : BuildMark;
         part canvasNet : CanvasNet;
         part fileAssert : FileAssert;
+        part libFuzzer : LibFuzzer;
         part lintMark : LintMark;
         part printMark : PrintMark;
         part reqStream : ReqStream;
         part reviewMark : ReviewMark;
         part sarifMark : SarifMark;
         part sbomMark : SbomMark;
+        part sharpFuzz : SharpFuzz;
         part sonarMark : SonarMark;
         part sonarScanner : SonarScanner;
         part sysml2Tools : SysML2Tools;
@@ -62,6 +64,16 @@ package OtsTools {
             designFiles = ("docs/design/ots/tools/fileassert.md");
             verificationFiles = ("docs/verification/ots/tools/fileassert.md");
             requirementFiles = ("docs/reqstream/ots/tools/fileassert.yaml");
+        }
+    }
+
+    part def LibFuzzer {
+        doc /* OTS tool: libfuzzer-dotnet, the libFuzzer driver of the fuzz campaign of the font readers. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/tools/libfuzzer.md");
+            verificationFiles = ("docs/verification/ots/tools/libfuzzer.md");
+            requirementFiles = ("docs/reqstream/ots/tools/libfuzzer.yaml");
         }
     }
 
@@ -122,6 +134,16 @@ package OtsTools {
             designFiles = ("docs/design/ots/tools/sbommark.md");
             verificationFiles = ("docs/verification/ots/tools/sbommark.md");
             requirementFiles = ("docs/reqstream/ots/tools/sbommark.yaml");
+        }
+    }
+
+    part def SharpFuzz {
+        doc /* OTS tool: SharpFuzz and SharpFuzz.CommandLine, .NET assembly instrumentation for fuzzing. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/tools/sharpfuzz.md");
+            verificationFiles = ("docs/verification/ots/tools/sharpfuzz.md");
+            requirementFiles = ("docs/reqstream/ots/tools/sharpfuzz.yaml");
         }
     }
 

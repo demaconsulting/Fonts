@@ -15,6 +15,9 @@ needs-review:
   - "docs/verification/**/*.md"  # Verification documentation files
   - "docs/user_guide/**/*.md"    # User guide documentation
   - "docs/sysml2/**/*.sysml"     # SysML2 architecture model
+  - "fuzz/README.md"             # Fuzz testing guide (approach, guardrails, findings)
+  - "fuzz/**/*.ps1"              # Fuzz harness runner script
+  - ".github/workflows/fuzz.yaml"  # Scheduled fuzz campaign and self-test workflow
   - "!**/obj/**"                  # Exclude build output
   - "!**/bin/**"                  # Exclude build output
   - "!node_modules/**"           # Exclude npm dependencies
@@ -70,6 +73,8 @@ reviews:
       - "docs/verification/introduction.md"                                 # verification introduction
       - "docs/verification/fonts.md"                                        # system verification
       - "test/DemaConsulting.Fonts.Tests/FontsTests.cs"                     # integration tests
+      - "test/DemaConsulting.Fonts.Tests/FontsFallbackChainTests.cs"        # integration tests with the font packages
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
 
   # Fonts-Design Review (one per system)
   - id: Fonts-Design
@@ -114,9 +119,19 @@ reviews:
       - "docs/design/fonts/font-face.md"                                    # unit design
       - "docs/verification/fonts/font-face.md"                              # unit verification
       - "src/DemaConsulting.Fonts/FontFace.cs"                              # unit source
+      - "src/DemaConsulting.Fonts/FontDataSource.cs"                        # unit source: font byte sources
       - "src/DemaConsulting.Fonts/NamespaceDoc.cs"                          # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontFaceIdentityTests.cs"          # identity tests (Equals, GetHashCode)
+      - "test/DemaConsulting.Fonts.Tests/FontFaceFamilyTests.cs"            # family and style override tests
+      - "test/DemaConsulting.Fonts.Tests/FontFaceDifferentialTests.cs"      # differential tests (independent reader)
+      - "test/DemaConsulting.Fonts.Tests/FontFaceRobustnessTests.cs"        # seeded robustness tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
+      - "test/DemaConsulting.Fonts.Tests/FontFaceSerifDifferentialTests.cs"  # serif class differential tests
+      - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
       - "test/DemaConsulting.Fonts.Tests/SampleFonts.cs"                    # sample data helper of the core tests
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "test/TestSupport/TrueTypeReader.cs"                                # independent TrueType reader (oracle)
 
   # Fonts-FontCollection Review (one per unit)
   - id: Fonts-FontCollection
@@ -131,7 +146,263 @@ reviews:
       - "src/DemaConsulting.Fonts/FontCollection.cs"                        # unit source
       - "test/DemaConsulting.Fonts.Tests/FontCollectionTests.cs"            # unit tests
 
-  # FontsLiberation-Architecture Review (one per system): the Liberation font package
+  # Fonts-SfntReading Review (one per subsystem): the internal reader of font files
+  - id: Fonts-SfntReading
+    title: Review that Fonts SfntReading Satisfies Subsystem Requirements
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading.yaml"                            # subsystem requirements
+      - "docs/design/fonts/sfnt-reading.md"                                 # subsystem design
+      - "docs/verification/fonts/sfnt-reading.md"                           # subsystem verification
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingTests.cs"   # subsystem tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingRobustnessTests.cs"  # robustness tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
+      - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+
+  # Fonts-SfntReading-SfntContainer Review (one per unit)
+  - id: Fonts-SfntReading-SfntContainer
+    title: Review that Fonts SfntReading SfntContainer Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/sfnt-container.yaml"             # unit requirements
+      - "docs/design/fonts/sfnt-reading/sfnt-container.md"                  # unit design
+      - "docs/verification/fonts/sfnt-reading/sfnt-container.md"            # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/SfntContainer.cs"             # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntContainerTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
+
+  # Fonts-SfntReading-NameTable Review (one per unit)
+  - id: Fonts-SfntReading-NameTable
+    title: Review that Fonts SfntReading NameTable Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/name-table.yaml"                 # unit requirements
+      - "docs/design/fonts/sfnt-reading/name-table.md"                      # unit design
+      - "docs/verification/fonts/sfnt-reading/name-table.md"                # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/NameTable.cs"                 # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/NameTableTests.cs"     # unit tests
+
+  # Fonts-SfntReading-StyleTable Review (one per unit)
+  - id: Fonts-SfntReading-StyleTable
+    title: Review that Fonts SfntReading StyleTable Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/style-table.yaml"                # unit requirements
+      - "docs/design/fonts/sfnt-reading/style-table.md"                     # unit design
+      - "docs/verification/fonts/sfnt-reading/style-table.md"               # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/StyleTable.cs"                # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/StyleTableTests.cs"    # unit tests
+
+  # Fonts-SfntReading-CmapTable Review (one per unit)
+  - id: Fonts-SfntReading-CmapTable
+    title: Review that Fonts SfntReading CmapTable Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/cmap-table.yaml"                 # unit requirements
+      - "docs/design/fonts/sfnt-reading/cmap-table.md"                      # unit design
+      - "docs/verification/fonts/sfnt-reading/cmap-table.md"                # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/CmapTable.cs"                 # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/CmapTableTests.cs"     # unit tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/CmapTableSymbolRecordTests.cs"  # symbol record tests
+
+  # Fonts-SfntReading-SfntHeaderReader Review (one per unit)
+  - id: Fonts-SfntReading-SfntHeaderReader
+    title: Review that Fonts SfntReading SfntHeaderReader Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/sfnt-header-reader.yaml"         # unit requirements
+      - "docs/design/fonts/sfnt-reading/sfnt-header-reader.md"              # unit design
+      - "docs/verification/fonts/sfnt-reading/sfnt-header-reader.md"        # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/SfntHeaderReader.cs"          # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntHeaderReaderTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
+
+  # Fonts-FontDiscovery Review (one per subsystem): the discovery of fonts in directories and on the operating system
+  - id: Fonts-FontDiscovery
+    title: Review that Fonts FontDiscovery Satisfies Subsystem Requirements
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-discovery.yaml"                          # subsystem requirements
+      - "docs/design/fonts/font-discovery.md"                               # subsystem design
+      - "docs/verification/fonts/font-discovery.md"                         # subsystem verification
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDiscoveryTests.cs"  # subsystem tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDirectoryScannerHardeningTests.cs"  # size bound, spellings
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+
+  # Fonts-FontDiscovery-FontDirectoryScanner Review (one per unit)
+  - id: Fonts-FontDiscovery-FontDirectoryScanner
+    title: Review that Fonts FontDiscovery FontDirectoryScanner Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-discovery.md"
+      - "docs/reqstream/fonts/font-discovery.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-discovery/font-directory-scanner.yaml"   # unit requirements
+      - "docs/design/fonts/font-discovery/font-directory-scanner.md"        # unit design
+      - "docs/verification/fonts/font-discovery/font-directory-scanner.md"  # unit verification
+      - "src/DemaConsulting.Fonts/FontDiscovery/FontDirectoryScanner.cs"    # unit source
+      - "src/DemaConsulting.Fonts/FontDiscovery/FontScanLimits.cs"          # unit source: the bounds of a scan
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDirectoryScannerTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/FontDirectoryScannerHardeningTests.cs"  # size bound, spellings
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
+
+  # Fonts-FontDiscovery-SystemFontCatalog Review (one per unit)
+  - id: Fonts-FontDiscovery-SystemFontCatalog
+    title: Review that Fonts FontDiscovery SystemFontCatalog Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-discovery.md"
+      - "docs/reqstream/fonts/font-discovery.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-discovery/system-font-catalog.yaml"      # unit requirements
+      - "docs/design/fonts/font-discovery/system-font-catalog.md"           # unit design
+      - "docs/verification/fonts/font-discovery/system-font-catalog.md"     # unit verification
+      - "src/DemaConsulting.Fonts/FontDiscovery/SystemFontCatalog.cs"       # unit source
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogRealDiscoveryTests.cs"  # real file system tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
+      - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
+
+  # Fonts-FontSelection Review (one per subsystem): the choice of fonts
+  - id: Fonts-FontSelection
+    title: Review that Fonts FontSelection Satisfies Subsystem Requirements
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection.yaml"                          # subsystem requirements
+      - "docs/design/fonts/font-selection.md"                               # subsystem design
+      - "docs/verification/fonts/font-selection.md"                         # subsystem verification
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/FontSelectionTests.cs"  # subsystem tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+      - "test/DemaConsulting.Fonts.Tests/FontsFallbackChainTests.cs"        # system tests with the real font packages
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+
+  # Fonts-FontSelection-GenericFontFamilies Review (one per unit)
+  - id: Fonts-FontSelection-GenericFontFamilies
+    title: Review that Fonts FontSelection GenericFontFamilies Implementation is Correct
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/generic-font-families.yaml"    # unit requirements
+      - "docs/design/fonts/font-selection/generic-font-families.md"         # unit design
+      - "docs/verification/fonts/font-selection/generic-font-families.md"   # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/GenericFontFamilies.cs"     # unit source
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/GenericFontFamiliesTests.cs"  # unit tests
+
+  # Fonts-FontSelection-FontFallbackChain Review (one per unit)
+  - id: Fonts-FontSelection-FontFallbackChain
+    title: Review that Fonts FontSelection FontFallbackChain Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/font-fallback-chain.yaml"      # unit requirements
+      - "docs/design/fonts/font-selection/font-fallback-chain.md"           # unit design
+      - "docs/verification/fonts/font-selection/font-fallback-chain.md"     # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/FontFallbackChain.cs"       # unit source
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/FontFallbackChainTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # temp directories
+
+  # Fonts-FontSelection-GlyphFallback Review (one per unit)
+  - id: Fonts-FontSelection-GlyphFallback
+    title: Review that Fonts FontSelection GlyphFallback Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/glyph-fallback.yaml"           # unit requirements
+      - "docs/design/fonts/font-selection/glyph-fallback.md"                # unit design
+      - "docs/verification/fonts/font-selection/glyph-fallback.md"          # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/GlyphFallback.cs"           # unit source
+      - "src/DemaConsulting.Fonts/FontSelection/GlyphResolution.cs"         # unit source: the result
+      - "src/DemaConsulting.Fonts/FontSelection/GlyphRun.cs"                # unit source: the run of a text
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/GlyphFallbackTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/GlyphFallbackSplitRunsTests.cs"  # unit tests of the run split
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+
+  # Fonts-FontSelection-FontResolver Review (one per unit)
+  - id: Fonts-FontSelection-FontResolver
+    title: Review that Fonts FontSelection FontResolver Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/font-selection.md"
+      - "docs/reqstream/fonts/font-selection.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-selection/font-resolver.yaml"            # unit requirements
+      - "docs/design/fonts/font-selection/font-resolver.md"                 # unit design
+      - "docs/verification/fonts/font-selection/font-resolver.md"           # unit verification
+      - "src/DemaConsulting.Fonts/FontSelection/FontResolver.cs"            # unit source
+      - "src/DemaConsulting.Fonts/FontSelection/FontResolverOptions.cs"     # unit source: the options
+      - "src/DemaConsulting.Fonts/FontSelection/ResolvedFont.cs"            # unit source: the result
+      - "src/DemaConsulting.Fonts/FontSelection/FontSource.cs"              # unit source: where a face came from
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/FontResolverTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontSelection/SelectionTestFonts.cs"  # synthetic fonts and chains
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # temp directories
+
+  # Fonts-FuzzHarness Review (the fuzz harness is test code outside the solution, so it has its own review-set)
+  - id: Fonts-FuzzHarness
+    title: Review that the Fuzz Harness Drives the Real Code Paths and Treats Undocumented Exceptions as Crashes
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "fuzz/README.md"                                                    # fuzz testing guide and guardrails
+      - "fuzz/run.ps1"                                                      # builds, instruments, runs, self-test
+      - "fuzz/**/*.cs"                                                      # fuzz harness: targets, seeds, entry point
+      - "fuzz/**/*.csproj"                                                  # fuzz harness project
+      - ".github/workflows/fuzz.yaml"                                       # scheduled campaign and self-test workflow
+      - "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"     # corpus replay tests
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (makes the seeds)
+      - "docs/design/ots/tools/sharpfuzz.md"                                # integration design
+      - "docs/verification/ots/tools/sharpfuzz.md"                          # verification
   - id: FontsLiberation-Architecture
     title: Review that FontsLiberation Architecture Satisfies Requirements
     context:
@@ -524,6 +795,16 @@ reviews:
       - "docs/design/ots/tools/fileassert.md"                       # OTS integration design
       - "docs/verification/ots/tools/fileassert.md"                 # OTS verification
 
+  # OTS-LibFuzzer Review (one per OTS item)
+  - id: OTS-LibFuzzer
+    title: Review that LibFuzzer Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/libfuzzer.yaml"                   # OTS requirements
+      - "docs/design/ots/tools/libfuzzer.md"                        # OTS integration design
+      - "docs/verification/ots/tools/libfuzzer.md"                  # OTS verification
+      - "fuzz/run.ps1"                                              # OTS verification procedure (-Mode SelfTest)
+      - ".github/workflows/fuzz.yaml"                               # OTS verification evidence (self-test job)
+
   # OTS-LintMark Review (one per OTS item)
   - id: OTS-LintMark
     title: Review that LintMark Provides Required Functionality
@@ -571,6 +852,17 @@ reviews:
       - "docs/reqstream/ots/tools/sbommark.yaml"                    # OTS requirements
       - "docs/design/ots/tools/sbommark.md"                         # OTS integration design
       - "docs/verification/ots/tools/sbommark.md"                   # OTS verification
+
+  # OTS-SharpFuzz Review (one per OTS item)
+  - id: OTS-SharpFuzz
+    title: Review that SharpFuzz Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/sharpfuzz.yaml"                   # OTS requirements
+      - "docs/design/ots/tools/sharpfuzz.md"                        # OTS integration design
+      - "docs/verification/ots/tools/sharpfuzz.md"                  # OTS verification
+      - "fuzz/run.ps1"                                              # OTS verification procedure (-Mode SelfTest)
+      - ".github/workflows/fuzz.yaml"                               # OTS verification evidence (self-test job)
+      - "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"  # OTS verification tests (corpus replay)
 
   # OTS-SonarMark Review (one per OTS item)
   - id: OTS-SonarMark

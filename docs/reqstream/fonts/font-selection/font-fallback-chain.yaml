@@ -1,0 +1,81 @@
+---
+# Software Unit Requirements for FontFallbackChain
+#
+# These requirements describe the design-level behavior of the FontFallbackChain unit: the assembly of font collections
+# into an ordered chain of stages, the faces that a caller adds, and the choice of one face of each stage for a design
+# and a style.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontSelection Requirements
+        sections:
+          - title: FontFallbackChain Requirements
+            requirements:
+              - id: Fonts-FontFallbackChain-Standard
+                title: >-
+                  The FontFallbackChain unit shall build, from font collections given in any order, a chain with one
+                  stage for each of the standard families in the order Liberation (Sans, Serif, and Mono together), Noto
+                  Sans, Noto Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, and Noto Emoji, comparing family names
+                  ignoring case, leaving out the stages of the collections that are not given, using a face that is
+                  given twice once, and placing the faces of other families after the standard stages, one stage for
+                  each family.
+                justification: |
+                  The order decides which font draws a character that several fonts cover, so it is part of the contract
+                  and does not depend on how a program lists its font packages or on which packages it ships.
+                tests:
+                  - FontFallbackChain_StandardFamilyOrder_IsTheDocumentedOrder
+                  - FontFallbackChain_CreateStandard_ArgumentOrder_DoesNotChangeTheChain
+                  - FontFallbackChain_CreateStandard_MissingCollections_AreSkipped
+                  - FontFallbackChain_CreateStandard_FamilyNames_AreComparedIgnoringCase
+                  - FontFallbackChain_CreateStandard_UnknownFamilies_FollowTheStandardStages
+                  - FontFallbackChain_Empty_OffersNothing
+                  - FontFallbackChain_NullArguments_AreRejected
+
+              - id: Fonts-FontFallbackChain-Custom
+                title: >-
+                  The FontFallbackChain unit shall build a chain with one stage for each collection in the order that
+                  the caller gives, and shall return from Append and Prepend a new chain with one stage for each family
+                  of the added faces (a face that the chain holds is not added again) while the original chain stays
+                  unchanged, the first stage supplying the default face.
+                justification: |
+                  A program with a theme font, a brand font, or system fonts that it chose must extend the chain without
+                  disturbing the standard stages, and a chain that may be shared between threads must never change.
+                tests:
+                  - FontFallbackChain_Constructor_CallerOrder_IsKept
+                  - FontFallbackChain_Append_AddsStagesAfterTheExistingOnes
+                  - FontFallbackChain_Prepend_AddsStagesBeforeTheExistingOnes
+                  - FontFallbackChain_FindDefault_ChoosesDesignThenStyleInTheFirstStage
+
+              - id: Fonts-FontFallbackChain-Candidates
+                title: >-
+                  The FontFallbackChain unit shall offer for a face, from each stage, the one face whose design
+                  (monospace when fixed pitch, serif when the font says so, otherwise sans-serif) and then whose bold
+                  and italic flags (those of the face, including a style override) are closest to those of the face, the
+                  first of equals winning, shall leave out a stage whose choice is the face itself (the same face of the
+                  same font data, whatever its family name or style override), and shall give the same answer on every
+                  thread.
+                justification: |
+                  The fallback glyph of a bold serif text must come from a bold serif face where the chain has one; and
+                  asking the face that just failed again is wasted work and, for a face that is read twice or that has
+                  an alias, must still be recognized as the same face.
+                tests:
+                  - FontFallbackChain_FindDefault_MissingDesignOrStyle_FallsBackToTheClosestFace
+                  - FontFallbackChain_GetCandidates_OneBestFacePerStageForTheDesignAndStyle
+                  - FontFallbackChain_GetCandidates_PrimaryFace_IsExcludedByIdentity
+                  - FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace
+                  - FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride
+                  - FontFallbackChain_GetCandidates_ConcurrentCalls_AreDeterministic
+
+              - id: Fonts-FontFallbackChain-CandidatesByTraits
+                title: >-
+                  The FontFallbackChain unit shall offer, for a design (serif, fixed pitch, with fixed pitch winning)
+                  and a style (bold, italic) given as flags without a face, the same faces in the same order as it
+                  offers for a face outside the chain that has those traits, and nothing for the empty chain.
+                justification: |
+                  A consumer whose font is not a FontFace (a font that its own library parsed) knows the traits of the
+                  font and needs the same fallback list that a face of those traits would get, without building a
+                  stand-in face.
+                tests:
+                  - FontFallbackChain_GetCandidates_DesignAndStyle_EqualThoseOfAPrimaryFaceWithThoseTraits
+                  - FontFallbackChain_GetCandidates_DesignAndStyle_StartWithTheDefaultFace

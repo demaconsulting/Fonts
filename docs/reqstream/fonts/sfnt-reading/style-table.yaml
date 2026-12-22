@@ -1,0 +1,103 @@
+---
+# Software Unit Requirements for StyleTable
+#
+# These requirements describe the design-level behavior of the StyleTable unit (internal): the style of a face (bold,
+# italic, fixed pitch, weight class, embedding permission, and serif class), derived from the head, OS/2, and post
+# tables.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: SfntReading Requirements
+        sections:
+          - title: StyleTable Requirements
+            requirements:
+              - id: Fonts-StyleTable-BoldItalic
+                title: >-
+                  The StyleTable unit shall report a face as bold when any of the Macintosh style bits of the head
+                  table, the bold selection bit of the OS/2 table, or an OS/2 weight class of 600 or more says so, and
+                  as italic when any of the Macintosh style bits, the italic selection bit, or a non-zero italic angle
+                  of the post table says so, also when the OS/2 table exists.
+                justification: |
+                  Fonts in the wild set these flags in different places and not always consistently; combining every
+                  source gives the style that the designer declared in at least one place, so that a bold face is never
+                  taken for a regular one only because one table is silent.
+                tests:
+                  - StyleTable_Parse_Os2FsSelectionBoldBit_IsBoldTrue
+                  - StyleTable_Parse_Os2WeightClassHigh_IsBoldTrue
+                  - StyleTable_Parse_Os2WeightClassBelowThreshold_IsBoldFalse
+                  - StyleTable_Parse_Os2WeightClassAtThreshold_IsBoldFromSixHundred
+                  - StyleTable_Parse_Os2FsSelectionItalicBit_IsItalicTrue
+                  - StyleTable_Parse_PostItalicAngleNonZero_IsItalicTrue
+                  - StyleTable_Parse_Os2Absent_FallsBackToMacStyleBits
+                  - StyleTable_Parse_MacStyleAlwaysContributes_EvenWhenOs2Present
+
+              - id: Fonts-StyleTable-FixedPitch
+                title: >-
+                  The StyleTable unit shall report a face as fixed pitch when the post table declares a non-zero
+                  fixed-pitch value, and otherwise as not fixed pitch.
+                justification: |
+                  A monospaced face is chosen for code and tabular text; the post table is where a font declares it.
+                tests:
+                  - StyleTable_Parse_PostIsFixedPitchNonZero_IsFixedPitchTrue
+                  - StyleTable_Parse_PostAbsent_IsFixedPitchFalse
+                  - StyleTable_Parse_PostTooShortForIsFixedPitch_IsFixedPitchFalse
+
+              - id: Fonts-StyleTable-Weight
+                title: >-
+                  The StyleTable unit shall report the weight class of the OS/2 table when it is between 1 and 1000, and
+                  otherwise 400 for a face that is not bold and 700 for a face that is bold.
+                justification: |
+                  The weight class is the numeric weight that a consumer matches against a requested weight; an absent
+                  or impossible value must give the conventional weight of the face's style and not an arbitrary number.
+                tests:
+                  - StyleTable_Parse_Os2WeightClassValid_IsReported
+                  - StyleTable_Parse_Os2WeightClassInvalid_FallsBackToConventionalWeight
+                  - StyleTable_Parse_Os2Absent_WeightClassFollowsMacStyle
+                  - StyleTable_Parse_Os2TooShortForWeightClass_IgnoresWeightClassField
+
+              - id: Fonts-StyleTable-Embedding
+                title: >-
+                  The StyleTable unit shall report the embedding permission bits of the OS/2 table (zero when the table
+                  is absent or too short) and shall treat a face as not embeddable when the bitmap-only bit is set,
+                  or when the restricted-license bit is set and neither the preview-and-print bit nor the editable bit
+                  is, and as embeddable otherwise.
+                justification: |
+                  A consumer that embeds fonts in documents must respect the license flags of the font;
+                  restricted-license and bitmap-only fonts must not be embedded, while a font that sets several usage
+                  bits is used under the least restrictive one, as the OpenType specification allows for the older
+                  table versions.
+                tests:
+                  - StyleTable_Parse_Os2FsType_IsReported
+                  - StyleTable_Parse_Os2Absent_FsTypeZeroAndEmbeddable
+                  - StyleTable_AllowsEmbedding_FsTypeBits_LeastRestrictiveUsagePermissionApplies
+
+              - id: Fonts-StyleTable-SerifClass
+                title: >-
+                  The StyleTable unit shall report a face as serif or sans serif from the IBM family class of the OS/2
+                  table, and, when the family class does not decide, from its PANOSE classification, and shall report
+                  the serif class as unknown when neither says.
+                justification: |
+                  Choosing a replacement face of the same design (serif or sans serif) needs the design of a face, but a
+                  symbol or emoji font has none; an unknown design must not be reported as sans serif.
+                tests:
+                  - StyleTable_Parse_Os2FamilyClass_DecidesSerifClass
+                  - StyleTable_Parse_PanoseWithoutFamilyClass_DecidesSerifClass
+                  - StyleTable_Parse_FamilyClassAndPanoseDisagree_FamilyClassWins
+                  - StyleTable_Parse_ScriptFamilyClassWithPanose_FallsThroughToPanose
+                  - StyleTable_Parse_Os2AbsentOrTooShortForSerifClass_IsSerifNull
+
+              - id: Fonts-StyleTable-Tolerance
+                title: >-
+                  The StyleTable unit shall ignore a field of the OS/2 or post table that the table is too short to hold
+                  without discarding the other fields, shall read the tables at their own offsets inside a larger data
+                  buffer, and shall reject a null array with ArgumentNullException and a table range outside the data
+                  with ArgumentOutOfRangeException.
+                justification: |
+                  The OS/2 and post tables exist in several versions of different lengths and are untrusted; a short
+                  table must cost only the fields it cannot hold, and never an exception that the caller cannot predict.
+                tests:
+                  - StyleTable_Parse_Os2TooShortForFsSelection_IgnoresFsSelectionFields
+                  - StyleTable_Parse_TablesAtNonZeroOffsets_AreReadRelativeToTheirOffset
+                  - StyleTable_Parse_NullData_ThrowsArgumentNullException
+                  - StyleTable_Parse_RangeOutsideData_ThrowsArgumentOutOfRangeException

@@ -1,0 +1,37 @@
+---
+# LibFuzzer OTS Software Requirements
+#
+# Requirements for the libFuzzer driver (libfuzzer-dotnet) that generates the inputs of the fuzz campaign of
+# DemaConsulting.Fonts.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: LibFuzzer Requirements
+        requirements:
+          - id: Fonts-OTS-LibFuzzer-CrashDetection
+            title: >-
+              LibFuzzer shall report any input that crashes, hangs, or exhausts the memory of a fuzz target, and save it
+              as a file that reproduces the defect.
+            justification: |
+              The libfuzzer-dotnet driver runs the instrumented fuzz target, mutates the inputs it keeps according to
+              the coverage that the instrumentation reports, and, when the target process dies, exceeds the time limit,
+              or exceeds the memory limit, writes the offending input as a crash, timeout, or out-of-memory file. Such a
+              file is replayed by the harness without the driver, which is how a finding becomes a regression seed. The
+              driver has no self-validation and runs only when a developer runs fuzz/run.ps1 and in the scheduled fuzz
+              workflow, so the evidence that the build records is that seeds of exactly this form, including the
+              regression seeds of earlier findings, are replayed through every fuzz target without a defect. The
+              documented
+              self-test procedure (fuzz/run.ps1 -Mode SelfTest, run by the scheduled workflow) adds CI evidence that the
+              driver saves and reproduces a deliberate crash, a deliberate hang, and a deliberate memory exhaustion (an
+              allocation past the heap limit, which reaches the driver as the death of the target process); it is not a
+              ReqStream test result.
+            tags: [ots]
+            # Test IDs below are the repository's own tests (Fuzz/FuzzCorpusReplayTests.cs in the core test project),
+            # which replay the committed seed corpora through the fuzz targets. Each ID matches a TestCase Name in the
+            # test TRX output (artifacts/**/*.trx in CI); ReqStream consumes the artifacts/**/*.trx glob.
+            tests:
+              - FuzzCorpus_Replay_Face_EveryInputIsHandled
+              - FuzzCorpus_Replay_Collection_EveryInputIsHandled
+              - FuzzCorpus_Replay_File_EveryInputIsHandled
+              - FuzzCorpus_Replay_Families_EveryInputIsHandled

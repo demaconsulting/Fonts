@@ -14,6 +14,13 @@ namespace DemaConsulting.Fonts.Liberation;
 ///         data until a face is opened. The core types come from the <c>DemaConsulting.Fonts</c> package.
 ///     </para>
 ///     <para>
+///         Coverage: <c>FontFace.Covers</c> is the authoritative per-code-point query. The faces map all of Basic Latin,
+///         Latin-1 Supplement, Latin Extended-A and -B, IPA Extensions, Cyrillic, and Greek Extended, nearly all of Greek
+///         and Coptic and Hebrew, most of Latin Extended Additional, and parts of General Punctuation, Currency
+///         Symbols, Box Drawing, Geometric Shapes, and a few other symbol blocks; there is no Arabic, Indic, Thai, CJK,
+///         or emoji. The README of the package lists the blocks with their approximate completeness.
+///     </para>
+///     <para>
 ///         License: the package declares <c>OFL-1.1-RFN</c>, the SIL Open Font License 1.1 of the fonts (the core package
 ///         <c>DemaConsulting.Fonts</c> is MIT and contains no fonts). Get the license text with
 ///         <c>LiberationFonts.Collection.LicenseText</c>, the provenance document with
@@ -22,8 +29,8 @@ namespace DemaConsulting.Fonts.Liberation;
 ///     </para>
 ///     <para>
 ///         Why only .NET Standard 2.0: the fonts are embedded in the assembly, so every additional target framework
-///         would embed another copy and multiply the package size (about 2.5 MB now, about 12 MB with five target
-///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+///         would embed another copy and multiply the package size (about 2.5 MB now, about 7.5 MB with three target
+///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11.
 ///     </para>
 /// </remarks>
 /// <example>

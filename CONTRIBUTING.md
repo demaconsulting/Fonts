@@ -48,7 +48,7 @@ We follow a standard GitHub workflow for contributions:
 ### Prerequisites
 
 - [.NET SDK][dotnet-download] 11.0 (required to build every target framework)
-- .NET 8.0, 9.0, and 10.0 runtimes (or SDKs) to run the tests on every .NET target
+- .NET 10.0 runtime (or SDK) to run the tests on the .NET 10 target
 - .NET Framework 4.8.1 Developer Pack on Windows to build and run the `net481` tests
 - Git
 - A code editor (Visual Studio, VS Code, or Rider recommended)
@@ -164,6 +164,19 @@ dotnet test --filter "FullyQualifiedName~YourTestName"
 # Run with coverage
 dotnet test --collect "XPlat Code Coverage"
 ```
+
+#### Fuzz Testing
+
+The parsers of untrusted input (the font file readers and the CSS font-family list parser) have a fuzz harness in
+`fuzz/` (SharpFuzz and libFuzzer), with the targets `face`, `collection`, `file`, and `families`. The harness is not
+part of the solution or of `build.ps1`; the normal build replays every committed seed
+(`test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs`), so a defect that the fuzzer once found cannot return.
+Run one target with `pwsh ./fuzz/run.ps1 -Target families -MaxTotalTime 60` (one target per run, with the guardrails of
+the script; never at the same time as a build), or replay the seeds with `pwsh ./fuzz/run.ps1 -Mode Replay -Target All`.
+When the fuzzer finds a defect, fix the root cause (no catch-all), keep the minimized input as
+`fuzz/corpus/{target}/regression-{description}.seed`, and add a named unit test. See `fuzz/README.md` for the approach,
+the triage steps, and the findings log. When you change a parser, update the seeds of its target
+(`dotnet fuzz/bin/plain/DemaConsulting.Fonts.Fuzz.dll seed . fuzz/corpus`).
 
 ## Documentation
 

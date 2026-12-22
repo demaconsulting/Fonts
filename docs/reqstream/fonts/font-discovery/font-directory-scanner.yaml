@@ -1,0 +1,128 @@
+---
+# Software Unit Requirements for FontDirectoryScanner
+#
+# These requirements describe the design-level behavior of the FontDirectoryScanner unit (with the FontScanLimits value
+# that bounds a scan): the discovery of the faces of the font files in directory trees, in a deterministic order, within
+# bounds, tolerant of every failure of the file system or of a font, and safe against links.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontDiscovery Requirements
+        sections:
+          - title: FontDirectoryScanner Requirements
+            requirements:
+              - id: Fonts-FontDirectoryScanner-Faces
+                title: >-
+                  The FontDirectoryScanner unit shall report each well-formed face of the .ttf, .otf, .ttc, and .otc
+                  files (in any case) of a directory tree as a face that is read from its file, with the absolute path,
+                  the family name (the file name without its extension for a font without a usable name table), the
+                  style, pitch, weight, and embedding permission read from the headers, and the index of the face,
+                  including each member of a collection, without reading glyph data, without holding the file open, and
+                  without leaving out a face because its license forbids embedding.
+                justification: |
+                  A face found in a folder must be as useful as a face of a package: it can be chosen, checked for a
+                  character, and read later, and what it reports must come from the font; whether a font may be embedded
+                  is the decision of the document writer and not of the discovery.
+                tests:
+                  - FontDirectoryScanner_Scan_SyntheticFonts_ReportsFamilyStyleAndAbsolutePath
+                  - FontDirectoryScanner_Scan_Collection_ReportsEveryReadableFaceWithItsIndex
+                  - FontDirectoryScanner_Scan_FaceWithoutNameTable_UsesTheFileNameAsFamily
+                  - FontDirectoryScanner_Scan_ScannedFace_IsFileBackedAndNotHeldOpen
+
+              - id: Fonts-FontDirectoryScanner-Order
+                title: >-
+                  The FontDirectoryScanner unit shall visit the roots in the order given and, within a root, the font
+                  files of a directory before its subdirectories (depth first), each in path order (ordinal, ignoring
+                  case, with the case-sensitive order as the tie-break), whatever order the file system lists entries
+                  in, and shall report a file that is reachable from several roots once, under the path through which it
+                  was first reached, also when a root is spelled differently (with a trailing separator, with . or ..
+                  segments, or, on Windows and macOS, in another case).
+                justification: |
+                  The same folder must always give the same faces in the same order on every platform, so that a
+                  document is reproducible and so that, of two equally good faces, the one in the parent folder or in
+                  the earlier root wins; a font reachable twice must not use up the bounds twice.
+                tests:
+                  - FontDirectoryScanner_Scan_NestedDirectories_ResultIsDeterministicallyOrdered
+                  - FontDirectoryScanner_Scan_SeveralRoots_RootOrderKeptAndDuplicatesReportedOnce
+                  - FontDirectoryScanner_Scan_RootFileAndChildFile_RootFileComesFirstAndCountsFirst
+                  - FontDirectoryScanner_Scan_AlternateRootSpellings_ReportEachFileOnceUnderTheFirstPath
+
+              - id: Fonts-FontDirectoryScanner-Limits
+                title: >-
+                  The FontDirectoryScanner unit shall stop a scan at the first of the bounds of FontScanLimits
+                  (directories, entries counted for a whole directory, font files, and faces, with defaults of 10,000,
+                  200,000, 5,000, and 20,000) that its counter reaches, applying them in traversal order so that the
+                  part of an oversized tree that is read is always the same part, shall not enumerate the remaining
+                  roots after a bound is reached, shall not size anything from a count that a font declares, and
+                  FontScanLimits shall reject a bound of less than one.
+                justification: |
+                  A huge or hostile tree must not make a scan run for an unbounded time or build an unbounded
+                  result, and reaching a bound is a deterministic outcome and not an error.
+                tests:
+                  - FontDirectoryScanner_Scan_BoundReached_RemainingRootsAreNotEnumerated
+                  - FontDirectoryScanner_Scan_RepeatedRoot_DuplicatesDoNotConsumeTheFontFileBound
+                  - FontDirectoryScanner_Scan_CraftedCollectionHeaders_AreBoundedByTheFileAndTheFaceLimit
+                  - FontDirectoryScanner_Scan_FontFileLimit_KeepsTheFirstFilesInPathOrder
+                  - FontDirectoryScanner_Scan_FaceLimit_KeepsTheFirstFaces
+                  - FontDirectoryScanner_Scan_DirectoryLimit_StopsTheDescent
+                  - FontDirectoryScanner_Scan_EntryLimit_StopsTheExamination
+                  - FontScanLimits_Properties_RejectLessThanOneAndHaveDocumentedDefaults
+
+              - id: Fonts-FontDirectoryScanner-FileSize
+                title: >-
+                  The FontDirectoryScanner unit shall skip, without opening it as a font and without stopping the scan,
+                  a font file whose size is above the FontScanLimits file size bound (default 256 MiB, at least one),
+                  and the ReadAllBytes of a face that it returns shall throw IOException and allocate nothing when the
+                  file is larger than that bound, also when the file has grown since the scan.
+                justification: |
+                  A font file of unbounded size in an untrusted tree must not make a scan, or the later reading of a
+                  face that it found, read or allocate without limit; excluding one oversized file leaves the other
+                  fonts available, and no real font file approaches the default.
+                tests:
+                  - FontScanLimits_MaxFileBytes_HasDocumentedDefaultAndRejectsLessThanOne
+                  - FontDirectoryScanner_Scan_FileSizeBound_AcceptsTheBoundAndSkipsLargerFiles
+                  - FontDirectoryScanner_Scan_OversizedFile_DoesNotConsumeTheFontFileBound
+                  - FontDirectoryScanner_Scan_CollectionFile_IsBoundedByTheLengthOfTheWholeFile
+                  - FontDirectoryScanner_Scan_ScannedFace_ReadAllBytesRefusesAFileThatGrewPastTheBound
+                  - FontDirectoryScanner_Scan_OrdinaryFontOnTheDefaultLimits_IsAccepted
+
+              - id: Fonts-FontDirectoryScanner-Tolerance
+                title: >-
+                  The FontDirectoryScanner unit shall skip, without failing and without hiding the other fonts, a root
+                  that is missing, empty, null, or malformed, a directory that cannot be listed, a file that cannot be
+                  opened or whose font is malformed, and a member of a collection whose own tables are malformed, and
+                  shall ignore every file that does not have a font extension.
+                justification: |
+                  Folders contain whatever users put there; one unreadable directory or damaged file must never take the
+                  fonts around it away, and an empty result is a valid outcome.
+                tests:
+                  - FontDirectoryScanner_Scan_MissingEmptyAndNullRoots_AreSkipped
+                  - FontDirectoryScanner_Scan_ExtensionsAndMalformedFiles_OnlyWellFormedFontsReported
+                  - FontDirectoryScanner_Scan_Collection_ReportsEveryReadableFaceWithItsIndex
+                  - FontDirectoryScanner_Scan_CraftedCollectionHeaders_AreBoundedByTheFileAndTheFaceLimit
+
+              - id: Fonts-FontDirectoryScanner-Links
+                title: >-
+                  The FontDirectoryScanner unit shall never follow a subdirectory that is a link (a symbolic link,
+                  junction, or other reparse point), and shall skip a root that is a link and a font file that is a link
+                  unless the caller states that linked files are trusted.
+                justification: |
+                  A link can point anywhere, including back at an ancestor of the scan, which would make the scan
+                  endless or leave the tree that the caller named; a system font folder commonly uses links, so the
+                  caller can accept them for roots and files that it trusts.
+                tests:
+                  - FontDirectoryScanner_Scan_LinkedSubdirectory_IsNeverFollowed
+                  - FontDirectoryScanner_Scan_LinkBackToParent_TerminatesAndFindsTheFont
+                  - FontDirectoryScanner_Scan_LinkedRoot_IsRefusedUnlessTrusted
+                  - FontDirectoryScanner_Scan_LinkedFile_IsSkippedUnlessTrusted
+
+              - id: Fonts-FontDirectoryScanner-Cancellation
+                title: >-
+                  The FontDirectoryScanner unit shall throw OperationCanceledException when the caller's cancellation
+                  token is canceled, and ArgumentNullException for a null list of directories, and no other exception.
+                justification: |
+                  A scan of a large tree is long enough for a caller to abandon it; cancellation is the one failure
+                  that a scan reports, because everything else is skipped.
+                tests:
+                  - FontDirectoryScanner_Scan_CanceledTokenAndNullDirectories_Throw

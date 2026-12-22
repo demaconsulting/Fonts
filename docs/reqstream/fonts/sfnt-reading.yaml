@@ -1,0 +1,119 @@
+---
+# Software Subsystem Requirements for SfntReading
+#
+# The SfntReading subsystem is the internal reader of font files of the Fonts system: it finds the tables of a TrueType
+# or OpenType file and reads the descriptive metadata and the character coverage from them. These requirements
+# decompose the system requirements Fonts-Core-MalformedFontData (and, as the subsystem grows, Fonts-Core-FontIdentity
+# and Fonts-Core-FontCoverage) into what this subsystem is responsible for. The subsystem is internal: it is tested
+# through its own tests and through the system tests.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: SfntReading Requirements
+        requirements:
+          - id: Fonts-SfntReading-Structure
+            title: >-
+              The SfntReading subsystem shall locate the tables of every face of a TrueType or OpenType font file,
+              including each face of a TrueType Collection whose header has a version that the format defines, and shall
+              report a font file whose structure is malformed, or a collection with an undefined header version, as
+              invalid data.
+            justification: |
+              Every other piece of information about a font (names, style, coverage) is read from a table, so finding
+              the tables reliably, and refusing a file whose directory cannot be trusted, is the foundation of reading a
+              font that may come from an untrusted source.
+            children:
+              - Fonts-SfntContainer-Directory
+              - Fonts-SfntContainer-Validation
+              - Fonts-SfntContainer-Collections
+              - Fonts-SfntContainer-CollectionVersion
+              - Fonts-SfntContainer-RangeCheck
+              - Fonts-SfntContainer-BigEndian
+            tests:
+              - SfntReading_Structure_CollectionFaces_AreLocatedIndependently
+              - SfntReading_Structure_MalformedStructure_IsReportedAsInvalidData
+              - SfntReading_Structure_UnsupportedCollectionVersion_IsReportedAsInvalidData
+
+          - id: Fonts-SfntReading-Identity
+            title: >-
+              The SfntReading subsystem shall resolve the family name, subfamily name, full name, and PostScript name of
+              each face of a font file from its name table, and its bold, italic, fixed-pitch, weight class, embedding
+              permission, and serif class information from its head, OS/2, and post tables, and shall treat an optional
+              table that is missing or too short as absent information and not as an error.
+            justification: |
+              These are the properties by which a face is chosen and matched; they must come from the font itself, for
+              every face of a collection, and a font that lacks an optional table is still a usable font.
+            children:
+              - Fonts-NameTable-Resolve
+              - Fonts-NameTable-Preference
+              - Fonts-NameTable-Decoding
+              - Fonts-NameTable-Tolerance
+              - Fonts-StyleTable-BoldItalic
+              - Fonts-StyleTable-FixedPitch
+              - Fonts-StyleTable-Weight
+              - Fonts-StyleTable-Embedding
+              - Fonts-StyleTable-SerifClass
+              - Fonts-StyleTable-Tolerance
+            tests:
+              - SfntReading_Identity_CollectionFaces_NamesAndStyleAreResolved
+              - SfntReading_Identity_MissingOptionalTables_AreAbsentInformation
+
+          - id: Fonts-SfntReading-Coverage
+            title: >-
+              The SfntReading subsystem shall report which Unicode characters each face of a font file covers, from its
+              cmap table, for the Unicode encodings that fonts use (BMP, full repertoire, and Windows Symbol), and shall
+              report a face without a usable cmap table as covering nothing and not as an error.
+            justification: |
+              Choosing a replacement face for a character that the requested face lacks needs the coverage of every
+              candidate face; a face that has no usable cmap is still a face that can be listed.
+            children:
+              - Fonts-CmapTable-Lookup
+              - Fonts-CmapTable-Selection
+              - Fonts-CmapTable-Coverage
+              - Fonts-CmapTable-Validation
+              - Fonts-CmapTable-Bounds
+              - Fonts-CmapTable-Tolerance
+            tests:
+              - SfntReading_Coverage_CollectionFaces_CoverageIsReadFromEachFace
+              - SfntReading_Coverage_FaceWithoutUsableCmap_CoversNothing
+
+          - id: Fonts-SfntReading-Robustness
+            title: >-
+              The SfntReading subsystem shall, for font data that is damaged in any way (cut short, with bits flipped,
+              with the offset table or the table directory rewritten, with the bytes of a header table overwritten, or a
+              damaged collection), either accept it or report it as invalid data, from every reader and without any
+              other exception, and the stream reader and the in-memory readers shall agree on every face that the stream
+              reader accepts.
+            justification: |
+              Font files are untrusted and a defect in a binary parser is usually found by damaged input, not by the
+              inputs that the author thought of; the property that damaged data never causes anything but a clean
+              rejection, and never a different answer on the two reading paths, is verified with a deterministic,
+              bounded, seeded set of damaged real fonts.
+            tests:
+              - SfntReading_Robustness_TruncatedBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_RewrittenDirectoryOfBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_CorruptedTablesOfBundledFonts_FailOnlyWithInvalidData
+              - SfntReading_Robustness_DamagedCollections_FailOnlyWithInvalidData
+              - SfntReading_Robustness_UndamagedBundledFonts_AreAcceptedAndReadersAgree
+
+          - id: Fonts-SfntReading-HeaderRead
+            title: >-
+              The SfntReading subsystem shall report the number of faces of a font file, the names, style, and character
+              coverage of each face, from a seekable stream by reading only the offset table, the table directory, the
+              header parts of the head, maxp, name, OS/2, and post tables, and the cmap table, and never the glyph or
+              metrics data, shall refuse a face that lacks the tables that a usable font needs, and shall not allocate
+              from a declared table length above the bound that a real font never reaches.
+            justification: |
+              Offering the fonts of a system or a folder means describing thousands of files; only the headers can be
+              read for that, and since the files are untrusted the amount that is read must not be decided by the file.
+            children:
+              - Fonts-SfntHeaderReader-FaceCount
+              - Fonts-SfntHeaderReader-Metadata
+              - Fonts-SfntHeaderReader-Usability
+              - Fonts-SfntHeaderReader-CollectionVersion
+              - Fonts-SfntHeaderReader-Coverage
+              - Fonts-SfntHeaderReader-Malformed
+            tests:
+              - SfntReading_HeaderRead_CollectionFaces_ReportCountNamesStyleAndCoverage
+              - SfntReading_HeaderRead_LargeGlyphData_IsNotRead

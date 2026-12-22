@@ -1,0 +1,77 @@
+---
+# Software Unit Requirements for NameTable
+#
+# These requirements describe the design-level behavior of the NameTable unit (internal): the family, subfamily, full,
+# and PostScript names of a face, read from the name table.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: SfntReading Requirements
+        sections:
+          - title: NameTable Requirements
+            requirements:
+              - id: Fonts-NameTable-Resolve
+                title: >-
+                  The NameTable unit shall resolve the family name, the subfamily name, the full name, and the
+                  PostScript name of a face from its name table, shall prefer the typographic family and subfamily names
+                  (name IDs 16 and 17) over the standard ones (name IDs 1 and 2), and shall report a name that the table
+                  does not hold as absent.
+                justification: |
+                  The names identify a face: the family and the subfamily are how a face is chosen by name, and a
+                  typographic family is the name that a user of a large family (many weights) sees in a font menu.
+                tests:
+                  - NameTable_Parse_TypographicNamesPresent_PreferredOverStandardNames
+                  - NameTable_Parse_TypographicNamesAbsent_FallsBackToStandardNames
+                  - NameTable_Parse_FullAndPostScriptNames_AreResolved
+                  - NameTable_Parse_MissingRecord_ReturnsNullForThatField
+                  - NameTable_Empty_AllFieldsNull
+
+              - id: Fonts-NameTable-Preference
+                title: >-
+                  The NameTable unit shall prefer a Windows record over a Macintosh record of the same name, and, among
+                  the records of one platform, the English record, and otherwise the first record in table order.
+                justification: |
+                  A font stores the same name in several languages and on several platforms; the choice must be
+                  deterministic and give the name that a user of the font expects (English), whatever the order of the
+                  records in the file.
+                tests:
+                  - NameTable_Parse_WindowsAndMacintoshRecords_PrefersWindowsRecord
+                  - NameTable_Parse_OnlyMacintoshRecord_ResolvesMacintoshRecord
+                  - NameTable_Parse_MultipleWindowsLanguages_PrefersEnUs
+                  - NameTable_Parse_NoPreferredLanguage_FirstRecordWins
+                  - NameTable_Parse_SeveralPreferredLanguageRecords_FirstOfThemWins
+                  - NameTable_Parse_MultipleMacintoshLanguages_PrefersEnglish
+                  - NameTable_Parse_ManyRecordsForOneIdentifier_ResolvesFirstAndPreferred
+
+              - id: Fonts-NameTable-Decoding
+                title: >-
+                  The NameTable unit shall decode Windows records with the Unicode BMP or the Unicode full-repertoire
+                  encoding as UTF-16 and Macintosh Roman records through the Mac OS Roman character set, shall ignore
+                  records of any other platform and encoding, and shall read a table at its own offset inside a larger
+                  data buffer.
+                justification: |
+                  Names contain accented letters and symbols (for example the family name of a font from a foundry), so
+                  a wrong decoding would give a name that cannot be matched; other encodings are legacy encodings that
+                  no current font needs.
+                tests:
+                  - NameTable_Parse_WindowsUnicodeFullEncoding_IsDecoded
+                  - NameTable_Parse_MacRomanHighBytes_AreDecodedThroughMacRomanTable
+                  - NameTable_Parse_UnsupportedPlatformEncoding_IgnoresRecord
+                  - NameTable_Parse_TableAtNonZeroOffset_ResolvesNames
+
+              - id: Fonts-NameTable-Tolerance
+                title: >-
+                  The NameTable unit shall treat a table that is shorter than its header, or that declares more records
+                  than it can hold, as holding no names, shall skip a record whose string lies outside the table without
+                  discarding the other records, and shall reject a null array with ArgumentNullException and a table
+                  range outside the data with ArgumentOutOfRangeException.
+                justification: |
+                  The name table is optional and its content is untrusted; a damaged name must cost only that name, not
+                  the face, and never an exception that the caller of a font reader cannot predict.
+                tests:
+                  - NameTable_Parse_TruncatedTable_ReturnsEmpty
+                  - NameTable_Parse_DeclaredCountTooLargeForBounds_ReturnsEmpty
+                  - NameTable_Parse_RecordStringOutOfBounds_SkipsRecord
+                  - NameTable_Parse_NullData_ThrowsArgumentNullException
+                  - NameTable_Parse_RangeOutsideData_ThrowsArgumentOutOfRangeException

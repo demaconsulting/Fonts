@@ -10,9 +10,9 @@ Part of the [DEMA Consulting font packages][link-repo].
 dotnet add package DemaConsulting.Fonts.NotoEmoji
 ```
 
-Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 8 to 11) and depends on `DemaConsulting.Fonts`. It
+Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 10 and 11) and depends on `DemaConsulting.Fonts`. It
 targets .NET Standard 2.0 only, on purpose: the font is embedded in the assembly, so every additional target framework
-would embed another copy and multiply the package size (about 0.6 MB now, about 3.2 MB with the five target frameworks
+would embed another copy and multiply the package size (about 0.6 MB now, about 1.8 MB with the three target frameworks
 of the core package).
 
 ## Getting Started
@@ -56,7 +56,20 @@ Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, S
 The font maps the cross mark ❌ (U+274C), the check mark button ✅ (U+2705), and the common emoji such as 😀 (U+1F600),
 👍 (U+1F44D), ❤ (U+2764), and 🔥 (U+1F525). It has no color tables: every glyph is a single-color outline. It does not
 map the Latin alphabet, and it does not map the plain check marks and crosses U+2713, U+2717, and U+2718; the
-[Noto Symbols package][link-repo] provides those.
+[Noto Symbols package][link-repo] provides those. `FontFace.Covers(codePoint)` is the authoritative per-code-point query
+(it reads the character map of the font); the list below is a guide to the Unicode blocks, measured from the character
+map against the Unicode data of the .NET runtime (the counts are assigned characters of the block without controls, so
+they are approximate).
+
+- **Most or all**: Emoticons (80 of 80), Symbols and Pictographs Extended-A (114 of 114), Supplemental Symbols
+  and Pictographs (242 of 256), Transport and Map Symbols (105 of 118), and Miscellaneous Symbols and Pictographs (637
+  of 768)
+- **Partly**: Miscellaneous Symbols (83 of 256), Dingbats (33 of 192), Enclosed Alphanumeric Supplement (41 of 200, the
+  regional indicators and some squared letters), Enclosed Ideographic Supplement (15 of 64), Tags (37 of 97), Geometric
+  Shapes Extended (13 of 103), Miscellaneous Technical (18 of 256), Arrows (8 of 112), and a few characters each of
+  Basic Latin (digits and a few signs only), Latin-1 Supplement, General Punctuation, Letterlike Symbols, and CJK
+  Symbols
+- **None**: every text script, including the Latin alphabet
 
 ## Fonts and License
 
