@@ -115,6 +115,7 @@ reviews:
       - "docs/design/fonts/font-face.md"                                    # unit design
       - "docs/verification/fonts/font-face.md"                              # unit verification
       - "src/DemaConsulting.Fonts/FontFace.cs"                              # unit source
+      - "src/DemaConsulting.Fonts/FontDataSource.cs"                        # unit source: where the font bytes come from
       - "src/DemaConsulting.Fonts/NamespaceDoc.cs"                          # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
       - "test/DemaConsulting.Fonts.Tests/SampleFonts.cs"                    # sample data helper of the core tests

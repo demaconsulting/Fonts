@@ -5,15 +5,30 @@ using System.Text;
 namespace DemaConsulting.Fonts;
 
 /// <summary>
-///     Describes one font face (a family in one style, such as Liberation Sans Bold Italic) whose font file is
-///     embedded as a resource of an assembly, and gives read-only access to the bytes of that file.
+///     Describes one font face (a family in one style, such as Liberation Sans Bold Italic) and gives read-only access to
+///     the bytes of its font file. A face is embedded as a resource of an assembly, read from a file
+///     (<see cref="FromFile"/>, <see cref="ReadFaces(string)"/>), or read from a byte array (<see cref="FromBytes"/>,
+///     <see cref="ReadFaces(byte[], string)"/>).
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A font face is only metadata until the data is requested: constructing a face never reads the font file,
-///         and <see cref="Length"/> and <see cref="Sha256"/> are computed on first use and then cached. The font file
-///         is always returned unmodified, exactly as it was embedded, so <see cref="Sha256"/> can be compared with the
-///         checksum recorded in the provenance document of the package that provides the font.
+///         A face from a font package is only metadata until the data is requested: constructing a face never reads the
+///         font file, and <see cref="Length"/> and <see cref="Sha256"/> are computed on first use and then cached. The
+///         font file is always returned unmodified, exactly as it was embedded, so <see cref="Sha256"/> can be compared
+///         with the checksum recorded in the provenance document of the package that provides the font.
+///     </para>
+///     <para>
+///         The descriptive properties that come from the font itself (<see cref="SubfamilyName"/>,
+///         <see cref="WeightClass"/>, <see cref="IsFixedPitch"/>, <see cref="IsSerif"/>, <see cref="FsType"/>, and
+///         <see cref="IsEmbeddable"/>) and the character coverage (<see cref="Covers"/>) are read from the header tables
+///         of the font (<c>head</c>, <c>maxp</c>, <c>name</c>, <c>OS/2</c>, <c>post</c>, and <c>cmap</c>), never from the
+///         glyph data. A face that is read from a file or from bytes reads its header at once, so a file that is not a
+///         usable font is refused by the factory method; an embedded face reads it on first use and caches it.
+///     </para>
+///     <para>
+///         Font files are untrusted input. A font whose data is malformed is reported as
+///         <see cref="InvalidDataException"/> and as nothing else, whatever the damage; a bad argument is reported with the
+///         usual argument exceptions, and a file that cannot be read with the exceptions of <see cref="FileStream"/>.
 ///     </para>
 ///     <para>
 ///         Instances are immutable after construction and safe to share between threads. Every call to
@@ -36,18 +51,44 @@ namespace DemaConsulting.Fonts;
 /// Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
 /// // pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
 /// </code>
+///     Describe a font file of your own, such as a brand font, and test which characters it covers.
+///     <code language="csharp">
+/// using System;
+/// using DemaConsulting.Fonts;
+///
+/// // Every readable face of a font file (several for a .ttc collection; FaceIndex addresses each one)
+/// foreach (FontFace face in FontFace.ReadFaces("brand.ttf"))
+/// {
+///     Console.WriteLine($"{face.Family} {face.SubfamilyName}: weight {face.WeightClass}, embeddable {face.IsEmbeddable}");
+///     Console.WriteLine($"Covers U+221E: {face.Covers(0x221E)}");
+/// }
+/// </code>
 /// </example>
 public sealed class FontFace
 {
     /// <summary>
-    ///     The assembly that holds the embedded font file.
+    ///     The license identifier of a face that is read from a file or from bytes: SPDX <c>NOASSERTION</c>, because
+    ///     nothing in the font file reliably states the license (the license text in the <c>name</c> table is free text).
     /// </summary>
-    private readonly Assembly _assembly;
+    private const string UnknownLicense = "NOASSERTION";
 
     /// <summary>
-    ///     The manifest resource name of the embedded font file.
+    ///     The largest number of faces that <c>ReadFaces</c> returns for one font file. A collection header can declare
+    ///     millions of faces in a few bytes, so the work and the memory of reading a file must not depend on what it
+    ///     declares; no real collection comes near the bound (the largest system collections hold a few dozen faces).
     /// </summary>
-    private readonly string _resourceName;
+    internal const int MaxFacesPerFile = 1024;
+
+    /// <summary>
+    ///     Where the bytes of the font file come from.
+    /// </summary>
+    private readonly IFontDataSource _source;
+
+    /// <summary>
+    ///     The header metadata of the face: known at once for a face from a file or from bytes, read on first use for an
+    ///     embedded face. The value is computed once; a malformed font keeps throwing <see cref="InvalidDataException"/>.
+    /// </summary>
+    private readonly Lazy<SfntFaceInfo> _header;
 
     /// <summary>
     ///     The length of the font file in bytes, computed once on first use.
@@ -58,6 +99,18 @@ public sealed class FontFace
     ///     The lowercase hexadecimal SHA-256 checksum of the font file, computed once on first use.
     /// </summary>
     private readonly Lazy<string> _sha256;
+
+    /// <summary>
+    ///     Guards the creation of <see cref="_cmap"/>, so that concurrent first calls of <see cref="Covers"/> read the
+    ///     table once.
+    /// </summary>
+    private readonly object _cmapLock = new();
+
+    /// <summary>
+    ///     The parsed <c>cmap</c> table, or <see langword="null"/> until the first <see cref="Covers"/> call has read it.
+    ///     It is published after it is complete, and is never cached when reading failed for a reason that may go away.
+    /// </summary>
+    private volatile CmapTable? _cmap;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="FontFace"/> class.
@@ -93,26 +146,338 @@ public sealed class FontFace
         bool isItalic,
         string fileName,
         string license)
+        : this(
+            CreateResourceSource(assembly, resourceName, family, fileName, license),
+            0,
+            family,
+            isBold,
+            isItalic,
+            fileName,
+            license,
+            null,
+            null)
     {
-        // Reject missing arguments up front so that a face is never created in a state that cannot work
-        ArgumentNullException.ThrowIfNull(assembly);
-        ArgumentException.ThrowIfNullOrEmpty(resourceName);
-        ArgumentException.ThrowIfNullOrEmpty(family);
-        ArgumentException.ThrowIfNullOrEmpty(fileName);
-        ArgumentException.ThrowIfNullOrEmpty(license);
+    }
 
-        _assembly = assembly;
-        _resourceName = resourceName;
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="FontFace"/> class over any kind of font data source.
+    /// </summary>
+    /// <param name="source">Where the bytes of the font file come from.</param>
+    /// <param name="faceIndex">The zero-based index of the face in the font file.</param>
+    /// <param name="family">The font family name.</param>
+    /// <param name="isBold">Whether the face is bold.</param>
+    /// <param name="isItalic">Whether the face is italic.</param>
+    /// <param name="fileName">The file name of the font.</param>
+    /// <param name="license">The license identifier.</param>
+    /// <param name="filePath">The absolute path of the font file, or <see langword="null"/> when it is not a file.</param>
+    /// <param name="header">
+    ///     The header metadata when it has been read already (a face from a file or from bytes), or
+    ///     <see langword="null"/> to read it from the source on first use (an embedded face).
+    /// </param>
+    /// <remarks>
+    ///     The one place that sets the fields, so that the embedded constructor and the factory methods cannot diverge.
+    ///     The arguments have been validated by the callers.
+    /// </remarks>
+    private FontFace(
+        IFontDataSource source,
+        int faceIndex,
+        string family,
+        bool isBold,
+        bool isItalic,
+        string fileName,
+        string license,
+        string? filePath,
+        SfntFaceInfo? header)
+    {
+        _source = source;
+        FaceIndex = faceIndex;
         Family = family;
         IsBold = isBold;
         IsItalic = isItalic;
         FileName = fileName;
         License = license;
+        FilePath = filePath;
 
-        // Length and checksum are computed on demand: constructing every face of a collection must stay cheap, and
-        // Lazy guarantees that concurrent first requests compute each value only once
+        // The header of an embedded face is read on demand: constructing every face of a collection must stay cheap, and
+        // Lazy guarantees that concurrent first requests read it only once
+        _header = header is { } known
+            ? new Lazy<SfntFaceInfo>(() => known)
+            : new Lazy<SfntFaceInfo>(() => ReadHeader(source, faceIndex));
+
+        // Length and checksum are computed on demand for the same reason
         _length = new Lazy<long>(ComputeLength);
         _sha256 = new Lazy<string>(ComputeSha256);
+    }
+
+    /// <summary>
+    ///     Reads a font file from disk and describes one of its faces.
+    /// </summary>
+    /// <param name="path">The path of a TrueType or OpenType font file (<c>.ttf</c>, <c>.otf</c>, or a <c>.ttc</c> collection). Must not be null or empty.</param>
+    /// <param name="faceIndex">
+    ///     The zero-based index of the face in a collection; <c>0</c> (the default) for a file that holds one face.
+    /// </param>
+    /// <returns>
+    ///     A face that is read from the file: its <see cref="FilePath"/> is the absolute path, its
+    ///     <see cref="FileName"/> the file name, its <see cref="Family"/> the family name of the font (or the file name
+    ///     without its extension when the font has none), and its <see cref="License"/> is <c>NOASSERTION</c>.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="path"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when <paramref name="path"/> is empty or is not a valid path (for example it contains a character that is
+    ///     not allowed in a path on this platform).
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="faceIndex"/> is negative.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the file is not a usable TrueType or OpenType font: its headers are malformed or truncated, a table
+    ///     that a font needs is missing, or <paramref name="faceIndex"/> is not a face of the file. No other exception
+    ///     reports malformed font data.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
+    /// <exception cref="DirectoryNotFoundException">Thrown when a directory of the path does not exist.</exception>
+    /// <exception cref="UnauthorizedAccessException">Thrown when the caller may not read the file.</exception>
+    /// <exception cref="IOException">Thrown when the file cannot be read, or the path is too long.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the format of the path is not supported.</exception>
+    /// <exception cref="System.Security.SecurityException">Thrown when the caller lacks the permission to read the file.</exception>
+    /// <remarks>
+    ///     The header of the face is read at once, so a malformed file fails here and not at a later call; the glyph data
+    ///     is never read. The font bytes stay on disk: <see cref="Open"/>, <see cref="Length"/>, and <see cref="Sha256"/>
+    ///     read the file again when they are used, so they describe the file as it is then. For a collection they describe
+    ///     the whole collection file, and <see cref="FaceIndex"/> says which member this face is. The file is opened with
+    ///     read sharing for other readers, writers, and deleters and is not held open afterwards.
+    /// </remarks>
+    public static FontFace FromFile(string path, int faceIndex = 0)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        RequireFaceIndex(faceIndex);
+
+        // The absolute path identifies the face independently of the current directory, which can change later
+        var fullPath = Path.GetFullPath(path);
+        var source = new FileFontSource(fullPath);
+        SfntFaceInfo info;
+        using (var stream = source.Open())
+        {
+            info = SfntHeaderReader.ReadFace(stream, faceIndex);
+        }
+
+        return Create(source, faceIndex, info, Path.GetFileName(fullPath), fullPath);
+    }
+
+    /// <summary>
+    ///     Describes one face of a font file that is held in memory.
+    /// </summary>
+    /// <param name="data">The bytes of a TrueType or OpenType font file or collection. Must not be null.</param>
+    /// <param name="name">
+    ///     A name for the data, normally the file name, such as "Brand-Regular.ttf". It becomes <see cref="FileName"/> and,
+    ///     without its extension, the <see cref="Family"/> of a font that has no family name. Must not be null or empty.
+    /// </param>
+    /// <param name="faceIndex">
+    ///     The zero-based index of the face in a collection; <c>0</c> (the default) for data that holds one face.
+    /// </param>
+    /// <returns>
+    ///     A face over a private copy of the data: its <see cref="FilePath"/> is <see langword="null"/> and its
+    ///     <see cref="License"/> is <c>NOASSERTION</c>.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> or <paramref name="name"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="faceIndex"/> is negative.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the data is not a usable TrueType or OpenType font: its headers are malformed or truncated, a table
+    ///     that a font needs is missing, or <paramref name="faceIndex"/> is not a face of the data. No other exception
+    ///     reports malformed font data.
+    /// </exception>
+    /// <remarks>
+    ///     The array is copied, so the face stays the same whatever the caller does with the array afterwards; the header
+    ///     is read at once. <see cref="Open"/> returns a read-only stream over the copy.
+    /// </remarks>
+    public static FontFace FromBytes(byte[] data, string name, int faceIndex = 0)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        RequireFaceIndex(faceIndex);
+
+        // The face owns a private copy, so that the immutability of the face does not depend on the caller
+        var source = new BytesFontSource((byte[])data.Clone());
+        SfntFaceInfo info;
+        using (var stream = source.Open())
+        {
+            info = SfntHeaderReader.ReadFace(stream, faceIndex);
+        }
+
+        return Create(source, faceIndex, info, name, null);
+    }
+
+    /// <summary>
+    ///     Reads a font file from disk and describes every face that it holds.
+    /// </summary>
+    /// <param name="path">The path of a TrueType or OpenType font file or collection. Must not be null or empty.</param>
+    /// <returns>
+    ///     One face for a font file that holds one face, or one face for each readable member of a collection (<c>.ttc</c>
+    ///     or <c>.otc</c>), in the order of the collection; <see cref="FaceIndex"/> of each face is its position in the
+    ///     collection. At most 1024 faces are returned, however many the collection declares.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="path"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty or is not a valid path.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the file is not a font file or the header of its collection is malformed, when a file of one face is
+    ///     malformed, and when none of the members of a collection can be read. A member of a collection whose own tables are
+    ///     malformed is otherwise skipped, so one damaged member does not hide the others. No other exception reports
+    ///     malformed font data.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
+    /// <exception cref="DirectoryNotFoundException">Thrown when a directory of the path does not exist.</exception>
+    /// <exception cref="UnauthorizedAccessException">Thrown when the caller may not read the file.</exception>
+    /// <exception cref="IOException">Thrown when the file cannot be read, or the path is too long.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the format of the path is not supported.</exception>
+    /// <exception cref="System.Security.SecurityException">Thrown when the caller lacks the permission to read the file.</exception>
+    /// <remarks>
+    ///     All faces describe the same file, so for a collection <see cref="Open"/>, <see cref="Length"/>, and
+    ///     <see cref="Sha256"/> describe the whole collection file. The headers are read at once; the glyph data is never
+    ///     read. See <see cref="FromFile"/> for the properties of a face from a file.
+    /// </remarks>
+    public static IReadOnlyList<FontFace> ReadFaces(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+
+        var fullPath = Path.GetFullPath(path);
+        var source = new FileFontSource(fullPath);
+        using var stream = source.Open();
+        return ReadMembers(stream, source, Path.GetFileName(fullPath), fullPath);
+    }
+
+    /// <summary>
+    ///     Describes every face of a font file that is held in memory.
+    /// </summary>
+    /// <param name="data">The bytes of a TrueType or OpenType font file or collection. Must not be null.</param>
+    /// <param name="name">A name for the data, normally the file name. Must not be null or empty. See <see cref="FromBytes"/>.</param>
+    /// <returns>
+    ///     One face for data that holds one face, or one face for each readable member of a collection, in the order of the
+    ///     collection; <see cref="FaceIndex"/> of each face is its position in the collection. At most 1024 faces are
+    ///     returned, however many the collection declares. All faces share one private copy of the data.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> or <paramref name="name"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is empty.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the data is not a font or the header of its collection is malformed, when data of one face is
+    ///     malformed, and when none of the members of a collection can be read. A member of a collection whose own tables are
+    ///     malformed is otherwise skipped. No other exception reports malformed font data.
+    /// </exception>
+    public static IReadOnlyList<FontFace> ReadFaces(byte[] data, string name)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+
+        var source = new BytesFontSource((byte[])data.Clone());
+        using var stream = source.Open();
+        return ReadMembers(stream, source, name, null);
+    }
+
+    /// <summary>
+    ///     Gets the zero-based index of this face in its font file: the member number of a face of a collection, and
+    ///     <c>0</c> for every other face.
+    /// </summary>
+    public int FaceIndex { get; }
+
+    /// <summary>
+    ///     Gets the absolute path of the font file of a face that was read from a file, or <see langword="null"/> for an
+    ///     embedded face and a face that was read from bytes.
+    /// </summary>
+    public string? FilePath { get; }
+
+    /// <summary>
+    ///     Gets the subfamily (style) name that the font declares, such as "Bold Italic", or an empty string when the font
+    ///     has none.
+    /// </summary>
+    /// <remarks>
+    ///     Read from the <c>name</c> table of the font; an embedded face reads it on first use and caches it.
+    /// </remarks>
+    /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    public string SubfamilyName => _header.Value.SubfamilyName ?? string.Empty;
+
+    /// <summary>
+    ///     Gets the weight class of the font from 1 to 1000, where 400 is regular and 700 is bold.
+    /// </summary>
+    /// <remarks>
+    ///     The <c>usWeightClass</c> field of the <c>OS/2</c> table; for a font without an <c>OS/2</c> table, or with a
+    ///     weight outside 1 to 1000, 400 (700 when the face is bold).
+    /// </remarks>
+    /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    public int WeightClass => _header.Value.WeightClass;
+
+    /// <summary>
+    ///     Gets a value indicating whether the font declares itself as fixed pitch (monospaced): every glyph has the same
+    ///     advance width.
+    /// </summary>
+    /// <remarks>
+    ///     True when the <c>isFixedPitch</c> field of the <c>post</c> table is not zero.
+    /// </remarks>
+    /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    public bool IsFixedPitch => _header.Value.FixedPitch;
+
+    /// <summary>
+    ///     Gets whether the font is a serif design, or <see langword="null"/> when the font does not say.
+    /// </summary>
+    /// <remarks>
+    ///     Derived from the <c>OS/2</c> table: the IBM font class (families 1 to 5 and 7 are serif, 8 is sans serif), and,
+    ///     when that is not set, the PANOSE classification of a Latin text font (serif styles 2 to 10 are serif, 11 to 15
+    ///     are sans serif). A font with neither, such as a symbol or math font, has no answer.
+    /// </remarks>
+    /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    public bool? IsSerif => _header.Value.Serif;
+
+    /// <summary>
+    ///     Gets the raw embedding permission bits (<c>fsType</c>) of the font, or <c>0</c> (no restriction) for a font
+    ///     without an <c>OS/2</c> table.
+    /// </summary>
+    /// <remarks>
+    ///     <see cref="IsEmbeddable"/> interprets the bits that matter most; the raw value is here for callers that apply a
+    ///     stricter policy (for example the preview-and-print or the editable-embedding levels).
+    /// </remarks>
+    /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    public ushort FsType => _header.Value.FsType;
+
+    /// <summary>
+    ///     Gets a value indicating whether the font license permits embedding the font in a document.
+    /// </summary>
+    /// <remarks>
+    ///     False when <see cref="FsType"/> sets the restricted-license bit (<c>0x0002</c>) or the bitmap-only bit
+    ///     (<c>0x0200</c>); true otherwise. The flag reflects what the font declares and is not legal advice: the license
+    ///     of the font file (<see cref="License"/>) is what governs its use.
+    /// </remarks>
+    /// <exception cref="InvalidDataException">Thrown when the font data of an embedded face is malformed.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    public bool IsEmbeddable => _header.Value.IsEmbeddable;
+
+    /// <summary>
+    ///     Reports whether the font has a glyph for a Unicode code point.
+    /// </summary>
+    /// <param name="codePoint">
+    ///     The Unicode code point. Any value is accepted; a value that is not a Unicode scalar value (negative, above
+    ///     U+10FFFF, or a surrogate) is not covered.
+    /// </param>
+    /// <returns>
+    ///     <see langword="true"/> when the character map (<c>cmap</c>) of the font maps the code point to a glyph other than
+    ///     <c>.notdef</c>; <see langword="false"/> when it does not, when the font has no usable character map, and when
+    ///     the font data cannot be read.
+    /// </returns>
+    /// <remarks>
+    ///     <para>
+    ///     This method never throws. A fallback decision should not fail because one candidate font is damaged or has
+    ///     gone away, so every failure to read the character map counts as "not covered".
+    ///     </para>
+    ///     <para>
+    ///     The character map is read from the font on the first call and cached; only that one table is read, never the
+    ///     glyph data. A failure that is certain to repeat (malformed data) is cached; one that may go away (a file that is
+    ///     locked or temporarily missing) is retried by the next call. Safe to call from several threads at once.
+    ///     </para>
+    /// </remarks>
+    public bool Covers(int codePoint)
+    {
+        return GetCmapTable().Covers(codePoint);
     }
 
     /// <summary>
@@ -148,22 +513,25 @@ public sealed class FontFace
     public string License { get; }
 
     /// <summary>
-    ///     Gets the length of the font file in bytes.
+    ///     Gets the length of the font file in bytes. For a face of a collection this is the length of the whole
+    ///     collection file.
     /// </summary>
     /// <remarks>
-    ///     Computed from the embedded resource on first access and cached afterwards.
+    ///     Computed from the font data on first access and cached afterwards.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    /// <exception cref="IOException">Thrown when the font file of a face that was read from a file cannot be opened any more.</exception>
     public long Length => _length.Value;
 
     /// <summary>
     ///     Gets the SHA-256 checksum of the font file as 64 lowercase hexadecimal characters.
     /// </summary>
     /// <remarks>
-    ///     Computed from the embedded resource on first access and cached afterwards. Compare it with the checksum in
+    ///     Computed from the font data on first access and cached afterwards. Compare it with the checksum in
     ///     the provenance document of the font package to prove that the font is the unmodified upstream file.
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    /// <exception cref="IOException">Thrown when the font file of a face that was read from a file cannot be opened any more.</exception>
     public string Sha256 => _sha256.Value;
 
     /// <summary>
@@ -171,13 +539,16 @@ public sealed class FontFace
     /// </summary>
     /// <returns>A new, independent, seekable, read-only stream positioned at the start of the font file.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    /// <exception cref="IOException">Thrown when the font file of a face that was read from a file cannot be opened any more.</exception>
+    /// <exception cref="UnauthorizedAccessException">Thrown when the font file of a face that was read from a file may not be read any more.</exception>
     /// <remarks>
     ///     The caller owns the stream and must dispose it. Each call returns a stream of its own, so several readers
-    ///     can read the same face at the same time.
+    ///     can read the same face at the same time. For a face of a collection the stream holds the whole collection file.
+    ///     A face that was read from a file opens the file again on every call, so the stream shows the file as it is then.
     /// </remarks>
     public Stream Open()
     {
-        return OpenResource(_assembly, _resourceName);
+        return _source.Open();
     }
 
     /// <summary>
@@ -185,15 +556,17 @@ public sealed class FontFace
     /// </summary>
     /// <returns>A new array that holds the font file; the caller may modify it freely.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    /// <exception cref="IOException">Thrown when the font file of a face that was read from a file cannot be read any more.</exception>
+    /// <exception cref="UnauthorizedAccessException">Thrown when the font file of a face that was read from a file may not be read any more.</exception>
     /// <remarks>
     ///     The array holds exactly the bytes that <see cref="Open"/> streams, so its length equals
-    ///     <see cref="Length"/> and its SHA-256 checksum equals <see cref="Sha256"/>. Every call reads the resource
+    ///     <see cref="Length"/> and its SHA-256 checksum equals <see cref="Sha256"/>. Every call reads the data
     ///     again and returns a new array, so a caller that changes the array does not affect later callers; the whole
     ///     font is held in memory, so prefer <see cref="Open"/> to read a large font incrementally.
     /// </remarks>
     public byte[] ReadAllBytes()
     {
-        // Copy through a memory stream so the result does not depend on the stream type of the assembly resource
+        // Copy through a memory stream so the result does not depend on the stream type of the source
         using var stream = Open();
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
@@ -225,7 +598,173 @@ public sealed class FontFace
     }
 
     /// <summary>
-    ///     Computes the length of the embedded font file.
+    ///     Validates the arguments of the embedded constructor and creates the source of the embedded font file.
+    /// </summary>
+    /// <param name="assembly">The assembly that holds the font file.</param>
+    /// <param name="resourceName">The manifest resource name.</param>
+    /// <param name="family">The family name, validated only.</param>
+    /// <param name="fileName">The file name, validated only.</param>
+    /// <param name="license">The license identifier, validated only.</param>
+    /// <returns>The source of the embedded font file.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when a string argument is empty.</exception>
+    private static IFontDataSource CreateResourceSource(
+        Assembly assembly, string resourceName, string family, string fileName, string license)
+    {
+        // Reject missing arguments up front so that a face is never created in a state that cannot work
+        ArgumentNullException.ThrowIfNull(assembly);
+        ArgumentException.ThrowIfNullOrEmpty(resourceName);
+        ArgumentException.ThrowIfNullOrEmpty(family);
+        ArgumentException.ThrowIfNullOrEmpty(fileName);
+        ArgumentException.ThrowIfNullOrEmpty(license);
+
+        return new ResourceFontSource(assembly, resourceName);
+    }
+
+    /// <summary>
+    ///     Rejects a negative face index.
+    /// </summary>
+    /// <param name="faceIndex">The face index to check.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the index is negative.</exception>
+    private static void RequireFaceIndex(int faceIndex)
+    {
+        if (faceIndex < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(faceIndex), faceIndex, "The face index must not be negative.");
+        }
+    }
+
+    /// <summary>
+    ///     Reads the header metadata of one face from a font data source.
+    /// </summary>
+    /// <param name="source">The source of the font file.</param>
+    /// <param name="faceIndex">The zero-based index of the face.</param>
+    /// <returns>The metadata of the face.</returns>
+    /// <exception cref="InvalidDataException">Thrown when the font data is malformed.</exception>
+    private static SfntFaceInfo ReadHeader(IFontDataSource source, int faceIndex)
+    {
+        using var stream = source.Open();
+        return SfntHeaderReader.ReadFace(stream, faceIndex);
+    }
+
+    /// <summary>
+    ///     Creates the face of a font file whose header has been read.
+    /// </summary>
+    /// <param name="source">The source of the font file.</param>
+    /// <param name="faceIndex">The zero-based index of the face.</param>
+    /// <param name="info">The header metadata of the face.</param>
+    /// <param name="fileName">The file name, or the name that the caller gave to the data.</param>
+    /// <param name="filePath">The absolute path, or <see langword="null"/> for data in memory.</param>
+    /// <returns>The face.</returns>
+    private static FontFace Create(IFontDataSource source, int faceIndex, SfntFaceInfo info, string fileName, string? filePath)
+    {
+        // A font without a family name is still addressable by the name of its file
+        var familyName = info.FamilyName;
+        var family = familyName is null || familyName.Trim().Length == 0 ? NameWithoutExtension(fileName) : familyName;
+        return new FontFace(source, faceIndex, family, info.Bold, info.Italic, fileName, UnknownLicense, filePath, info);
+    }
+
+    /// <summary>
+    ///     Describes every readable face of a font file.
+    /// </summary>
+    /// <param name="stream">A stream over the font file.</param>
+    /// <param name="source">The source that the faces keep, which opens the same data.</param>
+    /// <param name="fileName">The file name, or the name that the caller gave to the data.</param>
+    /// <param name="filePath">The absolute path, or <see langword="null"/> for data in memory.</param>
+    /// <returns>The faces, at most <see cref="MaxFacesPerFile"/>, in the order of the font file; never empty.</returns>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the font file is malformed or no face of a collection can be read.
+    /// </exception>
+    private static IReadOnlyList<FontFace> ReadMembers(Stream stream, IFontDataSource source, string fileName, string? filePath)
+    {
+        // The count is checked against the size of the file by the reader, and capped here, so that what the header
+        // declares does not decide how much work is done
+        var count = Math.Min(SfntHeaderReader.GetFaceCount(stream), MaxFacesPerFile);
+        var faces = new List<FontFace>();
+        InvalidDataException? firstFailure = null;
+        for (var index = 0; index < count; index++)
+        {
+            try
+            {
+                faces.Add(Create(source, index, SfntHeaderReader.ReadFace(stream, index), fileName, filePath));
+            }
+            catch (InvalidDataException exception) when (count > 1)
+            {
+                // One damaged member of a collection does not hide the others, but the first failure is kept to explain
+                // an empty result
+                firstFailure ??= exception;
+            }
+        }
+
+        if (faces.Count == 0)
+        {
+            throw new InvalidDataException("No face of the font collection can be read: " + firstFailure!.Message, firstFailure);
+        }
+
+        return faces.AsReadOnly();
+    }
+
+    /// <summary>
+    ///     Gets the name of a file without its directory and its extension, without validating it as a path.
+    /// </summary>
+    /// <param name="name">The file name.</param>
+    /// <returns>The name without extension; the whole name when removing the extension would leave nothing.</returns>
+    private static string NameWithoutExtension(string name)
+    {
+        // The name is only a label for data in memory, so it is not checked as a path (a path check would throw on
+        // characters that are legal in a label)
+        var start = Math.Max(name.LastIndexOf('/'), name.LastIndexOf('\\')) + 1;
+        var dot = name.LastIndexOf('.');
+        var result = dot > start ? name.Substring(start, dot - start) : name.Substring(start);
+        return result.Length == 0 ? name : result;
+    }
+
+    /// <summary>
+    ///     Gets the parsed <c>cmap</c> table of the face, reading it on first use.
+    /// </summary>
+    /// <returns>The table; the empty table (no coverage) when the face has none or it cannot be read.</returns>
+    private CmapTable GetCmapTable()
+    {
+        // Fast path: the table is published once and never changes
+        var table = _cmap;
+        if (table is not null)
+        {
+            return table;
+        }
+
+        lock (_cmapLock)
+        {
+            table = _cmap;
+            if (table is not null)
+            {
+                return table;
+            }
+
+            try
+            {
+                using var stream = _source.Open();
+                table = SfntHeaderReader.ReadCmapTable(stream, FaceIndex);
+            }
+            catch (InvalidDataException)
+            {
+                // The data itself is malformed, so asking again would give the same answer: cache "no coverage"
+                table = CmapTable.Empty;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                or InvalidOperationException or NotSupportedException or System.Security.SecurityException)
+            {
+                // The data could not be read (a locked or removed file, a missing resource): coverage is unknown now, but
+                // may be known later, so this failure is not cached
+                return CmapTable.Empty;
+            }
+
+            _cmap = table;
+            return table;
+        }
+    }
+
+    /// <summary>
+    ///     Computes the length of the font file.
     /// </summary>
     /// <returns>The length in bytes.</returns>
     private long ComputeLength()
