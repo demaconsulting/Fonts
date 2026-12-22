@@ -71,14 +71,6 @@ internal static class FontPathIdentity
     ///     Gets the comparer of two absolute, normalized paths: ordinal, ignoring case where <see cref="IgnoreCase"/>.
     /// </summary>
     internal static StringComparer Comparer { get; } = IgnoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
-    /// <summary>
-    ///     Gets the form of an absolute, normalized path in which an ordinal comparison gives the result of
-    ///     <see cref="Comparer"/>.
-    /// </summary>
-    /// <param name="path">The path.</param>
-    /// <returns>The path folded to upper case (invariant) where case is ignored, otherwise the path itself.</returns>
-    internal static string Fold(string path) => IgnoreCase ? path.ToUpperInvariant() : path;
 }
 
 /// <summary>
