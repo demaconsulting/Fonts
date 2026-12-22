@@ -129,8 +129,8 @@ sections:
         title: The package shall embed the fonts in its single netstandard2.0 assembly.
         tags: [system]
         justification: |
-          Embedding the fonts once keeps the package small and independent of the target framework: five target
-          frameworks would multiply the package from about 2.5 MB to about 12 MB.
+          Embedding the fonts once keeps the package small and independent of the target framework: three target
+          frameworks would multiply the package from about 2.5 MB to about 7.5 MB.
         tests:
           - FontsLiberationPackage_NuGetPackageContents
 
