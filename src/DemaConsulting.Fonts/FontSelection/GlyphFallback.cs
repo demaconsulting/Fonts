@@ -193,14 +193,48 @@ public static class GlyphFallback
     ///         </item>
     ///         <item>
     ///             <description>
-    ///             A character that needs no glyph (white space, a control character, a joiner, a variation selector, a
-    ///             format character; see <see cref="NeedsGlyph"/> and <see cref="IsIgnorable"/>) and a combining mark
-    ///             (general category <c>Mn</c>, <c>Me</c>, or <c>Mc</c>) stay with the <b>previous</b> run, whatever its face
-    ///             (a mark must be drawn by the font of its base character, and a joiner must not split a sequence), and
-    ///             they do not change the <see cref="GlyphRun.IsCovered"/> flag of that run. At the very start of the text
-    ///             there is no previous run: such a character starts a run of the primary face, whose flag says whether the
-    ///             primary face maps that character, and the next character joins that run only if it resolves to the
-    ///             same face with the same flag.
+    ///             A character that is <b>visually part of the character before it</b> always stays with the
+    ///             <b>previous</b> run, whatever its face (a mark must be drawn by the font of its base character, and a
+    ///             joiner, a variation selector, or a modifier must not split a glyph), and it does not change the
+    ///             <see cref="GlyphRun.IsCovered"/> flag of that run. These are the combining marks (general category
+    ///             <c>Mn</c>, <c>Me</c>, <c>Mc</c>), the emoji modifiers (U+1F3FB-U+1F3FF), every character for which
+    ///             <see cref="IsIgnorable"/> is <see langword="true"/> (the zero width joiner U+200D and non-joiner U+200C,
+    ///             the variation selectors U+FE00-U+FE0F and U+E0100-U+E01EF, the tag characters U+E0020-U+E007F and the
+    ///             other format characters, the control characters that are not white space, non-characters), and every
+    ///             Unicode <c>Default_Ignorable_Code_Point</c> (U+00AD, U+034F, U+061C, U+115F-U+1160, U+17B4-U+17B5,
+    ///             U+180B-U+180F, U+200B-U+200F, U+202A-U+202E, U+2060-U+206F, U+3164, U+FE00-U+FE0F, U+FEFF, U+FFA0,
+    ///             U+FFF0-U+FFF8, U+1BCA0-U+1BCA3, U+1D173-U+1D17A, U+E0000-U+E0FFF).
+    ///             </description>
+    ///         </item>
+    ///         <item>
+    ///             <description>
+    ///             <b>White space</b> (a code point of the Basic Multilingual Plane for which
+    ///             <see cref="char.IsWhiteSpace(char)"/> is <see langword="true"/>: the tab and the line breaks
+    ///             U+0009-U+000D, the space, U+0085, the no-break space U+00A0, U+1680, U+2000-U+200A such as the em space
+    ///             U+2003, U+2028, U+2029, U+202F, U+205F, and U+3000; this is the Unicode <c>White_Space</c> property, and
+    ///             <see cref="char.IsWhiteSpace(char)"/> gives the same answer on .NET Framework and on the newer runtimes
+    ///             for the Basic Multilingual Plane, except for U+180E, which a runtime with an older Unicode version
+    ///             calls white space, and which is a joined character here anyway) belongs to the
+    ///             <b>primary</b> face whenever the primary face maps it (<see cref="FontFace.Covers"/>), as a covered
+    ///             run, so that the width of a space does not depend on the face of the glyph next to it. Only when the
+    ///             primary face does not map the white space character does it follow the previous run and leave its
+    ///             <see cref="GlyphRun.IsCovered"/> flag as it is. The white space is not resolved through the chain.
+    ///             </description>
+    ///         </item>
+    ///         <item>
+    ///             <description>
+    ///             At the very start of the text there is no previous run: a character that would attach to it (a joined
+    ///             character or white space the primary face does not map) starts a run of the primary face, whose flag says
+    ///             whether the primary face maps that character, and the next character joins that run only if it resolves
+    ///             to the same face with the same flag.
+    ///             </description>
+    ///         </item>
+    ///         <item>
+    ///             <description>
+    ///             The rule is per code point and deterministic; it is not a sequence-aware shaping. A character after a
+    ///             zero width joiner (an emoji sequence) is an ordinary code point that is resolved on its own, so a
+    ///             sequence whose parts need different faces can be split into several runs, and the consumer's shaper has
+    ///             to deal with that.
     ///             </description>
     ///         </item>
     ///     </list>
@@ -253,15 +287,42 @@ public static class GlyphFallback
             var start = index;
             var codePoint = ReadCodePoint(text, ref index);
 
-            // An attached character follows the face of the run before it, and does not decide anything
-            var attached = !NeedsGlyph(codePoint) || IsCombiningMark(codePoint);
-            if (attached && runs.Count > 0)
+            GlyphResolution resolution;
+            if (IsJoined(codePoint))
             {
-                Extend(runs, index - start);
-                continue;
+                // A character that is visually part of the glyph before it follows the run before it, whatever its face,
+                // and does not decide anything; at the start of the text there is no run, so the primary face has it
+                if (runs.Count > 0)
+                {
+                    Extend(runs, index - start);
+                    continue;
+                }
+
+                resolution = new GlyphResolution(primary, primary.Covers(codePoint));
+            }
+            else if (IsWhiteSpace(codePoint))
+            {
+                // White space belongs to the primary face where that face maps it, so that its width does not depend on
+                // the face of the glyph next to it; otherwise (or at the start of the text) the run before it has it
+                if (primary.Covers(codePoint))
+                {
+                    resolution = new GlyphResolution(primary, true);
+                }
+                else if (runs.Count > 0)
+                {
+                    Extend(runs, index - start);
+                    continue;
+                }
+                else
+                {
+                    resolution = new GlyphResolution(primary, false);
+                }
+            }
+            else
+            {
+                resolution = Resolve(primary, codePoint, chain);
             }
 
-            var resolution = Resolve(primary, codePoint, chain);
             if (runs.Count > 0 && runs[^1].IsCovered == resolution.IsCovered && runs[^1].Face.Equals(resolution.Face))
             {
                 Extend(runs, index - start);
@@ -286,12 +347,52 @@ public static class GlyphFallback
     }
 
     /// <summary>
-    ///     Tells whether a code point is a combining mark (general category <c>Mn</c>, <c>Me</c>, or <c>Mc</c>).
+    ///     Tells whether a code point is white space: a character in the Basic Multilingual Plane for which
+    ///     <see cref="char.IsWhiteSpace(char)"/> is <see langword="true"/>.
     /// </summary>
     /// <param name="codePoint">The code point; a valid code point that is not a surrogate.</param>
-    /// <returns><see langword="true"/> for a non-spacing, enclosing, or spacing combining mark.</returns>
-    private static bool IsCombiningMark(int codePoint) =>
-        GetCategory(codePoint) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.SpacingCombiningMark;
+    /// <returns>
+    ///     <see langword="true"/> for U+0009-U+000D, U+0020, U+0085, U+00A0, and every other member of the Unicode
+    ///     categories <c>Zs</c>, <c>Zl</c>, and <c>Zp</c> that the runtime knows (U+1680, U+2000-U+200A, U+2028, U+2029,
+    ///     U+202F, U+205F, U+3000); this is the Unicode <c>White_Space</c> property, and the same test as
+    ///     <see cref="NeedsGlyph"/> uses.
+    /// </returns>
+    private static bool IsWhiteSpace(int codePoint) => codePoint <= 0xFFFF && char.IsWhiteSpace((char)codePoint);
+
+    /// <summary>
+    ///     Tells whether a code point is visually part of the character before it, so that <see cref="SplitRuns"/> always
+    ///     keeps it in the run of that character.
+    /// </summary>
+    /// <param name="codePoint">The code point; a valid code point that is not a surrogate.</param>
+    /// <returns>
+    ///     <see langword="true"/> for a combining mark (general category <c>Mn</c>, <c>Me</c>, or <c>Mc</c>), an emoji
+    ///     modifier (U+1F3FB-U+1F3FF), a character for which <see cref="IsIgnorable"/> is <see langword="true"/> (a
+    ///     zero width joiner or non-joiner, a variation selector, a format character such as a tag character or a
+    ///     bidirectional mark, a control character that is not white space), and a Unicode
+    ///     <c>Default_Ignorable_Code_Point</c> (see <see cref="IsDefaultIgnorable"/>).
+    /// </returns>
+    private static bool IsJoined(int codePoint) =>
+        GetCategory(codePoint) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.SpacingCombiningMark
+        || codePoint is >= 0x1F3FB and <= 0x1F3FF
+        || IsIgnorable(codePoint)
+        || IsDefaultIgnorable(codePoint);
+
+    /// <summary>
+    ///     Tells whether a code point has the Unicode <c>Default_Ignorable_Code_Point</c> property, from a table of the
+    ///     ranges of the property (it does not depend on the Unicode data of the runtime).
+    /// </summary>
+    /// <param name="codePoint">The code point.</param>
+    /// <returns>
+    ///     <see langword="true"/> for U+00AD, U+034F, U+061C, U+115F-U+1160, U+17B4-U+17B5, U+180B-U+180F,
+    ///     U+200B-U+200F, U+202A-U+202E, U+2060-U+206F, U+3164, U+FE00-U+FE0F, U+FEFF, U+FFA0, U+FFF0-U+FFF8,
+    ///     U+1BCA0-U+1BCA3, U+1D173-U+1D17A, and U+E0000-U+E0FFF.
+    /// </returns>
+    private static bool IsDefaultIgnorable(int codePoint) =>
+        codePoint is 0x00AD or 0x034F or 0x061C or >= 0x115F and <= 0x1160 or >= 0x17B4 and <= 0x17B5
+            or >= 0x180B and <= 0x180F or >= 0x200B and <= 0x200F or >= 0x202A and <= 0x202E
+            or >= 0x2060 and <= 0x206F or 0x3164 or >= 0xFE00 and <= 0xFE0F or 0xFEFF or 0xFFA0
+            or >= 0xFFF0 and <= 0xFFF8 or >= 0x1BCA0 and <= 0x1BCA3 or >= 0x1D173 and <= 0x1D17A
+            or >= 0xE0000 and <= 0xE0FFF;
 
     /// <summary>
     ///     Lists the characters of a text that neither the primary face nor the faces of the chain cover.

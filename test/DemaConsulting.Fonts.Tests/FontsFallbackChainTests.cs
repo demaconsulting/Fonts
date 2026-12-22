@@ -453,6 +453,33 @@ public class FontsFallbackChainTests
     }
 
     /// <summary>
+    ///     Validates over the real bundled fonts and the standard chain that the space after an emoji belongs to the primary
+    ///     face (Liberation Sans) and not to Noto Emoji, whose space is much wider, so that the run of the emoji holds the
+    ///     emoji alone.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_GlyphRuns_SpaceAfterEmoji_BelongsToThePrimaryFace()
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        const string Text = "\u274C ";
+        const string Sentence = "ok \u274C done";
+
+        // Act
+        var runs = GlyphFallback.SplitRuns(LiberationFonts.SansRegular, Text, chain);
+        var sentence = GlyphFallback.SplitRuns(LiberationFonts.SansRegular, Sentence, chain);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(
+                [("\u274C", "Noto Emoji", true), (" ", "Liberation Sans", true)],
+                runs.Select(run => (Text.Substring(run.Start, run.Length), run.Face.Family, run.IsCovered))),
+            () => Assert.Equal(
+                [("ok ", "Liberation Sans", true), ("\u274C", "Noto Emoji", true), (" done", "Liberation Sans", true)],
+                sentence.Select(run => (Sentence.Substring(run.Start, run.Length), run.Face.Family, run.IsCovered))));
+    }
+
+    /// <summary>
     ///     Validates the split of a text into runs with the real fonts, as a renderer uses it for a theme font that was
     ///     read as bytes: the runs follow the characters that the theme font covers and those that the chain covers, the
     ///     character that no face covers is reported as not covered, and a cache that is keyed by the face keeps one
@@ -481,12 +508,12 @@ public class FontsFallbackChainTests
         Assert.Multiple(
             () => Assert.Equal(
                 [
-                    ("x ", "Brand", true), ("\u2713 ", "Noto Sans Math", true), ("\u274C ", "Noto Emoji", true),
-                    ("\u4E2D ", "Brand", false), ("x", "Brand", true),
+                    ("x ", "Brand", true), ("\u2713", "Noto Sans Math", true), (" ", "Brand", true), ("\u274C", "Noto Emoji", true),
+                    (" ", "Brand", true), ("\u4E2D", "Brand", false), (" x", "Brand", true),
                 ],
                 runs.Select(run => (Text.Substring(run.Start, run.Length), run.Face.Family, run.IsCovered))),
             () => Assert.Equal(runs, againRuns),
             () => Assert.Equal(3, cache.Count),
-            () => Assert.Equal(6, cache[brand]));
+            () => Assert.Equal(10, cache[brand]));
     }
 }

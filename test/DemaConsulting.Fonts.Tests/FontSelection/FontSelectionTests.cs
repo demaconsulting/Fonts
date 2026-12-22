@@ -150,8 +150,8 @@ public class FontSelectionTests
 
     /// <summary>
     ///     Validates that a text is split into runs of one face over the resolved primary face and the chain: the runs
-    ///     follow the resolution of each character, keep white space and marks with the previous run, and report the
-    ///     character that no face covers.
+    ///     follow the resolution of each character, keep white space that the primary face lacks and marks with the previous
+    ///     run, and report the character that no face covers.
     /// </summary>
     [Fact]
     public void FontSelection_SplitRuns_TextIsSplitByTheFacesOfTheChain()

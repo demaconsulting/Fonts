@@ -132,23 +132,79 @@ public class GlyphFallbackSplitRunsTests
     }
 
     /// <summary>
-    ///     Proves that white space stays with the previous run, whatever its face, and that the next character starts a new
-    ///     run when its face is another one.
+    ///     Proves that white space the primary face maps belongs to the primary face (and not to the previous run), and
+    ///     that white space the primary face lacks (a tab and a line break here) follows the previous run, whatever its face.
     /// </summary>
     [Fact]
-    public void GlyphFallback_SplitRuns_WhiteSpace_StaysWithThePreviousRun()
+    public void GlyphFallback_SplitRuns_WhiteSpace_BelongsToThePrimaryFaceWhenItCoversIt()
     {
-        // Arrange: a space after a character of another face, a tab (which the primary face lacks), and a line break
+        // Arrange: a space after a character of another face (which the primary face covers), a tab and a line break
+        // (which it lacks), and the next character after each
         const string text = "A b\tA\nb";
 
         // Act
         var runs = GlyphFallback.SplitRuns(Primary, text, Chain);
 
-        // Assert
+        // Assert: the space opens the primary run, the tab and the line break follow the run before them
         Assert.Equal(
-            [("A ", "Liberation Sans", true), ("b\t", "Primary", true), ("A\n", "Liberation Sans", true), ("b", "Primary", true)],
+            [("A", "Liberation Sans", true), (" b\t", "Primary", true), ("A\n", "Liberation Sans", true), ("b", "Primary", true)],
             Describe(runs, text));
         AssertWellFormed(runs, text);
+    }
+
+    /// <summary>
+    ///     Proves that a space between and after fallback glyphs goes to the primary face when the primary face covers it:
+    ///     a cross mark that is followed by a space and a letter, a text with a symbol between two spaces, and a symbol
+    ///     between two symbols of the same face.
+    /// </summary>
+    [Fact]
+    public void GlyphFallback_SplitRuns_SpaceAroundFallbackGlyphs_GoesToThePrimaryFace()
+    {
+        // Arrange / Act
+        var cross = GlyphFallback.SplitRuns(Primary, "\u274C b", Chain);
+        var between = GlyphFallback.SplitRuns(Primary, "a \u274C b", Chain);
+        var checks = GlyphFallback.SplitRuns(Primary, "\u2713 \u2713", Chain);
+        var trailing = GlyphFallback.SplitRuns(Primary, "\u274C ", Chain);
+
+        // Assert
+        Assert.Equal([("\u274C", "Noto Emoji", true), (" b", "Primary", true)], Describe(cross, "\u274C b"));
+        Assert.Equal(
+            [("a ", "Primary", true), ("\u274C", "Noto Emoji", true), (" b", "Primary", true)],
+            Describe(between, "a \u274C b"));
+        Assert.Equal(
+            [("\u2713", "Noto Sans Math", true), (" ", "Primary", true), ("\u2713", "Noto Sans Math", true)],
+            Describe(checks, "\u2713 \u2713"));
+        Assert.Equal([("\u274C", "Noto Emoji", true), (" ", "Primary", true)], Describe(trailing, "\u274C "));
+    }
+
+    /// <summary>
+    ///     Proves that white space the primary face does not map follows the previous run with its coverage flag
+    ///     unchanged, over a primary face that has no space, and that the other kinds of white space (a tab, the
+    ///     no-break space, the em space) follow the same rule: the primary face when it maps them, else the previous run.
+    /// </summary>
+    [Fact]
+    public void GlyphFallback_SplitRuns_WhiteSpaceThePrimaryLacks_FollowsThePreviousRun()
+    {
+        // Arrange: a primary face without a space, and one that maps the no-break space and the em space only
+        var noSpace = SelectionTestFonts.Face("NoSpace", name: "nospace.ttf", codePoints: ['a', 'b']);
+        var wide = SelectionTestFonts.Face("Wide", name: "wide.ttf", codePoints: ['a', 0x00A0, 0x2003]);
+        const string text = "a \u274C \u4E2D \tb";
+        const string spaces = "a \u00A0\u2003\tA\u00A0\u2003\t";
+
+        // Act
+        var runs = GlyphFallback.SplitRuns(noSpace, text, Chain);
+        var wideRuns = GlyphFallback.SplitRuns(wide, spaces, Chain);
+
+        // Assert: the white space that the primary face lacks follows the run before it, also an uncovered run, and does
+        // not change the flag; the no-break space and the em space that the second primary face maps are its own runs
+        Assert.Equal(
+            [("a ", "NoSpace", true), ("\u274C ", "Noto Emoji", true), ("\u4E2D \t", "NoSpace", false), ("b", "NoSpace", true)],
+            Describe(runs, text));
+        Assert.Equal(
+            [("a \u00A0\u2003\t", "Wide", true), ("A", "Liberation Sans", true), ("\u00A0\u2003\t", "Wide", true)],
+            Describe(wideRuns, spaces));
+        AssertWellFormed(runs, text);
+        AssertWellFormed(wideRuns, spaces);
     }
 
     /// <summary>
@@ -196,6 +252,100 @@ public class GlyphFallbackSplitRunsTests
         Assert.Equal([("\u200D", "Primary", false), ("a", "Primary", true)], Describe(joiner, "\u200Da"));
         Assert.Equal([(" ", "Primary", true), ("A", "Liberation Sans", true)], Describe(space, " A"));
         Assert.Equal([("\u0301", "Primary", true), ("A", "Liberation Sans", true)], Describe(markBeforeOtherFace, "\u0301A"));
+    }
+
+    /// <summary>
+    ///     Proves the white space at the start and at the end of a text, and a text of white space only: white space the
+    ///     primary face maps is a covered run of the primary face; white space it lacks, with no run before it, starts an
+    ///     uncovered run of the primary face and is followed by the later white space.
+    /// </summary>
+    [Fact]
+    public void GlyphFallback_SplitRuns_LeadingTrailingAndOnlyWhiteSpace_UsesThePrimaryFace()
+    {
+        // Arrange
+        var noSpace = SelectionTestFonts.Face("NoSpace", name: "nospace.ttf", codePoints: ['a', 'b']);
+
+        // Act
+        var leading = GlyphFallback.SplitRuns(Primary, " \u274C", Chain);
+        var trailing = GlyphFallback.SplitRuns(Primary, "A  ", Chain);
+        var only = GlyphFallback.SplitRuns(Primary, "  \t ", Chain);
+        var onlyWithoutSpace = GlyphFallback.SplitRuns(noSpace, "  \t ", Chain);
+        var leadingWithoutSpace = GlyphFallback.SplitRuns(noSpace, " a", Chain);
+
+        // Assert
+        Assert.Equal([(" ", "Primary", true), ("\u274C", "Noto Emoji", true)], Describe(leading, " \u274C"));
+        Assert.Equal([("A", "Liberation Sans", true), ("  ", "Primary", true)], Describe(trailing, "A  "));
+        Assert.Equal([("  \t ", "Primary", true)], Describe(only, "  \t "));
+        Assert.Equal([("  \t ", "NoSpace", false)], Describe(onlyWithoutSpace, "  \t "));
+        Assert.Equal([(" ", "NoSpace", false), ("a", "NoSpace", true)], Describe(leadingWithoutSpace, " a"));
+    }
+
+    /// <summary>
+    ///     Proves that a variation selector stays with the glyph before it, whatever its face: after a cross mark of the
+    ///     fallback face, after a character of the first face of the chain (which is not the primary face), and after a
+    ///     character of the primary face.
+    /// </summary>
+    [Fact]
+    public void GlyphFallback_SplitRuns_VariationSelector_StaysWithTheGlyphBefore()
+    {
+        // Arrange
+        const string text = "\u274C\uFE0F A\uFE0F b\uFE0F\U000E0100";
+
+        // Act
+        var runs = GlyphFallback.SplitRuns(Primary, text, Chain);
+
+        // Assert: the spaces belong to the primary face and take nothing from the glyph before them
+        Assert.Equal(
+            [
+                ("\u274C\uFE0F", "Noto Emoji", true), (" ", "Primary", true), ("A\uFE0F", "Liberation Sans", true),
+                (" b\uFE0F\U000E0100", "Primary", true),
+            ],
+            Describe(runs, text));
+        AssertWellFormed(runs, text);
+    }
+
+    /// <summary>
+    ///     Proves that a combining mark stays with the fallback glyph before it, also when the primary face covers the
+    ///     mark, and that an emoji modifier and the tag characters stay with the glyph before them.
+    /// </summary>
+    [Fact]
+    public void GlyphFallback_SplitRuns_MarksModifiersAndTags_StayWithTheGlyphBefore()
+    {
+        // Arrange: a mark after a character of Liberation and after one of Noto Sans Math, a modifier after the cross mark and after
+        // a primary character, and a tag sequence after the cross mark
+        const string text = "\u2211\u0301\u2713\u0301\u274C\U0001F3FDa\U0001F3FD\u274C\U000E0067\U000E007F";
+
+        // Act
+        var runs = GlyphFallback.SplitRuns(Primary, text, Chain);
+
+        // Assert
+        Assert.Equal(
+            [
+                ("\u2211\u0301", "Liberation Sans", true), ("\u2713\u0301", "Noto Sans Math", true),
+                ("\u274C\U0001F3FD", "Noto Emoji", true), ("a\U0001F3FD", "Primary", true),
+                ("\u274C\U000E0067\U000E007F", "Noto Emoji", true),
+            ],
+            Describe(runs, text));
+        AssertWellFormed(runs, text);
+    }
+
+    /// <summary>
+    ///     Proves that a character after a zero width joiner is an ordinary code point that is resolved on its own: the
+    ///     joiner stays with the glyph before it, and the glyph after it starts a run when its face is another one.
+    /// </summary>
+    [Fact]
+    public void GlyphFallback_SplitRuns_CharacterAfterAJoiner_IsResolvedOnItsOwn()
+    {
+        // Arrange: a joiner between two glyphs of different faces, and between two glyphs of the same face
+        const string text = "\u274C\u200D\u2713\u2713\u200D\u2713";
+
+        // Act
+        var runs = GlyphFallback.SplitRuns(Primary, text, Chain);
+
+        // Assert
+        Assert.Equal(
+            [("\u274C\u200D", "Noto Emoji", true), ("\u2713\u2713\u200D\u2713", "Noto Sans Math", true)],
+            Describe(runs, text));
     }
 
     /// <summary>
@@ -263,11 +413,11 @@ public class GlyphFallbackSplitRunsTests
         // Act
         var runs = GlyphFallback.SplitRuns(primary, text, chain);
 
-        // Assert: the two emoji (four UTF-16 characters) are one run of Noto Emoji, and the space after it stays with it
+        // Assert: the two emoji (four UTF-16 characters) are one run of Noto Emoji, and the spaces around it belong to the primary face
         Assert.Equal(
-            [("ab ", "Liberation Sans", true), ("\U0001F600\U0001F601 ", "Noto Emoji", true), ("cd", "Liberation Sans", true)],
+            [("ab ", "Liberation Sans", true), ("\U0001F600\U0001F601", "Noto Emoji", true), (" cd", "Liberation Sans", true)],
             Describe(runs, text));
-        Assert.Equal((3, 5), (runs[1].Start, runs[1].Length));
+        Assert.Equal((3, 4), (runs[1].Start, runs[1].Length));
         AssertWellFormed(runs, text);
     }
 
@@ -291,7 +441,7 @@ public class GlyphFallbackSplitRunsTests
         // Assert: the emoji is a run of Noto Emoji after the text, and the sequence is one run with the joiner and selector
         Assert.Equal([("Status ", "Liberation Sans", true), ("\U0001F600", "Noto Emoji", true)], Describe(runs, text));
         Assert.Equal(
-            [("x", "Liberation Sans", true), ("\U0001F468\u200D\U0001F469\uFE0F ", "Noto Emoji", true), ("y", "Liberation Sans", true)],
+            [("x", "Liberation Sans", true), ("\U0001F468\u200D\U0001F469\uFE0F", "Noto Emoji", true), (" y", "Liberation Sans", true)],
             Describe(joined, sequence));
         AssertWellFormed(runs, text);
         AssertWellFormed(joined, sequence);
@@ -314,12 +464,52 @@ public class GlyphFallbackSplitRunsTests
         // Assert
         Assert.Equal(
             [
-                ("Status ", "Liberation Sans", true), ("\u2713 ", "Noto Sans Math", true), ("\u274C ", "Noto Emoji", true),
-                ("\u26A0 ", "Noto Sans Symbols 2", true), ("\u2211 ", "Liberation Sans", true),
-                ("\u4E2D ", "Liberation Sans", false), ("end", "Liberation Sans", true),
+                ("Status ", "Liberation Sans", true), ("\u2713", "Noto Sans Math", true), (" ", "Liberation Sans", true),
+                ("\u274C", "Noto Emoji", true), (" ", "Liberation Sans", true), ("\u26A0", "Noto Sans Symbols 2", true),
+                (" \u2211 ", "Liberation Sans", true), ("\u4E2D", "Liberation Sans", false), (" end", "Liberation Sans", true),
             ],
             Describe(runs, text));
         AssertWellFormed(runs, text);
+    }
+
+    /// <summary>
+    ///     Proves over the real bundled fonts that the space after a fallback glyph belongs to the primary face and is not
+    ///     measured with the space of the fallback font, and that emoji sequences (a zero width joiner sequence of a
+    ///     family, and a cross mark with the emoji variation selector) stay in one run of the face of their first glyph,
+    ///     while a sequence whose last glyph another face of the chain covers first is split at the joiner.
+    /// </summary>
+    [Fact]
+    public void GlyphFallback_SplitRuns_BundledFonts_SpaceBelongsToThePrimaryAndEmojiSequencesStayTogether()
+    {
+        // Arrange
+        var chain = BundledChain();
+        var primary = LiberationFonts.SansRegular;
+        const string cross = "\u274C ";
+        const string around = "a \u274C b";
+        const string person = "\U0001F469\u200D\U0001F4BB";
+        const string family = "\U0001F468\u200D\U0001F469\u200D\U0001F467";
+        const string variation = "\u274C\uFE0F";
+        const string latinWithVariation = "a\uFE0F";
+
+        // Act
+        var crossRuns = GlyphFallback.SplitRuns(primary, cross, chain);
+        var aroundRuns = GlyphFallback.SplitRuns(primary, around, chain);
+        var personRuns = GlyphFallback.SplitRuns(primary, person, chain);
+        var familyRuns = GlyphFallback.SplitRuns(primary, family, chain);
+        var variationRuns = GlyphFallback.SplitRuns(primary, variation, chain);
+        var latinRuns = GlyphFallback.SplitRuns(primary, latinWithVariation, chain);
+
+        // Assert
+        Assert.Equal([("\u274C", "Noto Emoji", true), (" ", "Liberation Sans", true)], Describe(crossRuns, cross));
+        Assert.Equal(
+            [("a ", "Liberation Sans", true), ("\u274C", "Noto Emoji", true), (" b", "Liberation Sans", true)],
+            Describe(aroundRuns, around));
+        // The laptop is covered by Noto Sans Symbols 2, which comes before Noto Emoji in the chain: the glyph after the joiner is
+        // resolved on its own, so the sequence splits there (sequence-aware shaping is the job of the consumer)
+        Assert.Equal([("\U0001F469\u200D", "Noto Emoji", true), ("\U0001F4BB", "Noto Sans Symbols 2", true)], Describe(personRuns, person));
+        Assert.Equal([(family, "Noto Emoji", true)], Describe(familyRuns, family));
+        Assert.Equal([(variation, "Noto Emoji", true)], Describe(variationRuns, variation));
+        Assert.Equal([(latinWithVariation, "Liberation Sans", true)], Describe(latinRuns, latinWithVariation));
     }
 
     /// <summary>

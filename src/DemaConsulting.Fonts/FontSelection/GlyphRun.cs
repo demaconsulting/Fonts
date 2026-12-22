@@ -14,8 +14,10 @@ namespace DemaConsulting.Fonts;
 ///     <see langword="true"/> when <paramref name="Face"/> has a glyph for the characters that decided the run (see
 ///     <see cref="GlyphResolution.IsCovered"/>); <see langword="false"/> for a run of characters that no face covers,
 ///     which the caller draws with the missing-glyph box of <paramref name="Face"/> or reports. The characters that
-///     follow the face of the previous run (white space, invisible characters, and combining marks) do not change the
-///     flag of the run they belong to; see <see cref="GlyphFallback.SplitRuns"/>.
+///     follow the previous run (a combining mark, a joiner, a variation selector, and the other characters that are part of
+///     the glyph before them; white space that the primary face does not map) do not change the flag of the run they
+///     belong to; white space that the primary face maps is a covered run of the primary face. See
+///     <see cref="GlyphFallback.SplitRuns"/>.
 /// </param>
 /// <remarks>
 ///     A value: it holds a reference to an immutable <see cref="FontFace"/> and three numbers, so it is safe to copy and
