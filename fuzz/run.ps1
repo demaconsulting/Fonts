@@ -36,7 +36,11 @@
     negative control; (b) runs the deliberate-crash probe 'selftest-crash' (armed by FONTS_FUZZ_SELFTEST=1, inert
     otherwise) and asserts that the driver exits nonzero and saves a crash-* file, then replays that file with the
     plain harness and asserts that the failure reproduces (and that the same file is harmless when the probe is not
-    armed); (c) runs the deliberate-hang probe 'selftest-timeout' and asserts a timeout-* file. Every check is printed
+    armed); (c) runs the deliberate-hang probe 'selftest-timeout' and asserts a timeout-* file; (d) runs the
+    deliberate-out-of-memory probe 'selftest-oom' (an allocation that the input sizes beyond the .NET heap limit of the
+    guardrails) and asserts a nonzero exit, an oom-* or crash-* file, an OutOfMemoryException in the driver log, and a
+    replay of the file under the same heap limit that fails the same way when armed and passes when not. Every check is
+    printed
     as PASS or FAIL, the summary is written to <WorkDir>/selftest/summary.md and to the step summary, and the exit code
     is 1 when any check fails. The probes are not targets: they are not listed, have no corpus, and are not part of the
     replay tests.
@@ -433,6 +437,32 @@ function Invoke-SelfTest {
     $hangFile = @($hang.Crashes | Where-Object { $_.Name -like 'timeout-*' })[0]
     Add-Check 'hang probe exits nonzero' ($hang.Exit -ne 0) "libFuzzer exit code $($hang.Exit)"
     Add-Check 'hang probe saves a timeout-* file' ($null -ne $hangFile) "$(if ($hangFile) { $hangFile.Name } else { 'none' })"
+
+    # (d) memory exhaustion: an allocation that the input drives past the .NET heap limit of the guardrails is an
+    # OutOfMemoryException that ends the target process; the driver exits nonzero and saves the input (oom-* when the
+    # driver itself exceeded -rss_limit_mb, else crash-*), and the log names the out-of-memory failure of the target
+    Write-Host "SelfTest (d): the deliberate out-of-memory probe (heap limit $HeapHardLimit, driver rss limit $RssLimitMb MB)..."
+    $oom = Invoke-LibFuzzerProbe -Label 'oom' -Name 'selftest-oom' -LibFuzzer $LibFuzzer -Assembly $instrumented -Seconds 60 -ExtraEnvironment $arm
+    $oomFile = @($oom.Crashes | Where-Object { $_.Name -like 'oom-*' -or $_.Name -like 'crash-*' })[0]
+    $oomLog = (Get-Content $oom.Log | Out-String)
+    Add-Check 'oom probe exits nonzero' ($oom.Exit -ne 0) "libFuzzer exit code $($oom.Exit)"
+    Add-Check 'oom probe saves an oom-* or crash-* file' ($null -ne $oomFile) "$(if ($oomFile) { $oomFile.Name } else { 'none' })"
+    Add-Check 'oom probe log names the out-of-memory failure' ($oomLog -match 'OutOfMemoryException|out-of-memory|out of memory') "$(if ($oomLog -match 'System\.OutOfMemoryException') { 'System.OutOfMemoryException' } elseif ($oomLog -match 'out-of-memory|out of memory') { 'out-of-memory marker' } else { 'no marker' })"
+    if ($oomFile) {
+        # The replay runs under the same heap limit as the fuzz run (the limit is part of the guardrails, and the plain
+        # harness does not set it), so the same allocation fails the same way
+        $env:FONTS_FUZZ_SELFTEST = '1'
+        $env:DOTNET_GCHeapHardLimit = $HeapHardLimit
+        $armedOom = (& dotnet $plain replay selftest-oom $oomFile.FullName 2>&1 | Out-String)
+        $armedOomExit = $LASTEXITCODE
+        Remove-Item Env:FONTS_FUZZ_SELFTEST, Env:DOTNET_GCHeapHardLimit
+        Add-Check 'replay of the oom file reproduces the failure' ($armedOomExit -ne 0 -and $armedOom -match 'OutOfMemoryException') "plain harness exit code $armedOomExit"
+        $env:DOTNET_GCHeapHardLimit = $HeapHardLimit
+        $inertOom = (& dotnet $plain replay selftest-oom $oomFile.FullName 2>&1 | Out-String)
+        $inertOomExit = $LASTEXITCODE
+        Remove-Item Env:DOTNET_GCHeapHardLimit
+        Add-Check 'the oom probe is inert unless armed' ($inertOomExit -eq 0) "plain harness exit code $inertOomExit without FONTS_FUZZ_SELFTEST"
+    }
 
     $lines = @('| Check | Result | Detail |', '| :--- | :--- | :--- |')
     $lines += $checks | ForEach-Object { "| $($_.Name) | $(if ($_.Passed) { 'PASS' } else { 'FAIL' }) | $($_.Detail) |" }

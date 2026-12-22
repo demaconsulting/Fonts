@@ -17,8 +17,10 @@ namespace DemaConsulting.Fonts.Fuzz.SelfTest;
 ///     <para>
 ///         The crash probe throws an exception that nothing catches, which ends the process the way a defect in the
 ///         library would, so libFuzzer saves a <c>crash-*</c> file; the hang probe sleeps longer than the libFuzzer time
-///         limit, so libFuzzer saves a <c>timeout-*</c> file. The saved crash file is then replayed with the plain
-///         harness, which must fail the same way.
+///         limit, so libFuzzer saves a <c>timeout-*</c> file; the out-of-memory probe allocates an array, sized by the
+///         input, that is larger than the .NET heap limit that <c>fuzz/run.ps1</c> sets, so the runtime throws an
+///         <see cref="OutOfMemoryException"/> that ends the process and libFuzzer saves the input. The saved crash file is
+///         then replayed with the plain harness, which must fail the same way.
 ///     </para>
 /// </remarks>
 internal static class SelfTestTargets
@@ -32,6 +34,18 @@ internal static class SelfTestTargets
     /// <summary>The name of the probe that does not return in time.</summary>
     internal const string TimeoutName = "selftest-timeout";
 
+    /// <summary>The name of the probe that allocates more memory than the guardrails allow.</summary>
+    internal const string OutOfMemoryName = "selftest-oom";
+
+    /// <summary>The size of one block of the out-of-memory probe: 256 MiB.</summary>
+    private const int BlockSize = 256 * 1024 * 1024;
+
+    /// <summary>
+    ///     The most blocks that the out-of-memory probe allocates in one array: 7 blocks are 1.75 GiB, which is above
+    ///     the 1.5 GiB heap limit that <c>fuzz/run.ps1</c> sets and below the largest array of .NET.
+    /// </summary>
+    private const int MaxBlocks = 7;
+
     /// <summary>How long the hang probe blocks, which must exceed the time limit of the libFuzzer driver.</summary>
     private static readonly TimeSpan HangDuration = TimeSpan.FromSeconds(120);
 
@@ -40,7 +54,7 @@ internal static class SelfTestTargets
     /// </summary>
     /// <param name="name">The name of the probe.</param>
     /// <returns>True when a probe is registered under <paramref name="name"/>.</returns>
-    internal static bool IsRegistered(string name) => name is CrashName or TimeoutName;
+    internal static bool IsRegistered(string name) => name is CrashName or TimeoutName or OutOfMemoryName;
 
     /// <summary>
     ///     Gets the probe registered under a name.
@@ -54,6 +68,7 @@ internal static class SelfTestTargets
         {
             CrashName => Crash,
             TimeoutName => Hang,
+            OutOfMemoryName => Exhaust,
             _ => throw new ArgumentException($"Unknown self-test probe '{name}'.", nameof(name))
         };
     }
@@ -86,6 +101,23 @@ internal static class SelfTestTargets
         if (Armed())
         {
             Thread.Sleep(HangDuration);
+        }
+    }
+
+    /// <summary>
+    ///     Allocates one array that is larger than the heap limit of the guardrails, when armed. The size follows the
+    ///     input (256 MiB for each byte of the input, plus one block, up to 1.75 GiB), so a driver that mutates the input
+    ///     reaches a size that the limit refuses, which makes the runtime throw <see cref="OutOfMemoryException"/>.
+    /// </summary>
+    /// <param name="data">The input.</param>
+    private static void Exhaust(byte[] data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (Armed())
+        {
+            var block = new byte[Math.Min(data.Length + 1, MaxBlocks) * BlockSize];
+            block[^1] = 1;
+            GC.KeepAlive(block);
         }
     }
 }
