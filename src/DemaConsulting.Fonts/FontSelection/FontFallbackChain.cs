@@ -206,17 +206,16 @@ public sealed class FontFallbackChain
         var stages = new List<FontFace[]>();
         var placed = new List<FontFace>();
 
-        // The standard stages first, in the documented order
-        foreach (var families in StandardStages)
-        {
-            var stage = supplied
+        // The standard stages first, in the documented order; a stage that no supplied face belongs to is left out
+        var standardStages = StandardStages
+            .Select(families => supplied
                 .Where(face => families.Any(family => SameFamily(face.Family, family)))
-                .ToArray();
-            if (stage.Length > 0)
-            {
-                stages.Add(stage);
-                placed.AddRange(stage);
-            }
+                .ToArray())
+            .Where(stage => stage.Length > 0);
+        foreach (var stage in standardStages)
+        {
+            stages.Add(stage);
+            placed.AddRange(stage);
         }
 
         // Faces of other families follow, one stage per family, in the order in which they were given
