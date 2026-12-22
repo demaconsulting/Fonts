@@ -14,7 +14,10 @@ namespace DemaConsulting.Fonts;
 ///         Key rules: a font is always the unmodified upstream file; <c>FontFace.Open</c> returns a new read-only
 ///         stream on every call; <c>FontFace.Sha256</c> is the checksum that the provenance document records;
 ///         <c>FontCollection.Find</c> matches family (ignoring case) and style exactly and never synthesizes a face,
-///         returning <see langword="null"/> for a missing style. All types are thread-safe and, except for
+///         returning <see langword="null"/> for a missing style. Faces are values: faces that describe the same face index
+///         of the same font data (the same embedded resource, the same file, or bytes with the same content) are equal and
+///         have the same <c>FontFace.DataKey</c>, whatever their family, so a renderer can cache its font objects by face.
+///         All types are thread-safe and, except for
 ///         <c>FontResolver</c> (which keeps a request cache, see below), immutable.
 ///     </para>
 ///     <para>
@@ -31,7 +34,10 @@ namespace DemaConsulting.Fonts;
 ///         lacks, and <c>GlyphFallback.FindMissing</c> lists the characters that no face covers.
 ///         <c>FontResolver</c> resolves a CSS <c>font-family</c> list and the bold and italic flags to a face
 ///         (<c>GenericFontFamilies</c> reads the list); a canceled token stops only the scan of an additional directory,
-///         with <c>OperationCanceledException</c>, and no family text ever throws. <b>A <c>FontResolver</c> caches
+///         with <c>OperationCanceledException</c>, and no family text ever throws. A theme or brand font is registered as
+///         <c>FontResolverOptions.AdditionalFaces</c> (named faces: found by family name, before the directories, the
+///         installed fonts, and the chain, but never the default and never the face of a generic keyword); give a face
+///         the family name of the theme with <c>FontFace.WithFamily</c>. <b>A <c>FontResolver</c> caches
 ///         every distinct request (family-list text, bold, italic) for its whole life, with no size limit and no
 ///         eviction</b>: share the immutable chain for the life of the process, but create a resolver for each render or
 ///         job (or limit the number and the length of the distinct lists) when the family lists come from untrusted
@@ -160,6 +166,38 @@ namespace DemaConsulting.Fonts;
 ///
 /// // Opt in to the fonts of the machine, and never choose one whose license forbids embedding
 /// var withSystemFonts = new FontResolver(chain, new FontResolverOptions { UseSystemFonts = true, EmbeddableOnly = true });
+/// </code>
+/// </example>
+/// <example>
+///     Use a theme font, as PrintMark does: the files of the theme are read as bytes through the sandbox of the caller
+///     (<c>sandbox</c> stands for your own abstraction), given the family name that the theme uses with <c>WithFamily</c>,
+///     and registered as <c>AdditionalFaces</c>. They are found by their name, but they never become the default: <c>serif</c>
+///     is still Liberation Serif. Faces are values, so a cache keyed by <c>FontFace</c> keeps one renderer object for each
+///     font.
+///     <code language="csharp">
+/// using System;
+/// using System.Collections.Generic;
+/// using DemaConsulting.Fonts;
+/// using DemaConsulting.Fonts.Liberation;
+/// using DemaConsulting.Fonts.NotoMath;
+///
+/// byte[] regularBytes = sandbox.ReadAllBytes("fonts/Brand-Regular.ttf");
+/// byte[] boldBytes = sandbox.ReadAllBytes("fonts/Brand-Bold.ttf");
+/// FontFace[] brandFaces =
+/// [
+///     FontFace.FromBytes(regularBytes, "Brand-Regular.ttf").WithFamily("Brand"),
+///     FontFace.FromBytes(boldBytes, "Brand-Bold.ttf").WithFamily("Brand"),
+/// ];
+///
+/// FontFallbackChain chain = FontFallbackChain.CreateStandard(LiberationFonts.Collection, NotoMathFonts.Collection);
+/// var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, EmbeddableOnly = true });
+///
+/// ResolvedFont brand = resolver.Resolve("Brand, serif", bold: true, italic: false, out string? failure);
+/// Console.WriteLine($"{brand.Family} from {brand.Source}");   // Brand from AdditionalFace
+/// Console.WriteLine(resolver.Resolve("serif", bold: false, italic: false, out _).Family);   // Liberation Serif
+///
+/// GlyphResolution r = GlyphFallback.Resolve(brand.Face, 0x221D, chain);   // r.Face is Noto Sans Math
+/// var renderers = new Dictionary&lt;FontFace, object&gt;();   // equal faces (the same font data) share one entry
 /// </code>
 /// </example>
 internal static class NamespaceDoc

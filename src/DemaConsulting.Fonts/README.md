@@ -126,19 +126,77 @@ foreach (int codePoint in GlyphFallback.FindMissing(primary.Face, "a \u4E2D", ch
 ```
 
 `FontResolver` reads the list left to right: a generic keyword (`sans-serif`, `serif`, `monospace`, ...) resolves to the
-default face of that design in the chain (the first stage of the chain supplies it), then the folders in
+default face of that design in the chain (the first stage of the chain supplies it), then the named faces in
+`AdditionalFaces` (see *Using a Theme Font*), then the folders in
 `AdditionalDirectories`, then, **only if you set `UseSystemFonts`**, the installed fonts, then the families of the
 chain; nothing found gives the chain's sans-serif default and a reason in `failure`. Set `EmbeddableOnly` so that a face
 whose license forbids embedding is never chosen. With the standard chain above, the first stage is Liberation, so the
 generic keywords resolve to Liberation Sans, Liberation Serif, and Liberation Mono, and an unresolved request gives
 Liberation Sans; a chain that you build or prepend to (`Prepend` with a theme font, for example) supplies its own
-defaults. `Resolve` gives a face for any text; its only exception is the `OperationCanceledException` of a canceled
+defaults, which is why a theme font that should only be found by name goes into `AdditionalFaces` and not into
+`Prepend`. `Resolve` gives a face for any text; its only exception is the `OperationCanceledException` of a canceled
 token, and only when a lookup reaches the scan of an additional directory.
 
 **The resolver caches every distinct request** (the exact family-list text, bold, and italic) for the life of the
 resolver, with no size limit and no eviction. Share the immutable chain for the life of the process, but create a
 resolver for each render or job (or limit the number and the length of the distinct lists) when the family lists come
 from untrusted input.
+
+## Using a Theme Font
+
+A theme or brand font has to be found by the name that the document uses, without changing what `serif`, `sans-serif`,
+and `monospace` mean. Read the font files as bytes (here through a sandbox of your own, `sandbox` standing for whatever
+abstraction hands you the bytes), describe each with `FontFace.FromBytes`, give the faces the family name of the theme
+with `WithFamily` (the name table of the font file rarely says it), and register them as
+`FontResolverOptions.AdditionalFaces`. These **named faces are found by their family name, searched before the
+additional directories, the installed fonts, and the chain, but they never become the default**: they are not part of
+the chain, so `serif` is still Liberation Serif, and a character that the theme font lacks is drawn by the standard
+chain. The standard chain stays the fallback and the source of the generic families:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.NotoEmoji;
+using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.NotoSymbols;
+
+byte[] regularBytes = sandbox.ReadAllBytes("fonts/Brand-Regular.ttf");
+byte[] boldBytes = sandbox.ReadAllBytes("fonts/Brand-Bold.ttf");
+FontFace[] brandFaces =
+[
+    FontFace.FromBytes(regularBytes, "Brand-Regular.ttf").WithFamily("Brand"),
+    FontFace.FromBytes(boldBytes, "Brand-Bold.ttf").WithFamily("Brand"),
+];
+
+FontFallbackChain chain = FontFallbackChain.CreateStandard(
+    LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
+    NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);
+var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = brandFaces, EmbeddableOnly = true });
+
+ResolvedFont brand = resolver.Resolve("Brand, serif", bold: true, italic: false, out string? failure);
+// brand.Family is "Brand", brand.Source is FontSource.AdditionalFace, brand.Bold is true, failure is null
+ResolvedFont serif = resolver.Resolve("serif", bold: false, italic: false, out failure);
+// serif.Family is "Liberation Serif": the brand font did not become the default or the serif face
+
+// A character that the brand face lacks is drawn by the standard chain; the resolved face is the primary face
+GlyphResolution r = GlyphFallback.Resolve(brand.Face, 0x221D, chain);   // r.Face is Noto Sans Math
+
+// Cache the objects of your renderer for each font: equal faces (the same font data) are one key
+var renderers = new Dictionary<FontFace, object>();
+```
+
+The faces of a list must not repeat a family and style, `EmbeddableOnly` also applies to them (a theme font that forbids
+embedding behaves as not found and the list goes on), and a theme face that should also draw the characters that the
+standard fonts lack is added to the chain too, with `chain.Append(brandFaces)`.
+
+**Faces are values.** Two faces that describe the same face index of the same font data are equal (`Equals`,
+`GetHashCode`, and `IEquatable<FontFace>`), whichever object they are, and `FontFace.DataKey` is the string that says
+the same: the embedded resource of the same assembly, the same file path (compared ignoring case on Windows and macOS),
+or bytes with the same SHA-256 checksum and length, plus the face index. The family is not part of the identity, so an
+alias (`WithFamily`) is the same face as its original, and `OriginalFamily` keeps the name that the font was created
+with. A face from a file and a face from bytes of the same content are different faces, because comparing them would
+mean reading the file.
 
 ## Embedding a Face in a PDF
 
