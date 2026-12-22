@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/DemaConsulting.Fonts.Liberation/DemaConsulting.Fonts.Liberation.csproj" />
+    <Project Path="src/DemaConsulting.Fonts.NotoSymbols/DemaConsulting.Fonts.NotoSymbols.csproj" />
     <Project Path="src/DemaConsulting.Fonts/DemaConsulting.Fonts.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/DemaConsulting.Fonts.Liberation.Tests/DemaConsulting.Fonts.Liberation.Tests.csproj" />
+    <Project Path="test/DemaConsulting.Fonts.NotoSymbols.Tests/DemaConsulting.Fonts.NotoSymbols.Tests.csproj" />
     <Project Path="test/DemaConsulting.Fonts.Tests/DemaConsulting.Fonts.Tests.csproj" />
     <Project Path="test/OtsSoftwareTests/OtsSoftwareTests.csproj" />
   </Folder>

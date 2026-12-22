@@ -190,6 +190,65 @@ reviews:
       - "src/DemaConsulting.Fonts.Liberation/NamespaceDoc.cs"               # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Liberation.Tests/LiberationFontsTests.cs"  # unit tests
 
+  # FontsNotoSymbols-Architecture Review (one per system): the Noto Symbols font package
+  - id: FontsNotoSymbols-Architecture
+    title: Review that FontsNotoSymbols Architecture Satisfies Requirements
+    context:
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-noto-symbols.yaml"                            # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-symbols.md"                                 # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-symbols.md"                           # system verification
+      - "test/DemaConsulting.Fonts.NotoSymbols.Tests/FontsNotoSymbolsTests.cs"  # integration tests
+
+  # FontsNotoSymbols-Design Review (one per system)
+  - id: FontsNotoSymbols-Design
+    title: Review that FontsNotoSymbols Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-symbols.md"                                 # system design
+      - "docs/design/fonts-noto-symbols/**/*.md"                            # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsNotoSymbols-Verification Review (one per system)
+  - id: FontsNotoSymbols-Verification
+    title: Review that FontsNotoSymbols Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-symbols.md"                           # system verification
+      - "docs/verification/fonts-noto-symbols/**/*.md"                      # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsNotoSymbols-AllRequirements Review (one per system)
+  - id: FontsNotoSymbols-AllRequirements
+    title: Review that All FontsNotoSymbols Requirements are Complete
+    context:
+      - "docs/design/fonts-noto-symbols.md"
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-symbols/**/*.yaml"                       # unit requirements
+
+  # FontsNotoSymbols-NotoSymbolsFonts Review (one per unit)
+  - id: FontsNotoSymbols-NotoSymbolsFonts
+    title: Review that FontsNotoSymbols NotoSymbolsFonts Implementation is Correct
+    context:
+      - "docs/design/fonts-noto-symbols.md"
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-symbols/noto-symbols-fonts.yaml"         # unit requirements
+      - "docs/design/fonts-noto-symbols/noto-symbols-fonts.md"              # unit design
+      - "docs/verification/fonts-noto-symbols/noto-symbols-fonts.md"        # unit verification
+      - "src/DemaConsulting.Fonts.NotoSymbols/NotoSymbolsFonts.cs"          # unit source
+      - "src/DemaConsulting.Fonts.NotoSymbols/NamespaceDoc.cs"              # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.NotoSymbols.Tests/NotoSymbolsFontsTests.cs"  # unit tests
+
   # OTS-LiberationFonts Review (one per OTS item): the runtime OTS font files
   - id: OTS-LiberationFonts
     title: Review that LiberationFonts Provides Required Functionality
@@ -200,6 +259,18 @@ reviews:
       - "test/OtsSoftwareTests/LiberationFontsTests.cs"             # OTS integration tests
       - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
       - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+
+  # OTS-NotoSansSymbols Review (one per OTS item): the runtime OTS font files
+  - id: OTS-NotoSansSymbols
+    title: Review that NotoSansSymbols Provides Required Functionality
+    context:
+      - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
+      - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+    paths:
+      - "docs/reqstream/ots/noto-sans-symbols.yaml"                 # OTS requirements
+      - "docs/design/ots/noto-sans-symbols.md"                      # OTS integration design
+      - "docs/verification/ots/noto-sans-symbols.md"                # OTS verification
+      - "test/OtsSoftwareTests/NotoSansSymbolsTests.cs"             # OTS integration tests
 
   # OTS-ApiMark Review (one per OTS item)
   - id: OTS-ApiMark

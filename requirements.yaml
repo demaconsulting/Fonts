@@ -14,7 +14,10 @@ includes:
   - docs/reqstream/fonts/platform-requirements.yaml
   - docs/reqstream/fonts-liberation.yaml
   - docs/reqstream/fonts-liberation/liberation-fonts.yaml
+  - docs/reqstream/fonts-noto-symbols.yaml
+  - docs/reqstream/fonts-noto-symbols/noto-symbols-fonts.yaml
   - docs/reqstream/ots/liberation-fonts.yaml
+  - docs/reqstream/ots/noto-sans-symbols.yaml
   - docs/reqstream/ots/tools/xunit.yaml
   - docs/reqstream/ots/tools/reqstream.yaml
   - docs/reqstream/ots/tools/apimark.yaml

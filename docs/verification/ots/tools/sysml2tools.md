@@ -22,6 +22,7 @@ model and fails the build on any syntax or reference error. The build-docs job r
 produce one SVG file per declared view under `docs/design/generated/`. FileAssert then directly asserts that each
 declared view's SVG file exists and is well-formed XML with an `<svg>` root element
 (`SysML2Tools_SoftwareStructureViewSvg`, `SysML2Tools_FontsViewSvg`, `SysML2Tools_FontsLiberationViewSvg`,
+`SysML2Tools_FontsNotoSymbolsViewSvg`,
 `SysML2Tools_ToolchainViewSvg`), before PrintMark compiles `docs/design/*.md` (which embed those SVG files by filename)
 to PDF. A missing SVG does not fail the PrintMark build - the compiled PDF shows a placeholder instead of the diagram -
 so the FileAssert assertions are the evidence that render succeeded. A CI build failure at any of these steps is
@@ -81,6 +82,17 @@ named `svg`.
 
 **Requirement coverage**: `Fonts-OTS-SysML2Tools-Render`.
 
+#### SysML2Tools_FontsNotoSymbolsViewSvg
+
+**Scenario**: The build-docs CI job runs `dotnet sysml2tools render` against the real Fonts
+model, then FileAssert checks the resulting file at
+`docs/design/generated/FontsNotoSymbolsView.svg`.
+
+**Expected**: Exactly one file exists at that path, and it is well-formed XML with a root element
+named `svg`.
+
+**Requirement coverage**: `Fonts-OTS-SysML2Tools-Render`.
+
 #### SysML2Tools_ToolchainViewSvg
 
 **Scenario**: The build-docs CI job runs `dotnet sysml2tools render` against the real Fonts
@@ -97,4 +109,4 @@ named `svg`.
 - **`Fonts-OTS-SysML2Tools-Lint`**: SysML2Tools_LintSelfTest
 - **`Fonts-OTS-SysML2Tools-Render`**: SysML2Tools_RenderSvgSelfTest,
   SysML2Tools_SoftwareStructureViewSvg, SysML2Tools_FontsViewSvg,
-  SysML2Tools_FontsLiberationViewSvg, SysML2Tools_ToolchainViewSvg
+  SysML2Tools_FontsLiberationViewSvg, SysML2Tools_FontsNotoSymbolsViewSvg, SysML2Tools_ToolchainViewSvg

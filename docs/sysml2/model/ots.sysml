@@ -12,4 +12,14 @@ package OtsDependencies {
             requirementFiles = ("docs/reqstream/ots/liberation-fonts.yaml");
         }
     }
+
+    part def NotoSansSymbolsData {
+        doc /* Runtime OTS item: the Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008 Regular fonts (2 TrueType faces, SIL Open Font License 1.1), embedded unmodified in DemaConsulting.Fonts.NotoSymbols. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/noto-sans-symbols.md");
+            verificationFiles = ("docs/verification/ots/noto-sans-symbols.md");
+            requirementFiles = ("docs/reqstream/ots/noto-sans-symbols.yaml");
+        }
+    }
 }

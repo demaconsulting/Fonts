@@ -1,0 +1,69 @@
+---
+# Noto Sans Symbols OTS Software Requirements
+#
+# Requirements for the Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008 fonts (SIL Open Font License 1.1) that the
+# DemaConsulting.Fonts.NotoSymbols package embeds and ships unmodified. Each requirement names a property that the
+# package promises and that its consumers rely on, and is a child of the requirement of the NotoSymbolsFonts unit that
+# embeds the fonts and uses them. The requirements are verified by tests in test/OtsSoftwareTests that read the font
+# files, the license text, and the provenance document that ship, through the public API of the package.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: NotoSansSymbols Requirements
+        requirements:
+          - id: Fonts-OTS-NotoSansSymbols-Faces
+            title: >-
+              The Noto Sans Symbols fonts shall provide Noto Sans Symbols and Noto Sans Symbols 2 in the Regular style
+              (two faces) as valid TrueType fonts with the required tables, whose family and style names match the face
+              and whose embedding permission allows embedding.
+            justification: |
+              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face, an
+              invalid font, a mislabeled face, or a font that forbids embedding would fail or draw the wrong face.
+            tags: [ots]
+            tests:
+              - NotoSansSymbols_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoSansSymbols-Style
+            title: >-
+              Each Noto Sans Symbols face shall report the weight class 400 and the Regular style flags: neither bold
+              nor italic.
+            justification: |
+              Layout and renderers choose faces by the reported weight and style flags; a mislabeled face would be
+              selected for the wrong style.
+            tags: [ots]
+            tests:
+              - NotoSansSymbols_Load_EachFace_StyleMatchesFaceFlags
+
+          - id: Fonts-OTS-NotoSansSymbols-Coverage
+            title: >-
+              The Noto Sans Symbols fonts shall together have a glyph for each of U+2713, U+2714, U+2717, U+2718,
+              U+26A0, U+2610, U+2611, and U+2612.
+            justification: |
+              Consumers draw check marks, the warning sign, and ballot boxes with this package. Only Noto Sans Symbols 2
+              has them, so the set is asserted for the collection; other characters that a face happens to cover are not
+              relied on.
+            tags: [ots]
+            tests:
+              - NotoSansSymbols_Coverage_Collection_CoversCheckMarksWarningAndBallotBoxes
+
+          - id: Fonts-OTS-NotoSansSymbols-Unmodified
+            title: >-
+              The SHA-256 checksum of every Noto Sans Symbols font file shall equal the checksum that the provenance
+              document records for the unmodified upstream release.
+            justification: |
+              The recorded checksums are the proof that the package redistributes the upstream fonts and not a changed
+              copy, which consumers' reproducibility depends on.
+            tags: [ots]
+            tests:
+              - NotoSansSymbols_Provenance_EachFace_Sha256MatchesRecordedChecksum
+
+          - id: Fonts-OTS-NotoSansSymbols-License
+            title: >-
+              The Noto Sans Symbols license text that ships shall be the SIL Open Font License 1.1 with the copyright
+              notice of the fonts.
+            justification: |
+              The license requires the copyright notice and license text to accompany redistributed fonts.
+            tags: [ots]
+            tests:
+              - NotoSansSymbols_License_Text_IsOpenFontLicenseWithCopyrightNotice

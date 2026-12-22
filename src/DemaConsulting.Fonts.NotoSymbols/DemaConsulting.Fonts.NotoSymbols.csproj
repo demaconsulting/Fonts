@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The fonts are embedded in the assembly, so a single target framework keeps them from being embedded once per
+         target framework; .NET Standard 2.0 loads on every runtime that the core library supports. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+
+    <!-- NuGet Package Configuration (the settings shared by all packages are in ..\Directory.Build.props) -->
+    <PackageId>DemaConsulting.Fonts.NotoSymbols</PackageId>
+    <Title>Fonts: Noto Symbols</Title>
+    <Description>The Noto Sans Symbols (version 2.003) and Noto Sans Symbols 2 (version 2.008) Regular fonts as unmodified embedded TrueType resources, with the license text and a provenance document. Together they cover check marks, ballot boxes, warning signs, and many other symbols.</Description>
+    <PackageLicenseExpression>OFL-1.1</PackageLicenseExpression>
+    <PackageTags>fonts;font;noto;symbols;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
+
+    <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
+    <ApiMarkLibraryDescription>The Noto Sans Symbols (2.003) and Noto Sans Symbols 2 (2.008) Regular fonts as unmodified TrueType files embedded in this assembly. NotoSymbolsFonts exposes each face as a static property and both as one FontCollection, which also returns the license text and the provenance document. Together the faces cover the check marks (U+2713, U+2714, U+2717, U+2718), the warning sign (U+26A0), and the ballot boxes (U+2610, U+2611, U+2612); only Noto Sans Symbols 2 has these, so look characters up across the collection. SIL Open Font License 1.1.
+
+Install: `dotnet add package DemaConsulting.Fonts.NotoSymbols` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 8 to 11; depends on DemaConsulting.Fonts).
+
+```csharp
+using System;
+using System.IO;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoSymbols;
+
+// Open the bytes of one face
+using Stream stream = NotoSymbolsFonts.Symbols2.Open();
+Console.WriteLine($"{NotoSymbolsFonts.Symbols2.FileName}: {NotoSymbolsFonts.Symbols2.Length} bytes");
+
+// Find a face by family and style (the faces are Regular only)
+FontFace? symbols = NotoSymbolsFonts.Collection.Find(NotoSymbolsFonts.SymbolsFamily, bold: false, italic: false);
+Console.WriteLine(symbols?.FileName); // NotoSansSymbols-Regular.ttf
+
+// The license text that must accompany the fonts when you redistribute them
+Console.WriteLine(NotoSymbolsFonts.Collection.LicenseText);
+```
+
+Where to start: `NotoSymbolsFonts` (the two faces, the family names and `Collection`).</ApiMarkLibraryDescription>
+  </PropertyGroup>
+
+  <!-- The core library (FontFace, FontCollection); a package dependency of the same version -->
+  <ItemGroup>
+    <ProjectReference Include="..\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
+  </ItemGroup>
+
+  <!-- The fonts, the license text, and the provenance document are embedded as resources with fixed names. -->
+  <ItemGroup>
+    <EmbeddedResource Include="thirdparty\*.ttf"
+                      LogicalName="DemaConsulting.Fonts.NotoSymbols.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="thirdparty\OFL.txt"
+                      LogicalName="DemaConsulting.Fonts.NotoSymbols.License.txt" />
+    <EmbeddedResource Include="thirdparty\PROVENANCE.md"
+                      LogicalName="DemaConsulting.Fonts.NotoSymbols.Provenance.md" />
+  </ItemGroup>
+
+  <!-- The license text and the provenance document are also packed as plain files under licenses/ (keeping their
+       folder structure below thirdparty/), so that they can be read without loading the assembly. The fonts themselves
+       are only in the assembly. -->
+  <ItemGroup>
+    <None Update="thirdparty\OFL.txt" Pack="true" PackagePath="licenses\" />
+    <None Update="thirdparty\PROVENANCE.md" Pack="true" PackagePath="licenses\" />
+  </ItemGroup>
+
+</Project>

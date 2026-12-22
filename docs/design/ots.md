@@ -25,6 +25,9 @@ The runtime OTS items are listed below; each is a set of third-party font files:
 - **Liberation Fonts**, used by the Fonts Liberation system (`LiberationFonts` unit): the 12 Liberation Sans, Serif, and
   Mono faces (version 2.1.5, SIL Open Font License 1.1), embedded unmodified; see *Liberation Fonts OTS Integration
   Design*
+- **Noto Sans Symbols**, used by the Fonts Noto Symbols system (`NotoSymbolsFonts` unit): the Noto Sans Symbols (version
+  2.003) and Noto Sans Symbols 2 (version 2.008) Regular faces (SIL Open Font License 1.1), embedded unmodified; see
+  *Noto Sans Symbols OTS Integration Design*
 
 All runtime OTS items are third-party fonts: they are vendored under `thirdparty/` in the project folder of the package
 that embeds them, with the license text and a `PROVENANCE.md` that records the upstream source, the version, and the

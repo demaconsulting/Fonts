@@ -24,6 +24,9 @@ The runtime OTS items are verified as follows:
 - **Liberation Fonts**: integration tests parse every face as TrueType (identity, style, embedding permission), assert
   the character coverage that the package promises, and compare the SHA-256 of every embedded file with the provenance
   document; FileAssert assertions cover the packed license and provenance
+- **Noto Sans Symbols**: integration tests parse both faces as TrueType (identity, style, embedding permission), assert
+  that the collection covers the check marks, the warning sign, and the ballot boxes, and compare the SHA-256 of every
+  embedded file with the provenance document; FileAssert assertions cover the packed license and provenance
 
 ## OTS Tools
 

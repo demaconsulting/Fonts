@@ -1,0 +1,87 @@
+---
+# Software Unit Requirements for NotoSymbolsFonts
+#
+# These requirements describe the design-level behavior of the NotoSymbolsFonts unit. The runtime OTS requirements of
+# the Noto Sans Symbols fonts (docs/reqstream/ots/noto-sans-symbols.yaml) are children of the requirements below,
+# because this unit is the item that embeds and uses the font files.
+
+sections:
+  - title: FontsNotoSymbols Requirements
+    sections:
+      - title: NotoSymbolsFonts Requirements
+        requirements:
+          - id: Fonts-NotoSymbolsFonts-Faces
+            title: >-
+              The NotoSymbolsFonts class shall provide a collection of two faces, in the order Noto Sans Symbols, Noto
+              Sans Symbols 2, whose family, bold flag, italic flag, file name, and license identifier (OFL-1.1) are
+              those of the font file that the face names.
+            justification: |
+              The table that maps each embedded font file to its family and style is the heart of the package; a wrong
+              row would hand out the wrong font.
+            children:
+              - Fonts-OTS-NotoSansSymbols-Faces
+              - Fonts-OTS-NotoSansSymbols-Style
+            tests:
+              - NotoSymbolsFonts_Collection_Faces_AreTwoInDocumentedOrder
+              - NotoSymbolsFonts_NamedFaces_FamilyAndStyleFlags_MatchTheirNames
+              - NotoSymbolsFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames
+
+          - id: Fonts-NotoSymbolsFonts-NamedFaces
+            title: >-
+              The NotoSymbolsFonts class shall expose each of the two faces as a static property and the two family
+              names as constants, and Find on the collection shall return the property for each family.
+            justification: |
+              Named properties give compile-time access and the constants avoid misspelled family names in Find calls.
+            tests:
+              - NotoSymbolsFonts_Collection_Find_EachFamily_ReturnsNamedFace
+              - NotoSymbolsFonts_Collection_Find_OtherFamilyOrStyle_ReturnsNull
+
+          - id: Fonts-NotoSymbolsFonts-Coverage
+            title: >-
+              The faces of the NotoSymbolsFonts class shall embed font files that together map each of U+2713, U+2714,
+              U+2717, U+2718, U+26A0, U+2610, U+2611, and U+2612 to a glyph.
+            justification: |
+              The package promises the status marks and ballot boxes; only one of its two fonts has them, so the promise
+              is checked over the fonts as a whole.
+            children:
+              - Fonts-OTS-NotoSansSymbols-Coverage
+
+          - id: Fonts-NotoSymbolsFonts-Unmodified
+            title: >-
+              The faces of the NotoSymbolsFonts class shall embed font files whose SHA-256 checksums equal the checksums
+              that the provenance document records for the upstream releases.
+            justification: |
+              The recorded checksums prove that the fonts are the unmodified upstream files.
+            children:
+              - Fonts-OTS-NotoSansSymbols-Unmodified
+
+          - id: Fonts-NotoSymbolsFonts-Collection
+            title: >-
+              The collection of the NotoSymbolsFonts class shall return the SIL Open Font License text with the
+              copyright notice and the provenance document, which names the versions and records one checksum line for
+              each font file.
+            justification: |
+              The license text must accompany redistributed fonts and the provenance makes their source auditable.
+            children:
+              - Fonts-OTS-NotoSansSymbols-License
+            tests:
+              - NotoSymbolsFonts_Collection_LicenseText_ContainsOpenFontLicenseAndCopyright
+              - NotoSymbolsFonts_Collection_Provenance_ContainsVersionsAndEveryFontFile
+
+          - id: Fonts-NotoSymbolsFonts-Embedded
+            title: >-
+              Every face of the NotoSymbolsFonts class shall open an embedded font resource that exists in the package
+              assembly, as a non-empty read-only stream whose length equals the length of the face.
+            justification: |
+              A face whose resource name does not match an embedded resource would fail only when first used.
+            tests:
+              - NotoSymbolsFonts_Faces_Open_EveryFace_ReturnsNonEmptyReadOnlyStream
+
+          - id: Fonts-NotoSymbolsFonts-Initialization
+            title: >-
+              The NotoSymbolsFonts class shall create its faces and its collection once, also when several threads
+              access it for the first time at the same moment, and shall return the same instances to all of them.
+            justification: |
+              Callers must not need their own locking, and a half-built table must never be observed.
+            tests:
+              - NotoSymbolsFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread

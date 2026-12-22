@@ -28,4 +28,5 @@ sections:
               - SysML2Tools_SoftwareStructureViewSvg
               - SysML2Tools_FontsViewSvg
               - SysML2Tools_FontsLiberationViewSvg
+              - SysML2Tools_FontsNotoSymbolsViewSvg
               - SysML2Tools_ToolchainViewSvg

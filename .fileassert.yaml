@@ -85,6 +85,29 @@ tests:
                 - contains: "public static class LiberationFonts"
             - pattern: "api/**/*.md"
               min: 5
+      - pattern: "src/DemaConsulting.Fonts.NotoSymbols/bin/Release/DemaConsulting.Fonts.NotoSymbols.*.nupkg"
+        count: 1
+        zip:
+          files:
+            - pattern: "api/api.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "DemaConsulting.Fonts.NotoSymbols"
+                - contains: "dotnet add package DemaConsulting.Fonts.NotoSymbols"
+                - contains: "Where to start:"
+            - pattern: "api/DemaConsulting.Fonts.NotoSymbols.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "[NotoSymbolsFonts](DemaConsulting.Fonts.NotoSymbols/NotoSymbolsFonts.md)"
+            - pattern: "api/DemaConsulting.Fonts.NotoSymbols/NotoSymbolsFonts.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class NotoSymbolsFonts"
+            - pattern: "api/**/*.md"
+              min: 5
 
   # --- SBOM GENERATION ---
   # SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM in each package during `dotnet pack`. This test
@@ -131,7 +154,24 @@ tests:
               text:
                 - contains: "SPDX-2.3"
                 - contains: "DemaConsulting.Fonts.Liberation"
-
+      - pattern: "src/DemaConsulting.Fonts.NotoSymbols/bin/Release/DemaConsulting.Fonts.NotoSymbols.*.nupkg"
+        count: 1
+        zip:
+          files:
+            - pattern: "_manifest/cyclonedx_1.6/manifest.cdx.json"
+              min: 1
+              max: 1
+              text:
+                - contains: "CycloneDX"
+                - contains: "pkg:nuget/DemaConsulting.Fonts.NotoSymbols@"
+                - contains: "Noto Sans Symbols"
+                - contains: "OFL-1.1"
+            - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
+              min: 1
+              max: 1
+              text:
+                - contains: "SPDX-2.3"
+                - contains: "DemaConsulting.Fonts.NotoSymbols"
   # --- PACKAGE CONTENTS ---
   # One test per package: what the package must contain and what it must not. The fonts are embedded in the assembly,
   # so the assembly must be as large as the fonts (proof that they are inside) and there must be no loose font file.
@@ -249,6 +289,63 @@ tests:
             - pattern: "_manifest/**"
               count: 2
 
+  - name: FontsNotoSymbolsPackage_NuGetPackageContents
+    description: "The DemaConsulting.Fonts.NotoSymbols package embeds the 2 fonts and ships the license and the
+      provenance"
+    tags: [package]
+    files:
+      - pattern: "src/DemaConsulting.Fonts.NotoSymbols/bin/Release/DemaConsulting.Fonts.NotoSymbols.*.nupkg"
+        count: 1
+        zip:
+          files:
+            # The one assembly (netstandard2.0 only) and its XML documentation, and nothing else in lib/
+            - pattern: "lib/**"
+              count: 2
+            # The assembly holds the 2 fonts (1,378,636 bytes together), so it must be at least that large
+            - pattern: "lib/netstandard2.0/DemaConsulting.Fonts.NotoSymbols.dll"
+              count: 1
+              min-size: 1350000
+            # The fonts are only inside the assembly; there is no loose copy
+            - pattern: "**/*.ttf"
+              count: 0
+            - pattern: "**/*.otf"
+              count: 0
+            # The license and the provenance, and nothing else in licenses/
+            - pattern: "licenses/**"
+              count: 2
+            - pattern: "licenses/thirdparty/OFL.txt"
+              count: 1
+              text:
+                - contains: "SIL OPEN FONT LICENSE Version 1.1"
+                - contains: "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)"
+            - pattern: "licenses/thirdparty/PROVENANCE.md"
+              count: 1
+              text:
+                - contains: "Noto Sans Symbols Regular 2.003"
+                - contains: "Noto Sans Symbols 2 Regular 2.008"
+                - contains: "346C930BBE8EB946701A05C54E9C11A2094DEE1D93C387BF1771C0A3E335688F"
+                - contains:
+                    "7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21  NotoSansSymbols2-Regular.ttf"
+            # Top-level files: the nuspec, the content types, the icon, and the README
+            - pattern: "*"
+              count: 4
+            - pattern: "DemaConsulting.Fonts.NotoSymbols.nuspec"
+              count: 1
+              text:
+                - contains: '<license type="expression">OFL-1.1</license>'
+                - contains: "<id>DemaConsulting.Fonts.NotoSymbols</id>"
+                - contains: '<dependency id="DemaConsulting.Fonts" version='
+            - pattern: "README.md"
+              count: 1
+              text:
+                - contains: "DemaConsulting.Fonts.NotoSymbols"
+            - pattern: "Icon.png"
+              count: 1
+            - pattern: "package/**"
+              count: 1
+            - pattern: "_manifest/**"
+              count: 2
+
   # --- BUILD NOTES ---
 
   - name: PrintMark_BuildNotesPdf
@@ -274,6 +371,7 @@ tests:
             - contains: "Polyfill"
             # The dependency report of each font package lists its fonts
             - contains: "Liberation Fonts"
+            - contains: "Noto Sans Symbols"
 
   # --- CODE QUALITY ---
 
@@ -365,6 +463,16 @@ tests:
     tags: [design]
     files:
       - pattern: "docs/design/generated/FontsLiberationView.svg"
+        count: 1
+        xml:
+          - query: "//*[local-name()='svg']"
+            count: 1
+
+  - name: SysML2Tools_FontsNotoSymbolsViewSvg
+    description: "Fonts Noto Symbols View diagram was rendered by SysML2Tools"
+    tags: [design]
+    files:
+      - pattern: "docs/design/generated/FontsNotoSymbolsView.svg"
         count: 1
         xml:
           - query: "//*[local-name()='svg']"
