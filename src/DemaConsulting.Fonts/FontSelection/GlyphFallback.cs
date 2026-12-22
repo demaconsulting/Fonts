@@ -162,7 +162,7 @@ public static class GlyphFallback
             return new GlyphResolution(primary, false);
         }
 
-        var covering = chain.BestFaces(primary).FirstOrDefault(candidate => !candidate.IsSameFace(primary) && candidate.Covers(codePoint));
+        var covering = chain.BestFaces(primary).FirstOrDefault(candidate => !candidate.Equals(primary) && candidate.Covers(codePoint));
         return covering is null ? new GlyphResolution(primary, false) : new GlyphResolution(covering, true);
     }
 

@@ -425,7 +425,7 @@ public class GlyphFallbackTests
     {
         // Arrange
         var face = SelectionTestFonts.Face("Some Font");
-        var other = SelectionTestFonts.Face("Some Font");
+        var other = SelectionTestFonts.Face("Another Font");
 
         // Act / Assert
         Assert.Equal(new GlyphResolution(face, true), new GlyphResolution(face, true));

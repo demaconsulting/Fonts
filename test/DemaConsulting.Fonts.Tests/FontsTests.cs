@@ -1,4 +1,5 @@
 using System.Text;
+using DemaConsulting.Fonts.Liberation;
 using DemaConsulting.Fonts.TestSupport;
 
 namespace DemaConsulting.Fonts.Tests;
@@ -459,5 +460,65 @@ public class FontsTests
         {
             Directory.Delete(directory, true);
         }
+    }
+
+    /// <summary>
+    ///     Validates the identity of faces through the public API, as a renderer uses it to cache its font objects: the
+    ///     same font data gives equal faces whether it comes from bytes (two copies), a file (read twice), or a font
+    ///     package, a face with another family name is the same font, and a different font is not.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FaceIdentity_SameFontData_IsOneCacheEntry()
+    {
+        // Arrange: one font as two copies of bytes and as a file, and a different font
+        using var directory = new TempFontDirectory();
+        var content = SelectionTestFonts.Font("Brand", codePoints: [0x41]);
+        var path = directory.Write(content, "Brand-Regular.ttf");
+        var cache = new Dictionary<FontFace, string>();
+
+        // Act: cache a renderer object for each font once, asking again with another object for the same font data
+        foreach (var face in new[]
+        {
+            FontFace.FromBytes(content, "Brand-Regular.ttf"),
+            FontFace.FromBytes((byte[])content.Clone(), "copy.ttf").WithFamily("Alias"),
+            FontFace.FromFile(path),
+            FontFace.FromFile(path),
+            LiberationFonts.SansRegular,
+            LiberationFonts.Collection.Find("Liberation Sans", false, false)!,
+            LiberationFonts.SansBold,
+        })
+        {
+            cache.TryAdd(face, face.DataKey);
+        }
+
+        // Assert: the bytes (and the alias) are one entry, the file one, and the two Liberation faces one each
+        Assert.Equal(4, cache.Count);
+        Assert.Equal(cache.Count, cache.Keys.Select(face => face.DataKey).Distinct().Count());
+    }
+
+    /// <summary>
+    ///     Validates that a face can be given the family name that a document uses, that the family that the font
+    ///     declares stays available, and that the new face describes the same font data.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FaceFamilyAlias_GivesTheFontTheNameOfTheDocument()
+    {
+        // Arrange: a font file whose name table says "Brand Sans Pro"
+        var content = SelectionTestFonts.Font("Brand Sans Pro", bold: true, codePoints: [0x41]);
+        var face = FontFace.FromBytes(content, "BrandSansPro-Bold.ttf");
+
+        // Act
+        var alias = face.WithFamily("Brand");
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal("Brand", alias.Family),
+            () => Assert.Equal("Brand Sans Pro", alias.OriginalFamily),
+            () => Assert.Equal("Brand Sans Pro", face.Family),
+            () => Assert.Equal((true, false), (alias.IsBold, alias.IsItalic)),
+            () => Assert.Equal(content, alias.ReadAllBytes()),
+            () => Assert.True(alias.Covers(0x41)),
+            () => Assert.Equal(face.DataKey, alias.DataKey),
+            () => Assert.Throws<ArgumentException>(() => alias.WithFamily(" ")));
     }
 }

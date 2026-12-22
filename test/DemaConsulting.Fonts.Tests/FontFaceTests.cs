@@ -981,12 +981,12 @@ public class FontFaceTests
     }
 
     /// <summary>
-    ///     Validates the identity that the font selection uses: the same object, the same embedded resource, the same file
-    ///     (read twice), and the same member of the same collection are the same face; another resource, another file,
-    ///     another member, and a separate copy of the same bytes are not.
+    ///     Validates the identity of faces: the same object, the same embedded resource, the same file (read twice), the
+    ///     same member of the same collection, and the same content of two byte arrays are equal; another resource, another
+    ///     file, another member, other content, a file and bytes of the same content, and null are not.
     /// </summary>
     [Fact]
-    public void FontFace_IsSameFace_ByObjectResourceFileAndMember_IdentifiesTheSameFontFace()
+    public void FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace()
     {
         // Arrange
         using var directory = new TempDirectory();
@@ -1000,16 +1000,19 @@ public class FontFaceTests
 
         // Act / Assert
         Assert.Multiple(
-            () => Assert.True(resource.IsSameFace(resource)),
-            () => Assert.True(resource.IsSameFace(sameResource)),
-            () => Assert.False(resource.IsSameFace(otherResource)),
-            () => Assert.False(resource.IsSameFace(null)),
-            () => Assert.True(FontFace.FromFile(path).IsSameFace(FontFace.FromFile(path))),
-            () => Assert.False(FontFace.FromFile(path).IsSameFace(FontFace.FromFile(otherPath))),
-            () => Assert.True(FontFace.FromFile(collectionPath, 1).IsSameFace(FontFace.FromFile(collectionPath, 1))),
-            () => Assert.False(FontFace.FromFile(collectionPath, 1).IsSameFace(FontFace.FromFile(collectionPath, 2))),
-            () => Assert.False(FontFace.FromBytes(bytes, "a.ttf").IsSameFace(FontFace.FromBytes(bytes, "a.ttf"))),
-            () => Assert.False(FontFace.FromFile(path).IsSameFace(FontFace.FromBytes(bytes, "a.ttf"))));
+            () => Assert.True(resource.Equals(resource)),
+            () => Assert.True(resource.Equals(sameResource)),
+            () => Assert.True(resource.Equals((object)sameResource)),
+            () => Assert.False(resource.Equals(otherResource)),
+            () => Assert.False(resource.Equals(null)),
+            () => Assert.False(resource.Equals((object?)"not a face")),
+            () => Assert.True(FontFace.FromFile(path).Equals(FontFace.FromFile(path))),
+            () => Assert.False(FontFace.FromFile(path).Equals(FontFace.FromFile(otherPath))),
+            () => Assert.True(FontFace.FromFile(collectionPath, 1).Equals(FontFace.FromFile(collectionPath, 1))),
+            () => Assert.False(FontFace.FromFile(collectionPath, 1).Equals(FontFace.FromFile(collectionPath, 2))),
+            () => Assert.True(FontFace.FromBytes(bytes, "a.ttf").Equals(FontFace.FromBytes(bytes, "other-name.ttf"))),
+            () => Assert.True(FontFace.FromBytes(bytes, "a.ttf").Equals(FontFace.FromBytes((byte[])bytes.Clone(), "a.ttf"))),
+            () => Assert.False(FontFace.FromFile(path).Equals(FontFace.FromBytes(bytes, "a.ttf"))));
     }
 
     /// <summary>

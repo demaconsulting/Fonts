@@ -91,6 +91,35 @@ public class FontSelectionTests
     }
 
     /// <summary>
+    ///     Validates that named faces of the caller are found by their family name without becoming the default: a theme
+    ///     font is resolved by name, the keywords and the default stay with the chain, and the characters that the theme
+    ///     font lacks are drawn by the chain.
+    /// </summary>
+    [Fact]
+    public void FontSelection_NamedFaces_AreFoundByNameAndNeverTheDefault()
+    {
+        // Arrange: a theme face under the alias "Brand" that covers U+4E2D and the letter a
+        var chain = SelectionTestFonts.StandardChain();
+        var brand = SelectionTestFonts.Face("Brand Sans Pro", name: "Brand-Regular.ttf", codePoints: [0x4E2D, 'a']).WithFamily("Brand");
+        var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = [brand] });
+
+        // Act
+        var named = resolver.Resolve("Brand, serif", false, false, out var failure);
+        var serif = resolver.Resolve("serif", false, false, out _);
+        var nothing = resolver.Resolve(string.Empty, false, false, out _);
+        var cjk = GlyphFallback.Resolve(named.Face, 0x4E2D, chain);
+        var math = GlyphFallback.Resolve(named.Face, 0x221D, chain);
+
+        // Assert
+        Assert.Null(failure);
+        Assert.Equal((FontSource.AdditionalFace, "Brand"), (named.Source, named.Family));
+        Assert.Same(chain.FindDefault(true, false, false, false), serif.Face);
+        Assert.Same(chain.FindDefault(false, false, false, false), nothing.Face);
+        Assert.Equal((brand, true), (cjk.Face, cjk.IsCovered));
+        Assert.Equal("Noto Sans Math", math.Face.Family);
+    }
+
+    /// <summary>
     ///     Validates that a hostile family list never makes the resolver throw and always yields the default face.
     /// </summary>
     [Fact]

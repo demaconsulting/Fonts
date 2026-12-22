@@ -413,6 +413,199 @@ public class FontResolverTests
     }
 
     /// <summary>
+    ///     Proves that additional faces are found by their family name (ignoring case, in the closest style, through an
+    ///     alias given by <see cref="FontFace.WithFamily"/>) and are never the default: the generic keywords, the aliases,
+    ///     the empty list, and an unknown family still resolve to the faces of the chain.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_AdditionalFaces_AreFoundByNameAndNeverTheDefault()
+    {
+        // Arrange: a regular and a bold brand face whose fonts declare another family, found under the alias; and a face
+        // that is called "serif"
+        var regular = SelectionTestFonts.Face("Brand Sans Pro", name: "brand.ttf", codePoints: [0x4E2D]).WithFamily("Brand");
+        var bold = SelectionTestFonts.Face("Brand Sans Pro", bold: true, name: "brand-bold.ttf", codePoints: [0x4E2D]).WithFamily("Brand");
+        var keyword = SelectionTestFonts.Face("serif", name: "serif.ttf").WithFamily("serif");
+        var resolver = new FontResolver(
+            Chain,
+            new FontResolverOptions { AdditionalFaces = [regular, bold, keyword], MapCommonAliasesToBundled = true });
+
+        // Act: resolve the alias in two styles, in a list with a keyword, and by the name that the font declares
+        var brand = resolver.Resolve("Brand", false, false, out var brandFailure);
+        var brandBold = resolver.Resolve("bRAND", true, false, out _);
+        var inList = resolver.Resolve("Brand, serif", false, true, out var listFailure);
+        var declared = resolver.Resolve("Brand Sans Pro", false, false, out var declaredFailure);
+
+        // Assert: found by the alias, in the closest style, from the additional faces
+        Assert.Same(regular, brand.Face);
+        Assert.Equal((FontSource.AdditionalFace, "Brand", false, false), (brand.Source, brand.Family, brand.Bold, brand.Italic));
+        Assert.Null(brandFailure);
+        Assert.Same(bold, brandBold.Face);
+        Assert.Equal((FontSource.AdditionalFace, true), (brandBold.Source, brandBold.Bold));
+        Assert.Same(regular, inList.Face);
+        Assert.Null(listFailure);
+        Assert.Equal("Liberation Sans", declared.Family);
+        Assert.Equal("no such font family was found", declaredFailure);
+
+        // Act / Assert: the generic keywords, an alias, the default, and an unknown family are the faces of the chain
+        foreach (var (list, design) in new[]
+        {
+            ("serif", Chain.FindDefault(true, false, false, false)),
+            ("sans-serif", Chain.FindDefault(false, false, false, false)),
+            ("monospace", Chain.FindDefault(false, true, false, false)),
+            ("Times New Roman", Chain.FindDefault(true, false, false, false)),
+            ("Unknown Family", Chain.FindDefault(false, false, false, false)),
+            ("", Chain.FindDefault(false, false, false, false)),
+        })
+        {
+            var resolved = resolver.Resolve(list, false, false, out _);
+
+            Assert.Same(design, resolved.Face);
+            Assert.Equal(FontSource.Bundled, resolved.Source);
+        }
+
+        Assert.Same(Chain.FindDefault(true, false, false, false), resolver.Resolve("serif, Brand", false, false, out _).Face);
+    }
+
+    /// <summary>
+    ///     Proves the order of the sources: the additional faces come before the additional directories, the installed
+    ///     fonts, and the faces of the chain, even for a family that all of them have, while the generic keywords still
+    ///     resolve to the chain.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_AdditionalFaces_AreSearchedBeforeDirectoriesSystemAndChain()
+    {
+        // Arrange: the name "Brand" in a directory and among the installed fonts, and "Liberation Serif" (a family of the
+        // chain) among the additional faces
+        using var directory = new TempFontDirectory();
+        directory.Write(SelectionTestFonts.Font("Brand"), "brand-directory.ttf");
+        var systemFaces = new[] { SelectionTestFonts.Face("Brand", name: "brand-system.ttf") };
+        var brand = SelectionTestFonts.Face("Brand", name: "brand-face.ttf");
+        var chainName = SelectionTestFonts.Face("Liberation Serif", serif: true, name: "own-serif.ttf");
+        var resolver = new FontResolver(
+            Chain,
+            new FontResolverOptions
+            {
+                AdditionalFaces = [brand, chainName],
+                AdditionalDirectories = [directory.Path],
+                UseSystemFonts = true,
+            },
+            default,
+            () => systemFaces);
+        var withoutFaces = new FontResolver(
+            Chain,
+            new FontResolverOptions { AdditionalDirectories = [directory.Path], UseSystemFonts = true },
+            default,
+            () => systemFaces);
+
+        // Act
+        var named = resolver.Resolve("Brand", false, false, out _);
+        var withoutNamed = withoutFaces.Resolve("Brand", false, false, out _);
+        var chainFamily = resolver.Resolve("liberation serif", false, false, out _);
+        var keyword = resolver.Resolve("serif", false, false, out _);
+
+        // Assert: the additional face wins over the directory, the installed font, and the family of the chain, and the
+        // keyword is still the face of the chain
+        Assert.Same(brand, named.Face);
+        Assert.Equal(FontSource.AdditionalFace, named.Source);
+        Assert.Equal(FontSource.AdditionalDirectory, withoutNamed.Source);
+        Assert.Same(chainName, chainFamily.Face);
+        Assert.Equal(FontSource.AdditionalFace, chainFamily.Source);
+        Assert.Same(Chain.FindDefault(true, false, false, false), keyword.Face);
+        Assert.Equal(FontSource.Bundled, keyword.Source);
+    }
+
+    /// <summary>
+    ///     Proves that <see cref="FontResolverOptions.EmbeddableOnly"/> applies to additional faces: a face that forbids
+    ///     embedding behaves as not found (the next family of the list is used), and is used without the option.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_AdditionalFaces_AreSubjectToEmbeddableOnly()
+    {
+        // Arrange: a locked and an open brand face
+        var locked = SelectionTestFonts.Face("Locked Brand", fsType: 0x0002, name: "locked.ttf");
+        var open = SelectionTestFonts.Face("Open Brand", fsType: 0x0000, name: "open.ttf");
+        var any = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [locked, open] });
+        var embeddable = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [locked, open], EmbeddableOnly = true });
+
+        // Act
+        var lockedAny = any.Resolve("Locked Brand, serif", false, false, out _);
+        var lockedEmbeddable = embeddable.Resolve("Locked Brand, serif", false, false, out var lockedFailure);
+        var onlyLocked = embeddable.Resolve("Locked Brand", false, false, out var onlyLockedFailure);
+        var openEmbeddable = embeddable.Resolve("Locked Brand, Open Brand", false, false, out var openFailure);
+
+        // Assert: the locked face is used only without the option
+        Assert.Same(locked, lockedAny.Face);
+        Assert.Equal("Liberation Serif", lockedEmbeddable.Family);
+        Assert.Null(lockedFailure);
+        Assert.Equal((FontSource.Bundled, "Liberation Sans"), (onlyLocked.Source, onlyLocked.Family));
+        Assert.Equal("no such font family was found", onlyLockedFailure);
+        Assert.Same(open, openEmbeddable.Face);
+        Assert.Null(openFailure);
+    }
+
+    /// <summary>
+    ///     Proves the contract with the glyph fallback: a named face that the resolver returned is the primary face and is
+    ///     tried first, the chain supplies the characters that it lacks, and a named face that was not requested is not
+    ///     a fallback unless the caller appends it to the chain.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_AdditionalFaces_TakePartInGlyphFallbackOnlyAsThePrimaryFaceOrWhenAppended()
+    {
+        // Arrange: a brand face that covers a CJK character and Z, and a resolver with it
+        var brand = SelectionTestFonts.Face("Brand", name: "brand.ttf", codePoints: [0x4E2D, 'Z']);
+        var resolver = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [brand] });
+        var requested = resolver.Resolve("Brand", false, false, out _).Face;
+        var defaultFace = resolver.Resolve("serif", false, false, out _).Face;
+
+        // Act
+        var primaryFirst = GlyphFallback.Resolve(requested, 'Z', Chain);
+        var fromChain = GlyphFallback.Resolve(requested, 0x221D, Chain);
+        var notRequested = GlyphFallback.Resolve(defaultFace, 0x4E2D, Chain);
+        var appended = GlyphFallback.Resolve(defaultFace, 0x4E2D, Chain.Append([brand]));
+
+        // Assert: the requested face is tried first, the chain supplies the rest, and only an appended face is a fallback
+        Assert.Equal((brand, true), (primaryFirst.Face, primaryFirst.IsCovered));
+        Assert.Equal(("Noto Sans Math", true), (fromChain.Face.Family, fromChain.IsCovered));
+        Assert.False(notRequested.IsCovered);
+        Assert.Equal((brand, true), (appended.Face, appended.IsCovered));
+    }
+
+    /// <summary>
+    ///     Proves that the resolver validates and copies the additional faces: a null list or face and two faces of the same
+    ///     family (ignoring case) and style are refused when it is created, a family in several styles and one font under
+    ///     two aliases are accepted, and a list that changes afterwards has no effect.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Constructor_AdditionalFaces_AreValidatedAndCopied()
+    {
+        // Arrange
+        var regular = SelectionTestFonts.Face("Brand", name: "regular.ttf", codePoints: [0x41]);
+        var bold = SelectionTestFonts.Face("Brand", bold: true, name: "bold.ttf", codePoints: [0x41]);
+        var duplicate = SelectionTestFonts.Face("BRAND", name: "duplicate.ttf", codePoints: [0x42]);
+        var list = new List<FontFace> { regular };
+        var resolver = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = list });
+        list.Add(bold);
+
+        // Act
+        var resolved = resolver.Resolve("Brand", true, false, out _);
+
+        // Assert: the copied list holds only the regular face
+        Assert.Same(regular, resolved.Face);
+        Assert.Throws<ArgumentNullException>(() => new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = null! }));
+        Assert.Throws<ArgumentException>(() => new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [regular, null!] }));
+        Assert.Throws<ArgumentException>(() => new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [regular, duplicate] }));
+        Assert.Throws<ArgumentException>(() => new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [regular, regular] }));
+        Assert.Empty(new FontResolverOptions().AdditionalFaces);
+
+        // Assert: several styles of a family, and one font under two names, are accepted
+        var styles = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [regular, bold] });
+        var twoNames = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = [regular, regular.WithFamily("Other")] });
+        Assert.Same(bold, styles.Resolve("Brand", true, false, out _).Face);
+        Assert.Equal("Other", twoNames.Resolve("Other", false, false, out _).Family);
+        Assert.Equal(regular, twoNames.Resolve("Other", false, false, out _).Face);
+    }
+
+    /// <summary>
     ///     Proves that the resolved font record has value equality by its members.
     /// </summary>
     [Fact]

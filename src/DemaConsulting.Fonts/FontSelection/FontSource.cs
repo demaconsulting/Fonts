@@ -16,4 +16,10 @@ public enum FontSource
 
     /// <summary>A font installed on the host, consulted because <see cref="FontResolverOptions.UseSystemFonts"/> is set.</summary>
     System,
+
+    /// <summary>
+    ///     A named face that the caller registered in <see cref="FontResolverOptions.AdditionalFaces"/> (a theme or brand
+    ///     font): found by its family name, never the default and never the face of a generic keyword.
+    /// </summary>
+    AdditionalFace,
 }

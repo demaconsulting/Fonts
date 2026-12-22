@@ -349,4 +349,48 @@ public class FontsFallbackChainTests
             () => Assert.Equal(["Liberation Sans", "Noto Sans Math", "Noto Sans Symbols 2", "Noto Emoji", "none"], families),
             () => Assert.Equal([0x4E2D], missing));
     }
+
+    /// <summary>
+    ///     Validates the flow of a renderer with a theme font: font files that were read as bytes are given the name of the
+    ///     theme and registered as named faces, a family list that names the theme finds them, and with the real chain the
+    ///     generic keywords and the default are still the Liberation faces, the characters that the theme font lacks are
+    ///     drawn by the chain, and the theme font is not a fallback that nobody asked for.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FontResolver_NamedFaces_AreFoundByNameAndNeverTheDefault()
+    {
+        // Arrange: a regular and a bold theme font as bytes (as a sandbox would hand them over), covering a CJK character
+        var regular = FontFace.FromBytes(SelectionTestFonts.Font("Brand Sans Pro", codePoints: [0x4E2D, 'x']), "Brand-Regular.ttf").WithFamily("Brand");
+        var bold = FontFace.FromBytes(SelectionTestFonts.Font("Brand Sans Pro", bold: true, codePoints: [0x4E2D, 'x']), "Brand-Bold.ttf").WithFamily("Brand");
+        var chain = FontFallbackChain.CreateStandard(Collections);
+        var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = [regular, bold], EmbeddableOnly = true });
+
+        // Act
+        var brand = resolver.Resolve("Brand, serif", false, false, out var brandFailure);
+        var brandBold = resolver.Resolve("brand, serif", true, false, out _);
+        var serif = resolver.Resolve("serif", false, false, out _);
+        var sans = resolver.Resolve("sans-serif", true, false, out _);
+        var mono = resolver.Resolve("monospace", false, true, out _);
+        var nothing = resolver.Resolve(null, false, false, out _);
+        var unknown = resolver.Resolve("No Such Family", false, false, out var unknownFailure);
+        var math = GlyphFallback.Resolve(brand.Face, 0x221D, chain);
+        var own = GlyphFallback.Resolve(brand.Face, 0x4E2D, chain);
+        var notAsked = GlyphFallback.Resolve(LiberationFonts.SansRegular, 0x4E2D, chain);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Same(regular, brand.Face),
+            () => Assert.Equal((FontSource.AdditionalFace, "Brand"), (brand.Source, brand.Family)),
+            () => Assert.Null(brandFailure),
+            () => Assert.Same(bold, brandBold.Face),
+            () => Assert.Same(LiberationFonts.SerifRegular, serif.Face),
+            () => Assert.Same(LiberationFonts.SansBold, sans.Face),
+            () => Assert.Same(LiberationFonts.MonoItalic, mono.Face),
+            () => Assert.Same(LiberationFonts.SansRegular, nothing.Face),
+            () => Assert.Same(LiberationFonts.SansRegular, unknown.Face),
+            () => Assert.Equal("no such font family was found", unknownFailure),
+            () => Assert.Equal(("Noto Sans Math", true), (math.Face.Family, math.IsCovered)),
+            () => Assert.Equal((regular, true), (own.Face, own.IsCovered)),
+            () => Assert.False(notAsked.IsCovered));
+    }
 }

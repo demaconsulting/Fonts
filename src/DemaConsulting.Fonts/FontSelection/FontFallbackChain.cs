@@ -241,7 +241,12 @@ public sealed class FontFallbackChain
     /// <remarks>
     ///     Every family becomes a stage of its own, and a stage offers one face for each request, so the order of the
     ///     families decides which family wins where several cover a character. A large list (every installed font) makes a
-    ///     long chain; the faces of a family are only asked when the earlier stages do not cover the character.
+    ///     long chain; the faces of a family are only asked when the earlier stages do not cover the character. The faces
+    ///     of the chain take part in the glyph fallback for every request, and a <see cref="FontResolver"/> searches
+    ///     them by name only after its additional faces, directories, and installed fonts: a font that should be found
+    ///     by name first and take part in no fallback belongs in <see cref="FontResolverOptions.AdditionalFaces"/>. A
+    ///     face is equal to another face of the same font data whatever its family (<see cref="FontFace.Equals(FontFace)"/>),
+    ///     so a face whose font data the chain holds already is not added under another family name.
     /// </remarks>
     public FontFallbackChain Append(IEnumerable<FontFace> faces)
     {
@@ -265,7 +270,9 @@ public sealed class FontFallbackChain
     /// <exception cref="ArgumentException">Thrown when <paramref name="faces"/> contains a <see langword="null"/> face.</exception>
     /// <remarks>
     ///     The first stage of a chain also supplies <see cref="FindDefault"/>, so a face that is prepended becomes the
-    ///     default face of a <see cref="FontResolver"/> that uses the chain.
+    ///     default face of a <see cref="FontResolver"/> that uses the chain, and the face that every generic keyword
+    ///     (<c>serif</c>, <c>sans-serif</c>, <c>monospace</c>) resolves to when its design is the closest. To make a font
+    ///     findable by name without that effect, register it in <see cref="FontResolverOptions.AdditionalFaces"/> instead.
     /// </remarks>
     public FontFallbackChain Prepend(IEnumerable<FontFace> faces)
     {
@@ -323,7 +330,7 @@ public sealed class FontFallbackChain
     public IReadOnlyList<FontFace> GetCandidates(FontFace primary)
     {
         ArgumentNullException.ThrowIfNull(primary);
-        return BestFaces(primary).Where(face => !face.IsSameFace(primary)).ToList().AsReadOnly();
+        return BestFaces(primary).Where(face => !face.Equals(primary)).ToList().AsReadOnly();
     }
 
     /// <summary>
@@ -460,7 +467,7 @@ public sealed class FontFallbackChain
                 throw new ArgumentException("The faces must not contain a null face.", nameof(faces));
             }
 
-            if (!knownFaces.Exists(existing => existing.IsSameFace(face)))
+            if (!knownFaces.Exists(existing => existing.Equals(face)))
             {
                 knownFaces.Add(face);
                 result.Add(face);

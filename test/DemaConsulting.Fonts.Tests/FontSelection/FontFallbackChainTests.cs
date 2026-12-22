@@ -338,6 +338,33 @@ public class FontFallbackChainTests
     }
 
     /// <summary>
+    ///     Proves that a face is recognized by its font data and not by its family: the alias of a face of the chain, and
+    ///     a copy of the same bytes under another name, are excluded as the primary face and are not added to the chain
+    ///     again.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_GetCandidates_AliasOrCopyOfAChainFace_IsTheSameFace()
+    {
+        // Arrange: the default face of the chain, an alias of it, and a copy of its bytes
+        var chain = SelectionTestFonts.StandardChain();
+        var member = chain.FindDefault(false, false, false, false)!;
+        var alias = member.WithFamily("Brand");
+        var copy = FontFace.FromBytes(member.ReadAllBytes(), "copy.ttf");
+
+        // Act
+        var forAlias = chain.GetCandidates(alias);
+        var forCopy = chain.GetCandidates(copy);
+
+        // Assert: the stage of the member offers nothing for either, and neither is added to the chain
+        Assert.Equal(5, forAlias.Count);
+        Assert.DoesNotContain(member, forAlias);
+        Assert.Equal(5, forCopy.Count);
+        Assert.DoesNotContain(member, forCopy);
+        Assert.Same(chain, chain.Append([alias, copy]));
+        Assert.Same(chain, chain.Prepend([alias, copy]));
+    }
+
+    /// <summary>
     ///     Proves that the result of a request is the same on every thread and for every call.
     /// </summary>
     [Fact]
