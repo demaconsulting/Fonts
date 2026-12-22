@@ -18,7 +18,7 @@ This user guide covers:
 
 - Choosing and installing the packages
 - Basic usage and examples
-- API reference of the core types and the Liberation, Noto Math, Noto Sans, and Noto Symbols font packages
+- API reference of the core types and the Liberation, Noto Emoji, Noto Math, Noto Sans, and Noto Symbols font packages
 - Licensing and attribution when you redistribute the fonts
 
 # Continuous Compliance
@@ -56,7 +56,7 @@ font package installs the core library too. Install only the fonts that you need
 | `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Noto Sans Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1 |
 | `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1 |
 | `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (2.015, instanced from the variable font) | OFL-1.1 |
-| `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (planned) | OFL-1.1 |
+| `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (3.006) | OFL-1.1 |
 
 Install a package using the .NET CLI, for example the Liberation fonts:
 
@@ -148,6 +148,19 @@ and style.
 | `SansFamily`, `SerifFamily`, `MonoFamily` | The family names as constants for `Find` |
 | `Collection` | All twelve faces, with the license text and the provenance |
 
+### NotoEmojiFonts
+
+`NotoEmojiFonts` (namespace `DemaConsulting.Fonts.NotoEmoji`, static class) has these members:
+
+| Member | Description |
+| --- | --- |
+| `Regular` | The Noto Emoji Regular face (3.006, monochrome) |
+| `Family` | The family name as a constant for `Find` |
+| `Collection` | The face, with the license text and the provenance |
+
+The font has single-color outlines and no color tables, so the emoji take the text color and need no color-capable
+renderer. It does not map the Latin alphabet: use it together with a text font.
+
 ### NotoMathFonts
 
 `NotoMathFonts` (namespace `DemaConsulting.Fonts.NotoMath`, static class) has these members:
@@ -193,6 +206,7 @@ happens to cover are not part of the promise.
 | Package | Promised coverage |
 | --- | --- |
 | `DemaConsulting.Fonts.Liberation` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
+| `DemaConsulting.Fonts.NotoEmoji` | ❌ U+274C, ✅ U+2705, 😀 U+1F600, 👍 U+1F44D, ❤ U+2764, 🔥 U+1F525 (monochrome) |
 | `DemaConsulting.Fonts.NotoMath` | ∑ U+2211, ∫ U+222B, ≤ U+2264, ≥ U+2265 |
 | `DemaConsulting.Fonts.NotoSans` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
 | `DemaConsulting.Fonts.NotoSymbols` | Collection: ✓ ✔ ✗ ✘ ⚠ ☐ ☑ ☒ (U+2713, 2714, 2717, 2718, 26A0, 2610 to 2612) |

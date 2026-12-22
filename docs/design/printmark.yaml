@@ -19,6 +19,8 @@ parts:
       - fonts/font-collection.md
       - fonts-liberation.md
       - fonts-liberation/liberation-fonts.md
+      - fonts-noto-emoji.md
+      - fonts-noto-emoji/noto-emoji-fonts.md
       - fonts-noto-math.md
       - fonts-noto-math/noto-math-fonts.md
       - fonts-noto-sans.md
@@ -27,6 +29,7 @@ parts:
       - fonts-noto-symbols/noto-symbols-fonts.md
       - ots.md
       - ots/liberation-fonts.md
+      - ots/noto-emoji.md
       - ots/noto-sans-math.md
       - ots/noto-sans.md
       - ots/noto-sans-symbols.md

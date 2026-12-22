@@ -42,4 +42,14 @@ package OtsDependencies {
             requirementFiles = ("docs/reqstream/ots/noto-sans.yaml");
         }
     }
+
+    part def NotoEmojiData {
+        doc /* Runtime OTS item: the Noto Emoji 3.006 Regular font (1 TrueType face, monochrome, SIL Open Font License 1.1), embedded unmodified in DemaConsulting.Fonts.NotoEmoji. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/noto-emoji.md");
+            verificationFiles = ("docs/verification/ots/noto-emoji.md");
+            requirementFiles = ("docs/reqstream/ots/noto-emoji.yaml");
+        }
+    }
 }

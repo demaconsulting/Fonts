@@ -190,6 +190,65 @@ reviews:
       - "src/DemaConsulting.Fonts.Liberation/NamespaceDoc.cs"               # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Liberation.Tests/LiberationFontsTests.cs"  # unit tests
 
+  # FontsNotoEmoji-Architecture Review (one per system): the Noto Emoji font package
+  - id: FontsNotoEmoji-Architecture
+    title: Review that FontsNotoEmoji Architecture Satisfies Requirements
+    context:
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-noto-emoji.yaml"                              # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-emoji.md"                                   # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-emoji.md"                             # system verification
+      - "test/DemaConsulting.Fonts.NotoEmoji.Tests/FontsNotoEmojiTests.cs"  # integration tests
+
+  # FontsNotoEmoji-Design Review (one per system)
+  - id: FontsNotoEmoji-Design
+    title: Review that FontsNotoEmoji Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-emoji.md"                                   # system design
+      - "docs/design/fonts-noto-emoji/**/*.md"                              # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsNotoEmoji-Verification Review (one per system)
+  - id: FontsNotoEmoji-Verification
+    title: Review that FontsNotoEmoji Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-emoji.md"                             # system verification
+      - "docs/verification/fonts-noto-emoji/**/*.md"                        # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsNotoEmoji-AllRequirements Review (one per system)
+  - id: FontsNotoEmoji-AllRequirements
+    title: Review that All FontsNotoEmoji Requirements are Complete
+    context:
+      - "docs/design/fonts-noto-emoji.md"
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-emoji/**/*.yaml"                         # unit requirements
+
+  # FontsNotoEmoji-NotoEmojiFonts Review (one per unit)
+  - id: FontsNotoEmoji-NotoEmojiFonts
+    title: Review that FontsNotoEmoji NotoEmojiFonts Implementation is Correct
+    context:
+      - "docs/design/fonts-noto-emoji.md"
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-emoji/noto-emoji-fonts.yaml"             # unit requirements
+      - "docs/design/fonts-noto-emoji/noto-emoji-fonts.md"                  # unit design
+      - "docs/verification/fonts-noto-emoji/noto-emoji-fonts.md"            # unit verification
+      - "src/DemaConsulting.Fonts.NotoEmoji/NotoEmojiFonts.cs"              # unit source
+      - "src/DemaConsulting.Fonts.NotoEmoji/NamespaceDoc.cs"                # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.NotoEmoji.Tests/NotoEmojiFontsTests.cs"  # unit tests
+
   # FontsNotoMath-Architecture Review (one per system): the Noto Math font package
   - id: FontsNotoMath-Architecture
     title: Review that FontsNotoMath Architecture Satisfies Requirements
@@ -377,6 +436,18 @@ reviews:
       - "test/OtsSoftwareTests/LiberationFontsTests.cs"             # OTS integration tests
       - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
       - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+
+  # OTS-NotoEmoji Review (one per OTS item): the runtime OTS font file
+  - id: OTS-NotoEmoji
+    title: Review that NotoEmoji Provides Required Functionality
+    context:
+      - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
+      - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+    paths:
+      - "docs/reqstream/ots/noto-emoji.yaml"                        # OTS requirements
+      - "docs/design/ots/noto-emoji.md"                             # OTS integration design
+      - "docs/verification/ots/noto-emoji.md"                       # OTS verification
+      - "test/OtsSoftwareTests/NotoEmojiTests.cs"                   # OTS integration tests
 
   # OTS-NotoSansMath Review (one per OTS item): the runtime OTS font file
   - id: OTS-NotoSansMath

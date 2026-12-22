@@ -1,0 +1,77 @@
+---
+# Noto Emoji OTS Software Requirements
+#
+# Requirements for the Noto Emoji 3.006 Regular font, the monochrome emoji font (SIL Open Font License 1.1), that the
+# DemaConsulting.Fonts.NotoEmoji package embeds and ships unmodified. Each requirement names a property that the package
+# promises and that its consumers rely on, and is a child of the requirement of the NotoEmojiFonts unit that embeds the
+# font and uses it. The requirements are verified by tests in test/OtsSoftwareTests that read the font file, the license
+# text, and the provenance document that ship, through the public API of the package.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: NotoEmoji Requirements
+        requirements:
+          - id: Fonts-OTS-NotoEmoji-Faces
+            title: >-
+              The Noto Emoji font shall provide the Regular face as a valid TrueType font with the required tables,
+              whose family and style names match the face and whose embedding permission allows embedding.
+            justification: |
+              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face, an
+              invalid font, a mislabeled face, or a font that forbids embedding would fail or draw the wrong face.
+            tags: [ots]
+            tests:
+              - NotoEmoji_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoEmoji-Style
+            title: >-
+              The Noto Emoji face shall report the weight class 400 and the Regular style flags: neither bold nor
+              italic.
+            justification: |
+              Layout and renderers choose faces by the reported weight and style flags; a mislabeled face would be
+              selected for the wrong style.
+            tags: [ots]
+            tests:
+              - NotoEmoji_Load_EachFace_StyleMatchesFaceFlags
+
+          - id: Fonts-OTS-NotoEmoji-Monochrome
+            title: >-
+              The Noto Emoji font shall have outline glyphs (the glyf table) and none of the color tables COLR, CPAL,
+              CBDT, CBLC, sbix, and SVG.
+            justification: |
+              Consumers draw the emoji as single-color outlines in the text color; a color font would need a
+              color-capable renderer and would not follow the text color.
+            tags: [ots]
+            tests:
+              - NotoEmoji_Load_EachFace_HasNoColorTables
+
+          - id: Fonts-OTS-NotoEmoji-Coverage
+            title: >-
+              The Noto Emoji font shall have a glyph for each of U+274C, U+2705, U+1F600, U+1F44D, U+2764, and U+1F525.
+            justification: |
+              Consumers draw the cross mark, the check mark button, and the common emoji with this package. The set is
+              exactly what the tests assert; other characters that the font happens to cover are not relied on.
+            tags: [ots]
+            tests:
+              - NotoEmoji_Coverage_Face_CoversCrossCheckAndCommonEmoji
+
+          - id: Fonts-OTS-NotoEmoji-Unmodified
+            title: >-
+              The SHA-256 checksum of the Noto Emoji font file shall equal the checksum that the provenance document
+              records for the unmodified upstream file.
+            justification: |
+              The recorded checksum is the proof that the package redistributes the upstream font and not a changed
+              copy, which consumers' reproducibility depends on.
+            tags: [ots]
+            tests:
+              - NotoEmoji_Provenance_EachFace_Sha256MatchesRecordedChecksum
+
+          - id: Fonts-OTS-NotoEmoji-License
+            title: >-
+              The Noto Emoji license text that ships shall be the SIL Open Font License 1.1 with the copyright notice of
+              the font.
+            justification: |
+              The license requires the copyright notice and license text to accompany redistributed fonts.
+            tags: [ots]
+            tests:
+              - NotoEmoji_License_Text_IsOpenFontLicenseWithCopyrightNotice

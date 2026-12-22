@@ -25,6 +25,8 @@ The runtime OTS items are listed below; each is a set of third-party font files:
 - **Liberation Fonts**, used by the Fonts Liberation system (`LiberationFonts` unit): the 12 Liberation Sans, Serif, and
   Mono faces (version 2.1.5, SIL Open Font License 1.1), embedded unmodified; see *Liberation Fonts OTS Integration
   Design*
+- **Noto Emoji**, used by the Fonts Noto Emoji system (`NotoEmojiFonts` unit): the monochrome Noto Emoji Regular face
+  (version 3.006, SIL Open Font License 1.1), embedded unmodified; see *Noto Emoji OTS Integration Design*
 - **Noto Sans Math**, used by the Fonts Noto Math system (`NotoMathFonts` unit): the Noto Sans Math Regular face
   (version 3.000, SIL Open Font License 1.1), embedded unmodified; see *Noto Sans Math OTS Integration Design*
 - **Noto Sans**, used by the Fonts Noto Sans system (`NotoSansFonts` unit): the Noto Sans Regular face (version 2.015,

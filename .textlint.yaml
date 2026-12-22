@@ -46,8 +46,11 @@ files:
 # Project-specific technical terms and tool names
 words:
   - Allman
-  - Cropp
+  - CBDT
+  - CBLC
   - cmap
+  - COLR
+  - Cropp
   - cyclonedx
   - DEMA
   - demaconsulting
@@ -55,6 +58,7 @@ words:
   - fvar
   - glyf
   - gmock
+  - googlefonts
   - gvar
   - hhea
   - hmtx
@@ -71,6 +75,7 @@ words:
   - nullglob
   - pdfa
   - printmark
+  - sbix
   - SARIF
   - sbommark
   - Sensmetry

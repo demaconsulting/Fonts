@@ -27,6 +27,8 @@ specifically:
   - **FontCollection (Unit)** — A set of faces with exact lookup, the license text, and the provenance
 - **FontsLiberation (System)** — The Liberation font package (package `DemaConsulting.Fonts.Liberation`)
   - **LiberationFonts (Unit)** — The static entry point exposing the 12 faces and their collection
+- **FontsNotoEmoji (System)** — The Noto Emoji font package (package `DemaConsulting.Fonts.NotoEmoji`)
+  - **NotoEmojiFonts (Unit)** — The static entry point exposing the face and its collection
 - **FontsNotoMath (System)** — The Noto Math font package (package `DemaConsulting.Fonts.NotoMath`)
   - **NotoMathFonts (Unit)** — The static entry point exposing the face and its collection
 - **FontsNotoSans (System)** — The Noto Sans font package (package `DemaConsulting.Fonts.NotoSans`)
@@ -37,6 +39,7 @@ specifically:
 The following runtime OTS items are also covered. They are the third-party font files that the packages embed and ship:
 
 - **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5
+- **Noto Emoji** — Noto Emoji, version 3.006 (the monochrome font)
 - **Noto Sans Math** — Noto Sans Math, version 3.000
 - **Noto Sans** — Noto Sans, version 2.015 (a static instance of the upstream variable font)
 - **Noto Sans Symbols** — Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008
@@ -60,9 +63,6 @@ The following OTS tools build, test, and document the packages but never ship wi
 - **VersionMark** — tool-version documentation tool
 - **xUnit** — unit-testing framework
 - **YamlLint** — YAML lint and auto-fix tool
-
-The font package for Noto Emoji follows the same structure as the Liberation, Noto Math, Noto Sans, and Noto Symbols
-packages and is added to this document when it is delivered.
 
 This verification documentation covers the same software items as the design documentation.
 

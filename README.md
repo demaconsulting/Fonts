@@ -53,7 +53,7 @@ All packages share one version, so a font package always depends on the core pac
 | DemaConsulting.Fonts.NotoSymbols | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1 |
 | DemaConsulting.Fonts.NotoMath | Noto Sans Math (Regular; version 3.000) | OFL-1.1 |
 | DemaConsulting.Fonts.NotoSans | Noto Sans Regular (version 2.015, instanced from the variable font) | OFL-1.1 |
-| DemaConsulting.Fonts.NotoEmoji | Noto Emoji, monochrome (planned) | OFL-1.1 |
+| DemaConsulting.Fonts.NotoEmoji | Noto Emoji, monochrome (version 3.006) | OFL-1.1 |
 
 ## Installation
 
