@@ -12,7 +12,11 @@ namespace DemaConsulting.Fonts.Fuzz.Targets;
 ///         samples of the Basic Multilingual Plane, the private use area of symbol fonts, surrogates, supplementary
 ///         planes, and values that are not code points). <see cref="FontFace.ReadFaces(byte[], string)"/> must then
 ///         accept the data too and return the same first face, and every face that it returns must equal the face that
-///         <c>FromBytes</c> makes for the same index.
+///         <c>FromBytes</c> makes for the same index. The selection API is checked on the accepted face as well:
+///         <c>IsEmbeddable</c> against the OpenType rule for <c>fsType</c>, <c>WithFamily</c> and <c>WithStyle</c> (in
+///         either order), <c>Equals</c> and <c>GetHashCode</c> (a face equals itself and a face that is made again from
+///         the same bytes, with the same hash code), and <c>GlyphFallback.SplitRuns</c> with the face as the primary face
+///         over a chain that holds the face.
 ///     </para>
 ///     <para>
 ///         Handled by design: <see cref="InvalidDataException"/> from a factory, which the API documents for malformed
@@ -35,6 +39,9 @@ internal static class FaceTarget
         if (face is not null)
         {
             FaceProbe.Inspect(face);
+
+            // The selection API on the accepted face: embedding rule, overrides, equality, hash code, and the run split
+            FaceProbe.InspectSelection(face, data, Name);
 
             // The collection reader must accept what the single-face reader accepted, and agree on the first face
             var faces = FontFace.ReadFaces(data, Name);

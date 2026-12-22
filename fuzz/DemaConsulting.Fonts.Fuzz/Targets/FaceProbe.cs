@@ -140,6 +140,185 @@ internal static class FaceProbe
     }
 
     /// <summary>
+    ///     The family name that the overrides of the selection checks give to a face. A name that no font declares in
+    ///     practice, but the checks do not rely on it: they compare with the family of the face when the two are equal.
+    /// </summary>
+    private const string AliasFamily = "Fuzz Alias";
+
+    /// <summary>
+    ///     The text that the run split of a face is checked with, built once: every probe that is a Unicode scalar value
+    ///     (so the characters that the face covers and those that it does not), followed by combining marks, joiners,
+    ///     variation selectors, white space, a pair, and lone surrogates.
+    /// </summary>
+    private static readonly string RunText = BuildRunText();
+
+    /// <summary>
+    ///     Checks the selection API on a face that the library accepted: the embedding rule, the family and style
+    ///     overrides, equality and the hash code (of the face itself, of a face that is made again from the same bytes, and
+    ///     of the overrides), and the split of a text into runs over a chain that holds the face.
+    /// </summary>
+    /// <param name="face">The face that <c>FromBytes</c> made from <paramref name="data"/>.</param>
+    /// <param name="data">The bytes of the font file.</param>
+    /// <param name="name">The name that was given to the data.</param>
+    /// <exception cref="InvalidOperationException">Thrown when one of the guarantees of the API does not hold.</exception>
+    internal static void InspectSelection(FontFace face, byte[] data, string name)
+    {
+        InspectEmbedding(face);
+        InspectOverrides(face);
+        InspectIdentity(face, data, name);
+        InspectRuns(face);
+    }
+
+    /// <summary>
+    ///     Checks that <see cref="FontFace.IsEmbeddable"/> follows the OpenType rule for <c>fsType</c>: the least
+    ///     restrictive usage permission applies, and bitmap-only embedding always forbids.
+    /// </summary>
+    /// <param name="face">The face.</param>
+    private static void InspectEmbedding(FontFace face)
+    {
+        var fsType = face.FsType;
+        var restricted = (fsType & 0x0002) != 0 && (fsType & 0x000C) == 0;
+        var expected = (fsType & 0x0200) == 0 && !restricted;
+        Same("IsEmbeddable", $"the rule for fsType 0x{fsType:X4}", expected, face.IsEmbeddable);
+    }
+
+    /// <summary>
+    ///     Checks <see cref="FontFace.WithFamily"/> and <see cref="FontFace.WithStyle"/>: they change only the family and
+    ///     the style, in either order with the same result, and keep the data and the description of the font.
+    /// </summary>
+    /// <param name="face">The face.</param>
+    private static void InspectOverrides(FontFace face)
+    {
+        var alias = face.WithFamily(AliasFamily);
+        var restyled = alias.WithStyle(!face.IsBold, !face.IsItalic);
+        var otherOrder = face.WithStyle(!face.IsBold, !face.IsItalic).WithFamily(AliasFamily);
+
+        Same("WithFamily", "Family", AliasFamily, alias.Family);
+        Same("WithFamily", "OriginalFamily", face.OriginalFamily, alias.OriginalFamily);
+        Same("WithFamily", "IsBold", face.IsBold, alias.IsBold);
+        Same("WithFamily", "IsItalic", face.IsItalic, alias.IsItalic);
+        Same("WithStyle", "IsBold", !face.IsBold, restyled.IsBold);
+        Same("WithStyle", "IsItalic", !face.IsItalic, restyled.IsItalic);
+        Same("WithStyle", "Family", AliasFamily, restyled.Family);
+        Same("WithStyle", "OriginalFamily", face.OriginalFamily, restyled.OriginalFamily);
+        Same("WithStyle and WithFamily", "equality in either order", true, restyled.Equals(otherOrder));
+        Same("WithStyle and WithFamily", "hash code in either order", restyled.GetHashCode(), otherOrder.GetHashCode());
+        Same("WithFamily", "the same name", true, ReferenceEquals(face, face.WithFamily(face.Family)));
+        Same("WithStyle", "the same style", true, ReferenceEquals(face, face.WithStyle(face.IsBold, face.IsItalic)));
+
+        // The data and the description of the font are the same, and nothing was read again
+        Same("WithFamily", "Sha256", face.Sha256, alias.Sha256);
+        Same("WithStyle", "Length", face.Length, restyled.Length);
+        Same("WithStyle", "FsType", face.FsType, restyled.FsType);
+        Same("WithStyle", "FaceIndex", face.FaceIndex, restyled.FaceIndex);
+        foreach (var codePoint in Probes)
+        {
+            Same("WithStyle", $"Covers(0x{codePoint:X})", face.Covers(codePoint), restyled.Covers(codePoint));
+        }
+    }
+
+    /// <summary>
+    ///     Checks equality and the hash code: a face equals itself and a face that is made again from the same bytes, with
+    ///     the same hash code, and a face under another family or style is equal only when the family (ignoring case) and
+    ///     the style are the same.
+    /// </summary>
+    /// <param name="face">The face.</param>
+    /// <param name="data">The bytes of the font file.</param>
+    /// <param name="name">The name that was given to the data.</param>
+    private static void InspectIdentity(FontFace face, byte[] data, string name)
+    {
+        Same("Equals", "a face equals itself", true, face.Equals(face));
+        Same("GetHashCode", "twice for one face", face.GetHashCode(), face.GetHashCode());
+
+        // The same bytes in another array give an equal face with the same hash code (the checksum is computed here)
+        var again = FontFace.FromBytes((byte[])data.Clone(), name);
+        Same("Equals", "a face made again from the same bytes", true, face.Equals(again));
+        Same("Equals", "symmetry", true, again.Equals(face));
+        Same("GetHashCode", "a face made again from the same bytes", face.GetHashCode(), again.GetHashCode());
+        Same("Equals", "an object that is the same face", true, face.Equals((object)again));
+
+        // The overrides are other values, unless they change nothing that the identity covers
+        var alias = face.WithFamily(AliasFamily);
+        var sameFamily = string.Equals(alias.Family, face.Family, StringComparison.OrdinalIgnoreCase);
+        Same("Equals", "a face under another family", sameFamily, face.Equals(alias));
+        Same("Equals", "an alias made again", true, alias.Equals(again.WithFamily(AliasFamily)));
+        Same("GetHashCode", "an alias made again", alias.GetHashCode(), again.WithFamily(AliasFamily).GetHashCode());
+        Same("Equals", "a face in another style", false, face.Equals(face.WithStyle(!face.IsBold, face.IsItalic)));
+        Same("Equals", "a null face", false, face.Equals((FontFace?)null));
+    }
+
+    /// <summary>
+    ///     Checks <see cref="GlyphFallback.SplitRuns"/> with the face as the primary face over a chain that holds the face:
+    ///     the runs follow each other without a gap and cover the whole text, none is empty or starts inside a surrogate
+    ///     pair, the face of every run is the face (the chain has no other), and the flag of a run is what
+    ///     <see cref="GlyphFallback.Resolve"/> says for its first character.
+    /// </summary>
+    /// <param name="face">The face.</param>
+    private static void InspectRuns(FontFace face)
+    {
+        var chain = FontFallbackChain.Empty.Append(new[] { face });
+        var runs = GlyphFallback.SplitRuns(face, RunText, chain);
+
+        var next = 0;
+        foreach (var run in runs)
+        {
+            Same("SplitRuns", "Start of the next run", next, run.Start);
+            if (run.Length <= 0)
+            {
+                throw new InvalidOperationException($"SplitRuns: the run at {run.Start} is empty.");
+            }
+
+            Same("SplitRuns", $"Face of the run at {run.Start}", true, face.Equals(run.Face));
+            if (run.Start > 0 && char.IsHighSurrogate(RunText[run.Start - 1]) && char.IsLowSurrogate(RunText[run.Start]))
+            {
+                throw new InvalidOperationException($"SplitRuns: the run at {run.Start} starts inside a surrogate pair.");
+            }
+
+            var first = ReadCodePoint(RunText, run.Start);
+            Same("SplitRuns", $"IsCovered of the run at {run.Start}", GlyphFallback.Resolve(face, first, chain).IsCovered, run.IsCovered);
+            next += run.Length;
+        }
+
+        Same("SplitRuns", "the total length", RunText.Length, next);
+        Same("SplitRuns", "an empty text", 0, GlyphFallback.SplitRuns(face, string.Empty, chain).Count);
+    }
+
+    /// <summary>
+    ///     Reads the code point at an index of a text, counting a surrogate that is not part of a pair as U+FFFD.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="index">The index of the first character.</param>
+    /// <returns>The code point.</returns>
+    private static int ReadCodePoint(string text, int index)
+    {
+        var first = text[index];
+        if (!char.IsSurrogate(first))
+        {
+            return first;
+        }
+
+        return char.IsHighSurrogate(first) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1])
+            ? char.ConvertToUtf32(first, text[index + 1])
+            : 0xFFFD;
+    }
+
+    /// <summary>
+    ///     Builds the text of the run checks.
+    /// </summary>
+    /// <returns>Every probe that is a Unicode scalar value, then the characters that need special handling.</returns>
+    private static string BuildRunText()
+    {
+        var text = new System.Text.StringBuilder();
+        foreach (var codePoint in Probes.Where(IsScalarValue))
+        {
+            text.Append(char.ConvertFromUtf32(codePoint));
+        }
+
+        text.Append("a\u0301 \u200D\uFE0F\t\uD83D\uDE00\u200D\uD83D\uDE01 \uD800x\uDC00 \u0301");
+        return text.ToString();
+    }
+
+    /// <summary>
     ///     Determines whether a value is a Unicode scalar value.
     /// </summary>
     /// <param name="codePoint">The value.</param>
