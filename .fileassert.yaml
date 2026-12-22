@@ -64,6 +64,24 @@ tests:
               max: 1
               text:
                 - contains: "public sealed class FontCollection"
+            - pattern: "api/DemaConsulting.Fonts/FontDirectoryScanner.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class FontDirectoryScanner"
+            - pattern: "api/DemaConsulting.Fonts/FontScanLimits.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public sealed record FontScanLimits"
+            - pattern: "api/DemaConsulting.Fonts/SystemFontCatalog.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class SystemFontCatalog"
+                - contains: "System fonts are opt-in"
+                - contains: "[Faces](SystemFontCatalog/Faces.md)"
+                - contains: "embeddableOnly: true"
             - pattern: "api/**/*.md"
               min: 5
       - pattern: "src/DemaConsulting.Fonts.Liberation/bin/Release/DemaConsulting.Fonts.Liberation.*.nupkg"

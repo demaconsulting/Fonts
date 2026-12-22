@@ -61,6 +61,31 @@ FontFace regular = FontFace.FromBytes(File.ReadAllBytes("brand.ttf"), "brand.ttf
 `IsSerif` is `null` when the font does not say. `Covers` never throws: a damaged or unreadable font simply covers
 nothing.
 
+## Discovering Fonts
+
+`FontDirectoryScanner.Scan` describes every font in the directory trees that you name, as `FontFace` objects, in a
+deterministic order (a folder's own fonts first, then its subfolders, each in path order) and within bounds
+(`FontScanLimits`). A missing folder, an unreadable directory, or a damaged font is skipped, and a link to a directory
+is never followed.
+
+**System fonts are opt-in.** The library never looks at the fonts that are installed on the machine unless your code
+uses `SystemFontCatalog`; its first use scans the well-known font directories of the platform once per process, so a
+document that must look the same everywhere is not affected by what is installed. Pass `embeddableOnly: true` when you
+embed the fonts you use, so that a font whose license forbids embedding is never chosen:
+
+```csharp
+using DemaConsulting.Fonts;
+
+foreach (FontFace face in FontDirectoryScanner.Scan(new[] { "brand-fonts" }))
+{
+    Console.WriteLine($"{face.Family} {face.SubfamilyName}: {face.FilePath}");
+}
+
+// Opts in to system fonts (scans the font directories of the machine once per process)
+FontFace? arial = SystemFontCatalog.FindBestMatch(
+    "Arial", bold: false, italic: false, serif: false, fixedPitch: false, embeddableOnly: true);
+```
+
 ## Embedding a Face in a PDF
 
 A PDF library takes the font file as bytes (or as a stream); the face supplies the metadata for the font name, the

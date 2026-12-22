@@ -30,6 +30,9 @@ Fonts provides:
   covers) and `FontCollection` (faces, `Find` by family and style, license text, provenance)
 - 📦 **Embedded Resources**: the fonts are resources of the package assembly, so no file-system access or installed
   fonts are needed
+- 🔎 **Font Discovery**: `FontDirectoryScanner` describes the fonts of a folder (deterministic, bounded, link-safe);
+  installed system fonts are **opt-in** through `SystemFontCatalog`, never used unless your code asks, optionally only
+  fonts whose license allows embedding
 - 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream
   variable font, and its provenance says so); tests prove the SHA-256 of every file
 - 📜 **License and Provenance Included**: the SIL Open Font License text and a provenance document ship in every font

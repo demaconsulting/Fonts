@@ -174,6 +174,63 @@ need it for fonts that your own assembly embeds (for a font file or bytes use th
 The constructor rejects null arguments, empty strings, an empty face list, a null face, and two faces of the same family
 and style.
 
+### FontDirectoryScanner and FontScanLimits
+
+`FontDirectoryScanner` (namespace `DemaConsulting.Fonts`, static class) finds the fonts in directory trees that you
+name:
+
+| Member | Description |
+| --- | --- |
+| `Scan(directories, limits, trustLinkedFiles, cancellationToken)` | The faces of every font file in the trees |
+
+The scan recognizes `.ttf`, `.otf`, `.ttc`, and `.otc` files in any case and describes every well-formed face (each
+member of a collection) by reading only the headers. The order is deterministic: the roots in the order given; in a
+root, a directory's own font files before its subdirectories, depth first, each in path order (ordinal, ignoring case);
+a file reachable from two roots is reported once. It is tolerant: a missing, empty, or malformed root, an unreadable
+directory, a damaged font, or a damaged member of a collection is skipped, never an error, and an empty result is valid.
+A subdirectory that is a link (a symbolic link, a junction, or another reparse point) is never followed; a root or a
+font file that is a link is skipped unless you pass `trustLinkedFiles: true`. A scan throws only `ArgumentNullException`
+for a null list of directories and `OperationCanceledException` for a canceled token. Every face has `FilePath`
+(absolute), `License` `NOASSERTION`, and the metadata of the font; the scan does not leave out a face because its
+license forbids embedding, so check `IsEmbeddable`.
+
+`FontScanLimits` (sealed record) bounds one scan, so that a huge or hostile tree cannot make it run without end: the
+scan stops at the first bound that it reaches and keeps what it found before that, in the same deterministic order.
+
+| Property | Default | Description |
+| --- | --- | --- |
+| `MaxDirectories` | 10,000 | Directories listed |
+| `MaxEntries` | 200,000 | Directory entries examined (a directory counts as a whole) |
+| `MaxFontFiles` | 5,000 | Font files accepted |
+| `MaxFaces` | 20,000 | Faces examined |
+
+Each bound must be at least one, otherwise `ArgumentOutOfRangeException`.
+
+### SystemFontCatalog
+
+`SystemFontCatalog` (namespace `DemaConsulting.Fonts`, static class) is the **opt-in** access to the fonts that are
+installed on the operating system. The library never reads them on its own: nothing is scanned until your code first
+uses a member of this class.
+
+| Member | Description |
+| --- | --- |
+| `Faces` | Every face in the well-known font directories of the platform, scanned once per process |
+| `FindBestMatch(hint, bold, italic, serif, fixedPitch, embeddableOnly)` | The closest face, or `null` |
+| `FindInFamily(faces, family, bold, italic, embeddableOnly)` | The face of exactly that family, or `null` |
+
+The well-known directories are the Windows `Fonts` folder and `%LOCALAPPDATA%\Microsoft\Windows\Fonts`; on macOS
+`/System/Library/Fonts`, `/Library/Fonts`, and `~/Library/Fonts`; elsewhere `/usr/share/fonts`,
+`/usr/local/share/fonts`, `~/.local/share/fonts`, and `~/.fonts`. A font installed or removed while the process runs is
+not detected, and a missing directory, an unreadable font, and an empty machine are ordinary outcomes and never an
+error. `FindBestMatch` looks for the exact family (ignoring case) in the closest style (the fewest differing bold and
+italic flags, the first of equal faces wins); when the family is not installed it looks for the first installed family
+of a generic list (fixed pitch first, then serif or sans-serif: Arial, Helvetica, Liberation Sans, DejaVu Sans, Nimbus
+Sans, Segoe UI for sans-serif; Times New Roman, Times, Liberation Serif, DejaVu Serif, Nimbus Roman for serif; Courier
+New, Courier, Liberation Mono, DejaVu Sans Mono, Consolas for monospace). It never consults the bundled fonts; combine
+it with them yourself. With `embeddableOnly: true` a face whose license forbids embedding behaves as if it were not
+installed, in both steps. `FindInFamily` never substitutes another family and accepts any list of faces, for example the
+result of a scan of your own folders.
+
 ### LiberationFonts
 
 `LiberationFonts` (namespace `DemaConsulting.Fonts.Liberation`, static class) has these members:
@@ -331,6 +388,30 @@ catch (InvalidDataException exception)
 {
     Console.WriteLine($"Not a usable font: {exception.Message}");   // the only exception for malformed font data
 }
+```
+
+## Example 6: Discover Fonts, and Opt In to System Fonts
+
+The fonts of a folder are always safe to use; the fonts of the machine are an explicit choice, because they make a
+document depend on what is installed. Pass `embeddableOnly: true` when you embed the fonts you use:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+// The fonts of a brand folder: deterministic order, bounded, damaged files skipped
+var limits = new FontScanLimits { MaxFontFiles = 100 };
+foreach (FontFace face in FontDirectoryScanner.Scan(new[] { "brand-fonts" }, limits))
+{
+    Console.WriteLine($"{face.Family} {face.SubfamilyName}: {face.FilePath}");
+}
+
+// Opts in to system fonts: this scans the font directories of the machine, once per process.
+// Use the installed Arial if there is one that may be embedded, else a bundled font.
+FontFace chosen = SystemFontCatalog.FindBestMatch(
+    "Arial", bold: false, italic: false, serif: false, fixedPitch: false, embeddableOnly: true)
+    ?? LiberationFonts.SansRegular;
+Console.WriteLine($"Using {chosen.Family} {chosen.SubfamilyName}");
 ```
 
 # Licensing and Attribution

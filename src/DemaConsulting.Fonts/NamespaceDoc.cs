@@ -24,6 +24,14 @@ namespace DemaConsulting.Fonts;
 ///         of this library, and consumers compose their own chain from the collections that the font packages expose.
 ///     </para>
 ///     <para>
+///         Discovery: <c>FontDirectoryScanner</c> describes every font in the directory trees that you name (in a
+///         deterministic order, within the bounds of <c>FontScanLimits</c>, skipping what cannot be read and never
+///         following links to directories). <b>System fonts are opt-in</b>: the library never looks at the fonts that
+///         are installed on the machine unless your code uses <c>SystemFontCatalog</c>, whose <c>Faces</c> and
+///         <c>FindBestMatch</c> scan the well-known font directories of the platform once per process. Pass
+///         <c>embeddableOnly: true</c> to leave out the fonts whose license forbids embedding.
+///     </para>
+///     <para>
 ///         Licenses: this core package is MIT (the license of the repository code) and contains no font data. The font
 ///         packages declare the license of their fonts: <c>OFL-1.1-RFN</c> for Liberation and <c>OFL-1.1-no-RFN</c> for
 ///         the four Noto packages, both the SIL Open Font License 1.1. Get the license text from code with
@@ -89,6 +97,23 @@ namespace DemaConsulting.Fonts;
 ///
 /// FontFace regular = FontFace.FromBytes(System.IO.File.ReadAllBytes("brand.ttf"), "brand.ttf");
 /// Console.WriteLine($"Covers the euro sign: {regular.Covers(0x20AC)}");
+/// </code>
+/// </example>
+/// <example>
+///     Discover fonts: the fonts of a folder, and (opting in to system fonts) the closest installed font for a family.
+///     <code language="csharp">
+/// using System;
+/// using DemaConsulting.Fonts;
+///
+/// foreach (FontFace face in FontDirectoryScanner.Scan(new[] { "brand-fonts" }))
+/// {
+///     Console.WriteLine($"{face.Family} {face.SubfamilyName}: {face.FilePath}");
+/// }
+///
+/// // Opts in to system fonts (the font directories of the machine are scanned once per process)
+/// FontFace? arial = SystemFontCatalog.FindBestMatch(
+///     "Arial", bold: false, italic: false, serif: false, fixedPitch: false, embeddableOnly: true);
+/// Console.WriteLine(arial is null ? "Not installed or not embeddable" : arial.FilePath);
 /// </code>
 /// </example>
 internal static class NamespaceDoc
