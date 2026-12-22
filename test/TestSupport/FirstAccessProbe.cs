@@ -66,42 +66,38 @@ internal static class FirstAccessProbe
             ?? throw new InvalidOperationException(freshType.FullName + " has no public static property " + propertyName);
 
         var values = new object?[threadCount];
-        var failures = new Exception?[threadCount];
         using var ready = new CountdownEvent(threadCount);
         using var start = new ManualResetEventSlim(false);
-        var threads = new List<Thread>();
+
+        // One task per thread; the long-running option gives each task its own thread, so that all of them can wait for
+        // the start signal at the same time. The tasks record any failure themselves, so no catch clause is needed.
+        var tasks = new Task[threadCount];
         for (var i = 0; i < threadCount; i++)
         {
             var index = i;
-            var thread = new Thread(() =>
-            {
-                try
+            tasks[i] = Task.Factory.StartNew(
+                () =>
                 {
                     ready.Signal();
                     start.Wait();
                     values[index] = property.GetValue(null);
-                }
-                catch (Exception ex)
-                {
-                    failures[index] = ex;
-                }
-            });
-            threads.Add(thread);
-            thread.Start();
+                },
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
         }
 
         // Release all threads together once each of them is running
         ready.Wait();
         start.Set();
-        foreach (var thread in threads)
-        {
-            thread.Join();
-        }
 
-        var failure = failures.FirstOrDefault(ex => ex != null);
-        if (failure != null)
+        try
         {
-            throw new InvalidOperationException("A thread failed to read " + propertyName, failure);
+            Task.WaitAll(tasks);
+        }
+        catch (AggregateException ex)
+        {
+            throw new InvalidOperationException("A thread failed to read " + propertyName, ex.Flatten());
         }
 
         return new FirstAccessResult(freshType, values);
