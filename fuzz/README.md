@@ -183,10 +183,33 @@ dotnet fuzz/bin/plain/DemaConsulting.Fonts.Fuzz.dll replay face fuzz/work/crashe
 
 ## Findings
 
-There is no open finding: `fuzz/crashes/{target}/` is empty, and no defect has been found yet. The seeded property tests
-of `FontFaceRobustnessTests` and `SfntReadingRobustnessTests` found none either. The long campaign (at least an hour
-across the targets, with a second round after every fix) is run separately; its results, and every finding with its
-regression seed and unit test, are recorded here.
+There is no open finding: `fuzz/crashes/{target}/` is empty, and the campaign below found no defect. The seeded
+property tests of `FontFaceRobustnessTests` and `SfntReadingRobustnessTests` found none either. Every future finding,
+with its regression seed and unit test, is recorded here.
+
+## Campaign
+
+The campaign ran in WSL (Ubuntu on WSL2, .NET SDK 10.0.116, SharpFuzz, libFuzzer driver `v2025.05.02.0904`), with the
+four targets in parallel (one process each, `nice -n 19`, `-Unthrottled`, `-timeout=10`, `-rss_limit_mb=2048`).
+WSL had no outbound network that day, so the driver was copied from Windows (SHA-256 verified by the script) and NuGet
+restored from the local package cache.
+
+Round 1 ran the four targets for 1,200 s each (80 minutes of fuzz time) on commit `a62c365` and found no crash,
+timeout, or out-of-memory artifact. The four processes shared one working folder, and so one driver log; the
+per-target execution counts of that round are therefore not reliable and are not reported.
+
+Round 2 rebuilt from commit `8c6fe05` and gave each target its own copy of the tree, 900 s each (60 minutes of fuzz
+time), and found no crash, timeout, or out-of-memory artifact:
+
+| Target | Executions | Features at the end | Working corpus | Crashes |
+| :----- | ---------: | ------------------: | -------------: | ------: |
+| `face` | 876,931 | 3,577 | 599 files | 0 |
+| `collection` | 1,889,489 | 3,631 | 795 files | 0 |
+| `file` | 1,000,369 | 3,184 | 555 files | 0 |
+| `families` | 8,696,224 | 754 | 343 files | 0 |
+
+Total fuzz time: 140 minutes (2 h 20 min); round 2 alone executed 12,462,013 inputs. Run the four targets in separate
+copies of the tree when you run them in parallel, as round 2 did.
 
 ## Smoke run
 
@@ -202,4 +225,4 @@ growing, which shows that the instrumentation is effective:
 | `file` | 407,813 | 2,191 (at 4,096 runs), 2,742 | 312 files | 0 |
 
 The replay of all committed seeds (`-Mode Replay -Target All`) passed in WSL as well: no failure. The smoke run is not
-the campaign: the longer runs happen later, separately, one target at a time.
+the campaign: the campaign above ran longer, with all four targets.
