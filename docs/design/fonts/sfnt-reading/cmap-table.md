@@ -40,8 +40,11 @@ caller passes an array that holds the table and not more than it wants to keep a
 3. Sorts by priority and then by record order (so that equal priorities are tried in table order, deterministically).
 4. For each distinct subtable (a subtable named by several records is tried once; at most `MaxSubtablesTried` are tried)
    computes its end from its own declared length (bounded by the table end) and parses it: format 4 or format 12. The
-   first subtable that parses wins. A symbol subtable is wrapped so that a plain 8-bit code with no direct mapping is
-   looked up at `U+F000 | code`.
+   first subtable that parses wins. The symbol interpretation follows the encoding record that supplied the winning
+   candidate and not the subtable offset: each candidate carries a flag that is set for the (3,0) record, and the lookup
+   is wrapped (a plain 8-bit code with no direct mapping is looked up at `U+F000 | code`) only when the winner has the
+   flag. A subtable that a Unicode record and a (3,0) record both reference is therefore a plain Unicode map whenever
+   the Unicode record wins, which it always does because it has the better priority.
 5. Returns `Empty` when no subtable parses.
 
 ##### Format 4 parsing and lookup

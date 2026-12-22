@@ -36,11 +36,14 @@ sections:
                   12), Unicode platform format 12, Windows Unicode BMP, Unicode platform BMP, any other Unicode platform
                   format 4, and Windows Symbol, shall try subtables of equal priority in table order, shall ignore every
                   other platform, encoding, and format, and shall resolve a plain 8-bit code through U+F000 to U+F0FF
-                  for a Windows Symbol subtable.
+                  only when the subtable is used through its Windows Symbol record, and not when another record of
+                  the table that has a better priority uses the same subtable.
                 justification: |
                   Fonts carry several subtables for the same characters; the choice must prefer the richest Unicode
                   encoding and be deterministic, and a symbol font (such as a bullet or dingbat font) is addressed with
-                  plain codes although it stores its glyphs in the private use area.
+                  plain codes although it stores its glyphs in the private use area; a Unicode font that happens to
+                  share its subtable with a symbol record must not have its plain characters mapped onto private use
+                  glyphs.
                 tests:
                   - CmapTable_Platform3Encoding10Format12_HighestPriority_ReturnsMappedGlyphIndex
                   - CmapTable_SeveralSubtables_SelectsByPriority
@@ -50,6 +53,9 @@ sections:
                   - CmapTable_SymbolSubtable_PlainEightBitCodeResolvesViaPrivateUseArea
                   - CmapTable_SymbolSubtable_OutOfRangeCodesNotRemappedAndDirectHitWins
                   - CmapTable_SymbolAndUnicodeSubtables_PrefersUnicodeSubtable
+                  - CmapTable_SharedSubtable_UnicodeRecordSelected_IsNotInterpretedAsSymbol
+                  - CmapTable_SharedSubtable_OnlySymbolRecord_IsInterpretedAsSymbol
+                  - CmapTable_UnusableUnicodeRecord_SymbolRecordSelected_IsInterpretedAsSymbol
 
               - id: Fonts-CmapTable-Coverage
                 title: >-

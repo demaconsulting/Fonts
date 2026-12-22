@@ -9,8 +9,11 @@ namespace DemaConsulting.Fonts;
 ///     Subtable selection is priority-ordered and the first usable subtable wins: <c>(3,10)</c> format 12,
 ///     <c>(0,4)</c> or <c>(0,6)</c> format 12, <c>(3,1)</c> format 4, <c>(0,3)</c> format 4, then any other <c>(0,x)</c>
 ///     format 4, and finally the Windows Symbol encoding <c>(3,0)</c> format 4 as a last resort. Records of equal priority
-///     are tried in table order. For a symbol subtable a plain 8-bit code (U+0020 to U+00FF) without a direct mapping
-///     falls back to <c>U+F000 | code</c>, where symbol fonts store their glyphs. Formats 0, 2, and 6 and every other
+///     are tried in table order. When the selected encoding record is the Windows Symbol <c>(3,0)</c> record, a plain
+///     8-bit code (U+0020 to U+00FF) without a direct mapping
+///     falls back to <c>U+F000 | code</c>, where symbol fonts store their glyphs; the interpretation follows the selected
+///     record and not the bytes of the subtable, so a subtable that a Unicode record and a <c>(3,0)</c> record both
+///     reference stays a plain Unicode map when the Unicode record is selected. Formats 0, 2, and 6 and every other
 ///     non-Unicode platform and encoding pair are never selected. If no supported subtable is usable, or the table itself
 ///     is too short or malformed, <see cref="GetGlyphIndex"/> returns <c>0</c> (<c>.notdef</c>) for every code point and
 ///     <see cref="Covers"/> returns <see langword="false"/>.
@@ -115,9 +118,8 @@ internal sealed class CmapTable
         }
 
         // Collect the supported subtables, and try them in priority order (equal priorities in table order)
-        var candidates = new List<(int Priority, int Record, int SubtableOffset, int Format)>();
-        var symbolSubtables = new HashSet<int>();
-        CollectCandidates(data, tableOffset, tableLength, numTables, candidates, symbolSubtables);
+        var candidates = new List<(int Priority, int Record, int SubtableOffset, int Format, bool IsWindowsSymbol)>();
+        CollectCandidates(data, tableOffset, tableLength, numTables, candidates);
         candidates.Sort((a, b) => a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority) : a.Record.CompareTo(b.Record));
 
         var enclosingTableEnd = tableOffset + tableLength;
@@ -147,7 +149,10 @@ internal sealed class CmapTable
                 : TryParseFormat4(data, candidate.SubtableOffset, subtableEnd.Value);
             if (lookup != null)
             {
-                return new CmapTable(symbolSubtables.Contains(candidate.SubtableOffset) ? WrapSymbolLookup(lookup) : lookup);
+                // The symbol interpretation belongs to the encoding record that won, not to the bytes of the subtable:
+                // one subtable that a Unicode record and a (3,0) record both reference is a Unicode map when the
+                // Unicode record wins, and only the (3,0) record makes it a symbol map
+                return new CmapTable(candidate.IsWindowsSymbol ? WrapSymbolLookup(lookup) : lookup);
             }
         }
 
@@ -206,15 +211,16 @@ internal sealed class CmapTable
     /// <param name="tableOffset">The offset of the <c>cmap</c> table.</param>
     /// <param name="tableLength">The length of the <c>cmap</c> table.</param>
     /// <param name="numTables">The number of encoding records.</param>
-    /// <param name="candidates">Receives the supported candidates (priority, record index, offset, format).</param>
-    /// <param name="symbolSubtables">Receives the offsets of the symbol subtables.</param>
+    /// <param name="candidates">
+    ///     Receives the supported candidates (priority, record index, offset, format, and whether the record is the
+    ///     Windows Symbol <c>(3,0)</c> record).
+    /// </param>
     private static void CollectCandidates(
         byte[] data,
         int tableOffset,
         int tableLength,
         int numTables,
-        List<(int Priority, int Record, int SubtableOffset, int Format)> candidates,
-        HashSet<int> symbolSubtables)
+        List<(int Priority, int Record, int SubtableOffset, int Format, bool IsWindowsSymbol)> candidates)
     {
         for (var index = 0; index < numTables; index++)
         {
@@ -231,15 +237,10 @@ internal sealed class CmapTable
 
             var absoluteSubtableOffset = tableOffset + subtableOffset;
             var format = SfntContainer.ReadUInt16(data, absoluteSubtableOffset);
-            if (platformId == 3 && encodingId == 0)
-            {
-                symbolSubtables.Add(absoluteSubtableOffset);
-            }
-
             var priority = ClassifyPriority(platformId, encodingId, format);
             if (priority >= 0)
             {
-                candidates.Add((priority, index, absoluteSubtableOffset, format));
+                candidates.Add((priority, index, absoluteSubtableOffset, format, platformId == 3 && encodingId == 0));
             }
         }
     }

@@ -50,11 +50,17 @@ search equals the linear scan), a table at a non-zero offset, and the empty tabl
 `CmapTable_UnrecognizedSubtableFormat_GetGlyphIndexReturnsZero`,
 `CmapTable_SymbolSubtable_PlainEightBitCodeResolvesViaPrivateUseArea`,
 `CmapTable_SymbolSubtable_OutOfRangeCodesNotRemappedAndDirectHitWins`,
-`CmapTable_SymbolAndUnicodeSubtables_PrefersUnicodeSubtable`
+`CmapTable_SymbolAndUnicodeSubtables_PrefersUnicodeSubtable`,
+`CmapTable_SharedSubtable_UnicodeRecordSelected_IsNotInterpretedAsSymbol`,
+`CmapTable_SharedSubtable_OnlySymbolRecord_IsInterpretedAsSymbol`,
+`CmapTable_UnusableUnicodeRecord_SymbolRecordSelected_IsInterpretedAsSymbol`
 
 Four records in reverse priority order give (3,10), then (0,4) when it is removed; two subtables of equal priority give
 the first; a (1,0) record and a format 6 subtable are ignored; a symbol subtable resolves the plain code through U+F000
-but not codes below U+0020 or above U+00FF, a direct hit wins, and a Unicode subtable beats a symbol subtable.
+but not codes below U+0020 or above U+00FF, a direct hit wins, and a Unicode subtable beats a symbol subtable. One
+subtable with a glyph at U+F041 only, referenced by a (3,1) record and a (3,0) record in either order, is a Unicode map
+(a plain `A` stays unmapped); the same subtable under a (3,0) record alone, and under a (3,0) record that wins because
+the (3,1) record's subtable is unusable, resolves a plain `A` through U+F000.
 
 ##### Fonts-CmapTable-Coverage: Coverage
 
