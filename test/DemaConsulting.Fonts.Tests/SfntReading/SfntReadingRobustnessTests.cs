@@ -1,8 +1,3 @@
-using DemaConsulting.Fonts.Liberation;
-using DemaConsulting.Fonts.NotoEmoji;
-using DemaConsulting.Fonts.NotoMath;
-using DemaConsulting.Fonts.NotoSans;
-using DemaConsulting.Fonts.NotoSymbols;
 using DemaConsulting.Fonts.TestSupport;
 
 namespace DemaConsulting.Fonts.Tests;
@@ -633,24 +628,13 @@ public class SfntReadingRobustnessTests
     ///     Reads the 17 bundled fonts of the font packages.
     /// </summary>
     /// <returns>The name and bytes of each font.</returns>
-    private static IReadOnlyList<(string Name, byte[] Data)> LoadBundledFonts()
-    {
-        var collections = new[]
-        {
-            LiberationFonts.Collection,
-            NotoSymbolsFonts.Collection,
-            NotoMathFonts.Collection,
-            NotoSansFonts.Collection,
-            NotoEmojiFonts.Collection,
-        };
-        return collections.SelectMany(collection => collection.Faces).Select(face => (face.FileName, face.ReadAllBytes())).ToList();
-    }
+    private static IReadOnlyList<(string Name, byte[] Data)> LoadBundledFonts() => BundledFontData.ReadAll();
 
     /// <summary>
     ///     A small deterministic pseudo-random generator (SplitMix64), so that the same mutations are produced on every
-    ///     runtime and target framework.
+    ///     runtime and target framework. Shared with the robustness tests of <see cref="FontFace"/>.
     /// </summary>
-    private sealed class SeededRandom
+    internal sealed class SeededRandom
     {
         /// <summary>
         ///     The state of the generator.

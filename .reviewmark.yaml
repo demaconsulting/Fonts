@@ -118,7 +118,12 @@ reviews:
       - "src/DemaConsulting.Fonts/FontDataSource.cs"                        # unit source: where the font bytes come from
       - "src/DemaConsulting.Fonts/NamespaceDoc.cs"                          # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontFaceDifferentialTests.cs"      # differential tests against the independent test reader
+      - "test/DemaConsulting.Fonts.Tests/FontFaceRobustnessTests.cs"        # seeded robustness tests of the public API
+      - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
       - "test/DemaConsulting.Fonts.Tests/SampleFonts.cs"                    # sample data helper of the core tests
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "test/TestSupport/TrueTypeReader.cs"                                # independent minimal TrueType reader (oracle)
 
   # Fonts-FontCollection Review (one per unit)
   - id: Fonts-FontCollection
@@ -145,6 +150,7 @@ reviews:
       - "docs/verification/fonts/sfnt-reading.md"                           # subsystem verification
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingTests.cs"   # subsystem tests
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingRobustnessTests.cs"  # robustness tests
+      - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data
       - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
 
   # Fonts-SfntReading-SfntContainer Review (one per unit)

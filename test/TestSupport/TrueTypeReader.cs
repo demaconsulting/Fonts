@@ -102,6 +102,12 @@ internal sealed class TrueTypeReader
     public int EmbeddingFlags => ReadUInt16(TableOffset("OS/2") + 8);
 
     /// <summary>
+    ///     Gets a value indicating whether the <c>post</c> table declares the font as fixed pitch (a non-zero
+    ///     <c>isFixedPitch</c> field).
+    /// </summary>
+    public bool IsFixedPitch => ReadUInt32(TableOffset("post") + 12) != 0;
+
+    /// <summary>
     ///     Gets the selection flags of the font (<c>OS/2</c> fsSelection): bit 0 italic, bit 5 bold, bit 6 regular.
     /// </summary>
     public int SelectionFlags => ReadUInt16(TableOffset("OS/2") + 62);
