@@ -32,7 +32,7 @@ internal static class SeedGenerator
 
     /// <summary>The stripped fonts that are also damaged: truncated and with flipped bytes. A few, of different designs.</summary>
     private static readonly string[] DamagedFonts =
-        ["liberationsans-regular", "liberationmono-bolditalic", "notosansmath-regular", "notoemoji-regular"];
+        ["LiberationSans-Regular", "LiberationMono-BoldItalic", "NotoSansMath-Regular", "NotoEmoji-Regular"];
 
     /// <summary>The selectors that the <c>collection</c> target reads (the low three bits are the face index).</summary>
     private static readonly byte[] CollectionSelectors = [0, 1, 2, 5, 7];
@@ -88,7 +88,7 @@ internal static class SeedGenerator
     ///     Reads the bundled fonts and strips them.
     /// </summary>
     /// <param name="repositoryRoot">The root folder of the repository.</param>
-    /// <returns>The name (the lower-case file name without extension) and the bytes of each stripped font, in name order.</returns>
+    /// <returns>The name (the file name without extension) and the bytes of each stripped font, in name order.</returns>
     /// <exception cref="InvalidDataException">Thrown when a font cannot be stripped into a font that the library accepts.</exception>
     private static List<(string Name, byte[] Data)> ReadStrippedFonts(string repositoryRoot)
     {
@@ -98,7 +98,7 @@ internal static class SeedGenerator
             .OrderBy(path => Path.GetFileName(path), StringComparer.Ordinal);
         foreach (var file in files)
         {
-            var name = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+            var name = Path.GetFileNameWithoutExtension(file);
             var strippedFont = Strip(File.ReadAllBytes(file));
             Require(name, strippedFont);
             result.Add((name, strippedFont));
@@ -168,14 +168,14 @@ internal static class SeedGenerator
         var result = new List<(string Name, byte[] Data)>
         {
             ("synthetic-latin", SyntheticFontBuilder.BuildFace(codePoints: ascii)),
-            ("synthetic-serif-bolditalic", SyntheticFontBuilder.BuildFace("Synthetic Serif", "Bold Italic", 700, 0x21, false, ascii)),
+            ("synthetic-serif-bold-italic", SyntheticFontBuilder.BuildFace("Synthetic Serif", "Bold Italic", 700, 0x21, false, ascii)),
             ("synthetic-mono", SyntheticFontBuilder.BuildFace("Synthetic Mono", "Regular", 400, 0, true, ascii)),
             ("synthetic-no-name", SyntheticFontBuilder.BuildFace(null, codePoints: ascii)),
             ("synthetic-no-os2", SyntheticFontBuilder.BuildFace(weightClass: null, codePoints: ascii)),
             ("synthetic-no-cmap", SyntheticFontBuilder.BuildFace()),
             ("synthetic-sparse", SyntheticFontBuilder.BuildFace(codePoints: [0x41, 0x100, 0x3A9, 0x20AC, 0xFFFD])),
             ("synthetic-otto-cff", WithTables(SyntheticFontBuilder.MinimalValid(0, true), ascii, "Synthetic CFF")),
-            ("synthetic-macstyle-bold", WithTables(SyntheticFontBuilder.MinimalValid(3), ascii, "Synthetic Mac Style")),
+            ("synthetic-mac-style-bold", WithTables(SyntheticFontBuilder.MinimalValid(3), ascii, "Synthetic Mac Style")),
             ("synthetic-true-version", WithTables(SyntheticFontBuilder.MinimalValid().WithSfntVersion(SyntheticFontBuilder.MacTrueVersion), ascii, "Synthetic True")),
         };
 
@@ -280,7 +280,7 @@ internal static class SeedGenerator
             new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 6, "WindowsFamily-Regular"),
             new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 16, "Typographic Family"),
             new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 17, "Display"),
-            new SyntheticFontBuilder.NameRecord(3, 1, 0x0407, 1, "Familie"),
+            new SyntheticFontBuilder.NameRecord(3, 1, 0x0407, 1, "German Family"),
             new SyntheticFontBuilder.NameRecord(3, 10, 0x0409, 1, "Astral \U0001F600 Family"),
         ]));
         builder.AddTable("OS/2", SyntheticFontBuilder.Os2(300, 0x40, 0x0008, 0x0100, new byte[] { 2, 2, 5, 0, 0, 0, 0, 0, 0, 0 }));
@@ -358,7 +358,7 @@ internal static class SeedGenerator
         byte[] Synthetic(string name) => synthetic.First(font => font.Name == name).Data;
         var latin = Synthetic("synthetic-latin");
         var mono = Synthetic("synthetic-mono");
-        var serif = Synthetic("synthetic-serif-bolditalic");
+        var serif = Synthetic("synthetic-serif-bold-italic");
 
         var two = SyntheticFontBuilder.Ttc([latin, mono]);
         var three = SyntheticFontBuilder.Ttc([latin, mono, serif]);

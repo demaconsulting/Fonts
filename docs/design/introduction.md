@@ -65,12 +65,14 @@ The following OTS items are OTS tools that build, test, and document the package
 - **BuildMark** — build-notes documentation tool
 - **CanvasNet** — diagram and picture rendering tool
 - **FileAssert** — document and package assertion tool
+- **LibFuzzer** — fuzzing driver (`libfuzzer-dotnet`) that generates the inputs of the fuzz campaign
 - **LintMark** — Markdown lint and auto-fix tool
 - **PrintMark** — Markdown-to-PDF document compilation tool
 - **ReqStream** — requirements traceability tool
 - **ReviewMark** — file review enforcement tool
 - **SarifMark** — SARIF report conversion tool
 - **SbomMark** — SBOM generation, verification, and conformance-check tool
+- **SharpFuzz** — .NET assembly instrumentation for fuzzing
 - **SonarMark** — SonarCloud quality report tool
 - **SonarScanner** — SonarCloud analysis submission tool
 - **SysML2Tools** — architecture model lint and diagram rendering tool
@@ -197,6 +199,20 @@ The test projects are `test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.F
 `test/DemaConsulting.Fonts.NotoEmoji.Tests/`, `test/DemaConsulting.Fonts.NotoMath.Tests/`,
 `test/DemaConsulting.Fonts.NotoSans.Tests/`, and `test/DemaConsulting.Fonts.NotoSymbols.Tests/` (one per package), and
 `test/OtsSoftwareTests/` for the runtime OTS items. Test projects are not part of this design.
+
+The fuzz testing of the font readers is test code outside the solution and outside the project roots of `build.ps1`, so
+the build never builds it; it is described here only so that its place is known, and it is verified through the OTS
+items SharpFuzz and LibFuzzer (the replay tests of the committed corpora run in the build):
+
+```text
+fuzz/
+├── README.md                                   — Approach, targets, guardrails, triage, findings, and the smoke run
+├── run.ps1                                     — Builds, instruments, and runs ONE fuzz target (SharpFuzz + libFuzzer)
+├── DemaConsulting.Fonts.Fuzz/                  — The harness: Program.cs, Targets/ (face, collection, file), Seeds/
+├── corpus/{target}/*.seed                      — The committed starting seeds and the regression seeds of fixed findings
+├── crashes/{target}/                           — Open findings (inputs that still fail)
+└── dict/sfnt.dict                              — The libFuzzer dictionary of the font readers
+```
 
 ## Document Conventions
 

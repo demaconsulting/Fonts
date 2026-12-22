@@ -15,6 +15,8 @@ needs-review:
   - "docs/verification/**/*.md"  # Verification documentation files
   - "docs/user_guide/**/*.md"    # User guide documentation
   - "docs/sysml2/**/*.sysml"     # SysML2 architecture model
+  - "fuzz/README.md"             # Fuzz testing guide (approach, guardrails, findings)
+  - "fuzz/**/*.ps1"              # Fuzz harness runner script
   - "!**/obj/**"                  # Exclude build output
   - "!**/bin/**"                  # Exclude build output
   - "!node_modules/**"           # Exclude npm dependencies
@@ -232,6 +234,22 @@ reviews:
       - "docs/verification/fonts/sfnt-reading/sfnt-header-reader.md"        # unit verification
       - "src/DemaConsulting.Fonts/SfntReading/SfntHeaderReader.cs"          # unit source
       - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntHeaderReaderTests.cs"  # unit tests
+
+  # Fonts-FuzzHarness Review (the fuzz harness is test code outside the solution, so it has its own review-set)
+  - id: Fonts-FuzzHarness
+    title: Review that the Fuzz Harness Drives the Real Code Paths and Treats Undocumented Exceptions as Crashes
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "fuzz/README.md"                                                    # fuzz testing guide and guardrails
+      - "fuzz/run.ps1"                                                      # builds, instruments, and runs one target
+      - "fuzz/**/*.cs"                                                      # fuzz harness: targets, seeds, entry point
+      - "fuzz/**/*.csproj"                                                  # fuzz harness project
+      - "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"     # corpus replay tests
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (makes the seeds)
+      - "docs/design/ots/tools/sharpfuzz.md"                                # integration design
+      - "docs/verification/ots/tools/sharpfuzz.md"                          # verification
   - id: FontsLiberation-Architecture
     title: Review that FontsLiberation Architecture Satisfies Requirements
     context:
@@ -624,6 +642,14 @@ reviews:
       - "docs/design/ots/tools/fileassert.md"                       # OTS integration design
       - "docs/verification/ots/tools/fileassert.md"                 # OTS verification
 
+  # OTS-LibFuzzer Review (one per OTS item)
+  - id: OTS-LibFuzzer
+    title: Review that LibFuzzer Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/libfuzzer.yaml"                   # OTS requirements
+      - "docs/design/ots/tools/libfuzzer.md"                        # OTS integration design
+      - "docs/verification/ots/tools/libfuzzer.md"                  # OTS verification
+
   # OTS-LintMark Review (one per OTS item)
   - id: OTS-LintMark
     title: Review that LintMark Provides Required Functionality
@@ -671,6 +697,15 @@ reviews:
       - "docs/reqstream/ots/tools/sbommark.yaml"                    # OTS requirements
       - "docs/design/ots/tools/sbommark.md"                         # OTS integration design
       - "docs/verification/ots/tools/sbommark.md"                   # OTS verification
+
+  # OTS-SharpFuzz Review (one per OTS item)
+  - id: OTS-SharpFuzz
+    title: Review that SharpFuzz Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/sharpfuzz.yaml"                   # OTS requirements
+      - "docs/design/ots/tools/sharpfuzz.md"                        # OTS integration design
+      - "docs/verification/ots/tools/sharpfuzz.md"                  # OTS verification
+      - "test/DemaConsulting.Fonts.Tests/Fuzz/FuzzCorpusReplayTests.cs"  # OTS verification tests (corpus replay)
 
   # OTS-SonarMark Review (one per OTS item)
   - id: OTS-SonarMark

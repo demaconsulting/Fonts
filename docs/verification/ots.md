@@ -47,12 +47,14 @@ The runtime OTS items are verified as follows:
 | BuildMark | Self-validation CLI suite plus pipeline evidence via build-notes document |
 | CanvasNet | Self-validation CLI suite (SVG rendering to PNG and image comparison) |
 | FileAssert | Self-validation CLI suite plus transitive evidence from document assertions |
+| LibFuzzer | Replay of the committed fuzz corpora through every fuzz target in the unit tests |
 | LintMark | Self-validation CLI suite plus pipeline evidence via `lint.ps1 -All` |
 | PrintMark | Pipeline evidence: FileAssert assertions on each generated PDF document |
 | ReqStream | Self-validation CLI suite plus pipeline evidence via --enforce traceability |
 | ReviewMark | Self-validation CLI suite plus pipeline evidence via review plan/report |
 | SarifMark | Self-validation CLI suite plus pipeline evidence via SARIF markdown report |
 | SbomMark | `sbommark verify` and `check` on each package plus a FileAssert assertion on the SBOMs embedded in it |
+| SharpFuzz | Replay of the committed fuzz corpora through every fuzz target in the unit tests |
 | SonarMark | Self-validation CLI suite plus pipeline evidence via SonarCloud report |
 | SonarScanner | FileAssert assertion on the `report-task.txt` of the submitted analysis |
 | SysML2Tools | Self-validation CLI suite plus pipeline evidence via lint and rendered SVGs |

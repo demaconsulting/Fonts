@@ -49,12 +49,14 @@ TrueType fonts of the promised family and style, cover the promised characters, 
 | BuildMark | Generates build-notes documentation from GitHub Actions metadata |
 | CanvasNet | Renders the SVG drawings of the repository, such as the README banner, to PNG images and compares images |
 | FileAssert | Validates generated PDF documents and the contents of every NuGet package against acceptance criteria |
+| LibFuzzer | Drives the instrumented fuzz targets (`libfuzzer-dotnet`); saves inputs that crash or hang |
 | LintMark | Lints and auto-fixes Markdown files |
 | PrintMark | Compiles Markdown documentation directly to PDF |
 | ReqStream | Enforces requirements-to-test traceability |
 | ReviewMark | Enforces file review coverage and currency |
 | SarifMark | Converts CodeQL SARIF results into a markdown report |
 | SbomMark | Generates the CycloneDX and SPDX SBOMs embedded in each NuGet package, then verifies and checks them |
+| SharpFuzz | Instruments the `DemaConsulting.Fonts` assembly so that the fuzzer sees coverage |
 | SonarMark | Generates a SonarCloud quality report |
 | SonarScanner | Submits the static analysis and coverage of the build to SonarCloud |
 | SysML2Tools | Validates the SysML2 architecture model and renders its views to SVG |

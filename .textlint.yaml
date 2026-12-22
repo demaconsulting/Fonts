@@ -55,6 +55,7 @@ words:
   - DEMA
   - demaconsulting
   - distinguishability
+  - dnlib
   - fvar
   - glyf
   - gmock
@@ -64,6 +65,7 @@ words:
   - hmtx
   - HVAR
   - instancer
+  - libfuzzer
   - lintmark
   - loca
   - maxp
@@ -82,16 +84,20 @@ words:
   - Sensmetry
   - Setext
   - sfnt
+  - sharpfuzz
   - shopt
+  - slnx
   - snupkg
   - sonarscanner
   - subtable
   - subtables
   - subsetting
   - Syside
+  - taskset
   - thirdparty
   - ttcf
   - unidirectionality
+  - Unthrottled
   - venv
   - Visio
   - wdth
