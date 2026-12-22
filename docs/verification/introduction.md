@@ -101,5 +101,6 @@ Review-sets: defined in `.reviewmark.yaml`
 
 ## References
 
-- Fonts User Guide — the compiled User Guide document for this repository.
-- Fonts Repository — the Fonts source repository hosted on GitHub.
+- SIL Open Font License 1.1 — the license of the fonts (<https://openfontlicense.org>).
+- OpenType Specification — the font file format that the minimal TrueType reader of the tests implements
+  (<https://learn.microsoft.com/typography/opentype/spec/>).

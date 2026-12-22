@@ -89,12 +89,13 @@ sections:
 
       - id: Fonts-Core-ThreadSafe
         title: >-
-          The library shall be safe to use from several threads at once: lazily computed values (length, checksum,
-          license text, provenance) are computed once and every thread sees the same result.
+          The library shall be safe to use from several threads at once: the length, checksum, license text, and
+          provenance that it reports are complete and the same on every thread, also when several threads ask for them
+          for the first time at the same moment.
         tags: [system]
         justification: |
           Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
-          locking, and a value must not be computed twice or observed half-built.
+          locking, and a value must never be observed half-built or differing between threads.
         children:
           - Fonts-FontFace-ThreadSafe
           - Fonts-FontCollection-ThreadSafe
@@ -128,6 +129,7 @@ sections:
           - Fonts-FontCollection-Validation
         tests:
           - Fonts_SystemValidation_NullArguments_AreRejected
+          - Fonts_SystemValidation_EmptyAndInvalidArguments_AreRejected
 
       - id: Fonts-Core-NoFontData
         title: The library package shall contain no font data and no third-party license obligations beyond its code.

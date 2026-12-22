@@ -1,4 +1,5 @@
 using DemaConsulting.Fonts.NotoSymbols;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace OtsSoftwareTests;
 
@@ -21,6 +22,12 @@ public class NotoSansSymbolsTests
     ///     the warning sign (U+26A0), and the ballot boxes (U+2610, U+2611, U+2612).
     /// </summary>
     private static readonly int[] PromisedSymbols = { 0x2713, 0x2714, 0x2717, 0x2718, 0x26A0, 0x2610, 0x2611, 0x2612 };
+
+    /// <summary>
+    ///     The SHA-256 checksum of the upstream <c>OFL.txt</c> file of the Noto Sans Symbols releases (4,383 bytes), as
+    ///     the provenance document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0";
 
     /// <summary>
     ///     Validates that every face parses as an embeddable TrueType font with the expected family and style names.
@@ -100,6 +107,23 @@ public class NotoSansSymbolsTests
                 Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
                 Assert.Equal(expected, face.Sha256);
             }));
+    }
+
+    /// <summary>
+    ///     Validates that the license that ships is the upstream <c>OFL.txt</c> file byte for byte (including its line
+    ///     endings), and that the provenance document records its checksum.
+    /// </summary>
+    [Fact]
+    public void NotoSansSymbols_License_Bytes_MatchRecordedChecksum()
+    {
+        // Act: the bytes of the embedded license resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(NotoSymbolsFonts).Assembly, "DemaConsulting.Fonts.NotoSymbols.License.txt");
+
+        // Assert: the upstream size and checksum, and the same checksum in the provenance document
+        Assert.Multiple(
+            () => Assert.Equal(4383, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, NotoSymbolsFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

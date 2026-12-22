@@ -3,7 +3,7 @@
 #
 # These requirements describe the design-level behavior of the NotoEmojiFonts unit. The runtime OTS requirements of the
 # Noto Emoji font (docs/reqstream/ots/noto-emoji.yaml) are children of the requirements below, because this unit is the
-# item that embeds and uses the font file.
+# item that embeds and uses the font file. Each requirement states one criterion that a unit test can check on its own.
 
 sections:
   - title: FontsNotoEmoji Requirements
@@ -12,26 +12,53 @@ sections:
         requirements:
           - id: Fonts-NotoEmojiFonts-Faces
             title: >-
-              The NotoEmojiFonts class shall provide a collection of one face, Noto Emoji, whose family, bold flag,
-              italic flag, file name, and license identifier (OFL-1.1-no-RFN) are those of the font file that the face
-              names.
+              The collection of the NotoEmojiFonts class shall hold the one face, Noto Emoji Regular.
             justification: |
-              The table that maps the embedded font file to its family and style is the heart of the package; a wrong
-              row would hand out the wrong font.
+              Consumers rely on the complete set of faces; a missing or additional face would hand out the wrong font.
             children:
               - Fonts-OTS-NotoEmoji-Faces
-              - Fonts-OTS-NotoEmoji-Style
+              - Fonts-OTS-NotoEmoji-Embedding
             tests:
               - NotoEmojiFonts_Collection_Faces_IsTheOneFace
+
+          - id: Fonts-NotoEmojiFonts-Style
+            title: >-
+              The family, the bold flag, and the italic flag of the face of the NotoEmojiFonts class shall be those of
+              the font file that the face names.
+            justification: |
+              The table that maps the embedded font file to its family and style is the heart of the package; a wrong
+              row would hand out the wrong font for a style.
+            children:
+              - Fonts-OTS-NotoEmoji-Names
+              - Fonts-OTS-NotoEmoji-Style
+            tests:
               - NotoEmojiFonts_NamedFace_FamilyAndStyleFlags_MatchItsName
+
+          - id: Fonts-NotoEmojiFonts-FileNames
+            title: >-
+              The file name of the face of the NotoEmojiFonts class shall be the file name of the upstream file, and its
+              license identifier shall be OFL-1.1-no-RFN.
+            justification: |
+              The file name ties the face to the checksum line of the provenance document, and the license identifier is
+              what consumers read to see which license applies to the font.
+            tests:
               - NotoEmojiFonts_NamedFace_FileNameAndLicense_AreUpstreamValues
 
           - id: Fonts-NotoEmojiFonts-NamedFaces
             title: >-
-              The NotoEmojiFonts class shall expose the face as a static property and the family name as a constant,
-              and Find on the collection shall return the property for that family.
+              The NotoEmojiFonts class shall expose the face as a static property and the family name as a constant.
             justification: |
               A named property gives compile-time access and the constant avoids a misspelled family name in Find calls.
+            tests:
+              - NotoEmojiFonts_NamedFace_FamilyAndStyleFlags_MatchItsName
+              - NotoEmojiFonts_NamedFace_FileNameAndLicense_AreUpstreamValues
+
+          - id: Fonts-NotoEmojiFonts-Find
+            title: >-
+              The Find method of the collection of the NotoEmojiFonts class shall return the static property of the face
+              for its family and style, and null for a family or a style that is not in the package.
+            justification: |
+              The lookup and the property are two ways to reach the face and must agree.
             tests:
               - NotoEmojiFonts_Collection_Find_Family_ReturnsNamedFace
               - NotoEmojiFonts_Collection_Find_OtherFamilyOrStyle_ReturnsNull
@@ -45,6 +72,8 @@ sections:
               exactly that set.
             children:
               - Fonts-OTS-NotoEmoji-Coverage
+            tests:
+              - NotoEmojiFonts_Faces_Coverage_NamedFaceCoversCrossCheckAndCommonEmoji
 
           - id: Fonts-NotoEmojiFonts-Monochrome
             title: >-
@@ -55,6 +84,8 @@ sections:
               color font.
             children:
               - Fonts-OTS-NotoEmoji-Monochrome
+            tests:
+              - NotoEmojiFonts_Faces_Monochrome_NamedFaceHasOutlinesAndNoColorTables
 
           - id: Fonts-NotoEmojiFonts-Unmodified
             title: >-
@@ -64,18 +95,30 @@ sections:
               The recorded checksum proves that the font is the unmodified upstream file.
             children:
               - Fonts-OTS-NotoEmoji-Unmodified
+            tests:
+              - NotoEmojiFonts_Faces_Unmodified_NamedFaceMatchesProvenanceChecksum
 
-          - id: Fonts-NotoEmojiFonts-Collection
+          - id: Fonts-NotoEmojiFonts-LicenseText
             title: >-
               The collection of the NotoEmojiFonts class shall return the SIL Open Font License text with the copyright
-              notice and the provenance document, which names the version and records one checksum line for the font
-              file.
+              notice, byte for byte as the upstream OFL.txt file.
             justification: |
-              The license text must accompany redistributed fonts and the provenance makes their source auditable.
+              The license text must accompany redistributed fonts, and only the unaltered text is the license that the
+              font is published under.
             children:
               - Fonts-OTS-NotoEmoji-License
+              - Fonts-OTS-NotoEmoji-LicenseUnmodified
             tests:
               - NotoEmojiFonts_Collection_LicenseText_ContainsOpenFontLicenseAndCopyright
+              - NotoEmojiFonts_Collection_LicenseText_IsUpstreamLicenseFile
+
+          - id: Fonts-NotoEmojiFonts-Provenance
+            title: >-
+              The collection of the NotoEmojiFonts class shall return the provenance document, which names the version
+              and records one checksum line for the font file.
+            justification: |
+              The provenance makes the source of the font auditable and is the reference for its checksum.
+            tests:
               - NotoEmojiFonts_Collection_Provenance_ContainsVersionAndTheFontFile
 
           - id: Fonts-NotoEmojiFonts-Embedded
@@ -89,9 +132,10 @@ sections:
 
           - id: Fonts-NotoEmojiFonts-Initialization
             title: >-
-              The NotoEmojiFonts class shall create its face and its collection once, also when several threads access
-              it for the first time at the same moment, and shall return the same instances to all of them.
+              The NotoEmojiFonts class shall give every thread the same face and the same collection, complete, also
+              when several threads access it for the first time at the same moment.
             justification: |
               Callers must not need their own locking, and a half-built table must never be observed.
             tests:
               - NotoEmojiFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread
+              - NotoEmojiFonts_Collection_FirstAccess_ConcurrentThreadsCreateOnceAndShareInstances

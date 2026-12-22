@@ -1,4 +1,5 @@
 using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace OtsSoftwareTests;
 
@@ -15,6 +16,12 @@ public class NotoSansTests
     ///     The tables that every TrueType font with outlines must have.
     /// </summary>
     private static readonly string[] RequiredTables = { "cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp", "name", "OS/2" };
+
+    /// <summary>
+    ///     The SHA-256 checksum of the <c>OFL.txt</c> license file of the Noto Sans project (4,396 bytes), as the
+    ///     provenance document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a";
 
     /// <summary>
     ///     Validates that the face parses as an embeddable TrueType font with the expected family and style names.
@@ -114,6 +121,23 @@ public class NotoSansTests
             () => Assert.Contains("python -m fontTools.varLib.instancer \"NotoSans[wdth,wght].ttf\" wght=400 wdth=100 -o NotoSans-Regular.ttf --update-name-table", text, StringComparison.Ordinal),
             () => Assert.Contains("2984c575fdce412ee02b2baaba67672b9a9434d8", text, StringComparison.Ordinal),
             () => Assert.Contains("not bit for bit", text, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Validates that the license that ships is the <c>OFL.txt</c> file of the project byte for byte (including its
+    ///     line endings), and that the provenance document records its checksum.
+    /// </summary>
+    [Fact]
+    public void NotoSans_License_Bytes_MatchRecordedChecksum()
+    {
+        // Act: the bytes of the embedded license resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(NotoSansFonts).Assembly, "DemaConsulting.Fonts.NotoSans.License.txt");
+
+        // Assert: the size and checksum of the project file, and the same checksum in the provenance document
+        Assert.Multiple(
+            () => Assert.Equal(4396, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, NotoSansFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

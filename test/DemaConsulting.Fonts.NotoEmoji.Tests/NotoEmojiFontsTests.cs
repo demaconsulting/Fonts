@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace DemaConsulting.Fonts.NotoEmoji.Tests;
 
@@ -11,6 +13,25 @@ public class NotoEmojiFontsTests
     ///     The expected file name of the face.
     /// </summary>
     private const string ExpectedFileName = "NotoEmoji-Regular.ttf";
+
+    /// <summary>
+    ///     The SHA-256 checksum of the upstream <c>OFL.txt</c> file of Noto Emoji 3.006 (4,423 bytes), as the provenance
+    ///     document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "ab2dcc4de7edccb08a7e453bb88dd21bd3035fd5e8c9a2e977368b0ba3992281";
+
+    /// <summary>
+    ///     The tables that carry color: the layered color glyphs (COLR and its palette CPAL), the color bitmaps (CBDT and
+    ///     its locations CBLC, and sbix), and the color SVG documents (the tag is "SVG " with a trailing space). A
+    ///     monochrome font has none of them.
+    /// </summary>
+    private static readonly string[] ColorTables = { "COLR", "CPAL", "CBDT", "CBLC", "sbix", "SVG " };
+
+    /// <summary>
+    ///     The characters that the package promises: the cross mark (U+274C), the check mark button (U+2705), and the
+    ///     common emoji grinning face (U+1F600), thumbs up (U+1F44D), red heart (U+2764), and fire (U+1F525).
+    /// </summary>
+    private static readonly int[] PromisedCharacters = { 0x274C, 0x2705, 0x1F600, 0x1F44D, 0x2764, 0x1F525 };
 
     /// <summary>
     ///     Validates that the collection holds exactly the one face.
@@ -125,6 +146,100 @@ public class NotoEmojiFontsTests
     }
 
     /// <summary>
+    ///     Validates that the named face embeds a font file that maps each promised character to a glyph.
+    /// </summary>
+    [Fact]
+    public void NotoEmojiFonts_Faces_Coverage_NamedFaceCoversCrossCheckAndCommonEmoji()
+    {
+        // Arrange
+        var font = FontTestSupport.Read(NotoEmojiFonts.Regular);
+
+        // Act: the promised characters that the font does not map
+        var missing = PromisedCharacters.Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
+
+        // Assert: nothing is missing; as a negative control, the Latin letter A is not in the font
+        Assert.Multiple(
+            () => Assert.Empty(missing),
+            () => Assert.False(font.HasGlyph(0x41), "The font unexpectedly maps U+0041"));
+    }
+
+    /// <summary>
+    ///     Validates that the named face embeds a monochrome font file: it has outlines and none of the tables that
+    ///     carry color.
+    /// </summary>
+    [Fact]
+    public void NotoEmojiFonts_Faces_Monochrome_NamedFaceHasOutlinesAndNoColorTables()
+    {
+        // Arrange
+        var font = FontTestSupport.Read(NotoEmojiFonts.Regular);
+
+        // Act / Assert: the outlines are in the glyf table and none of the color tables is listed
+        Assert.Multiple(
+            () => Assert.True(font.HasTable("glyf"), "The font lacks the outlines"),
+            () => Assert.All(ColorTables, table => Assert.False(font.HasTable(table), "The font has the color table " + table)));
+    }
+
+    /// <summary>
+    ///     Validates that the bytes of the named face hash to the checksum that the provenance records, and that the
+    ///     checksum that the face reports is the same value.
+    /// </summary>
+    [Fact]
+    public void NotoEmojiFonts_Faces_Unmodified_NamedFaceMatchesProvenanceChecksum()
+    {
+        // Arrange: the checksums that the provenance document records, by file name
+        var recorded = FontTestSupport.ParseChecksums(NotoEmojiFonts.Collection.Provenance);
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Single(recorded),
+            () =>
+            {
+                Assert.True(recorded.TryGetValue(NotoEmojiFonts.Regular.FileName, out var expected), "The file is not in the provenance");
+                Assert.Equal(expected, FontTestSupport.Sha256Hex(NotoEmojiFonts.Regular.ReadAllBytes()));
+                Assert.Equal(expected, NotoEmojiFonts.Regular.Sha256);
+            });
+    }
+
+    /// <summary>
+    ///     Validates that the embedded license is the upstream <c>OFL.txt</c> file byte for byte, and that the
+    ///     provenance records its checksum.
+    /// </summary>
+    [Fact]
+    public void NotoEmojiFonts_Collection_LicenseText_IsUpstreamLicenseFile()
+    {
+        // Act: the bytes of the embedded resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(NotoEmojiFonts).Assembly, "DemaConsulting.Fonts.NotoEmoji.License.txt");
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(4423, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, NotoEmojiFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    ///     Validates that threads that make the first use of the class at the same moment all see the same, complete
+    ///     face and collection, created once.
+    /// </summary>
+    [Fact]
+    public void NotoEmojiFonts_Collection_FirstAccess_ConcurrentThreadsCreateOnceAndShareInstances()
+    {
+        // Act: sixteen threads read the collection of a fresh copy of the assembly at the same moment
+        var result = FirstAccessProbe.ReadStaticPropertyOnFirstAccess(typeof(NotoEmojiFonts), nameof(NotoEmojiFonts.Collection), 16);
+        var collection = Assert.IsAssignableFrom<FontCollection>(result.Values[0]);
+        var freshRegular = (FontFace?)result.FreshType.GetProperty(nameof(NotoEmojiFonts.Regular), BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+
+        // Assert: the copy was fresh, every thread got the same collection with the face of the documented file name,
+        // and the named property is the face of that collection (the face was created once)
+        Assert.Multiple(
+            () => Assert.NotEqual(typeof(NotoEmojiFonts), result.FreshType),
+            () => Assert.NotSame(NotoEmojiFonts.Collection, collection),
+            () => Assert.All(result.Values, value => Assert.Same(collection, value)),
+            () => Assert.Equal(new[] { ExpectedFileName }, collection.Faces.Select(face => face.FileName)),
+            () => Assert.Same(collection.Faces[0], freshRegular));
+    }
+
+    /// <summary>
     ///     Validates that concurrent first access to the static members returns the same instances on every thread.
     /// </summary>
     [Fact]
@@ -141,7 +256,7 @@ public class NotoEmojiFontsTests
         {
             Assert.Same(NotoEmojiFonts.Collection, result.Collection);
             Assert.Same(NotoEmojiFonts.Regular, result.Regular);
-            Assert.Same(NotoEmojiFonts.Collection.LicenseText, result.LicenseText);
+            Assert.Equal(NotoEmojiFonts.Collection.LicenseText, result.LicenseText);
         });
     }
 }

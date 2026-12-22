@@ -47,8 +47,8 @@ evidence for every operating system and runtime (the platform requirements link 
 
 **Test**: `Fonts_SystemIntegration_OpenFace_ReturnsReadOnlyStreamOfEmbeddedBytes`
 
-Opens a face twice, asserts that the stream cannot be written, that the two streams are different objects, and that the
-bytes equal the embedded sample content.
+Opens a face twice, asserts that the stream is seekable and cannot be written, that the two streams are different
+objects, and that the bytes equal the embedded sample content.
 
 ### Integration: Face Digest Describes Embedded Bytes
 
@@ -75,14 +75,16 @@ Reads the license text and the provenance document of the collection and asserts
 **Test**: `Fonts_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults`
 
 Runs sixteen tasks that each find a face, read its checksum, and read the license text of one collection; asserts that
-all see the same face instance, the same checksum, and the same license string instance.
+all see the same face instance, the same checksum, and the same complete license text (equal text; the identity of the
+string is not part of the contract).
 
 ### Integration: Missing Resource
 
 **Test**: `Fonts_SystemIntegration_MissingResource_ThrowsInvalidOperationException`
 
-Builds a face and a collection that name resources that do not exist and asserts that opening the face and reading the
-license text and the provenance throw `InvalidOperationException`.
+Builds a face and a collection that name resources that do not exist and asserts that opening the face, reading its
+length, and reading the license text and the provenance throw `InvalidOperationException`, and that each message
+contains the name of the missing resource.
 
 ### Validation: Null Arguments
 
@@ -90,6 +92,13 @@ license text and the provenance throw `InvalidOperationException`.
 
 Asserts that the `FontFace` constructor, the `FontCollection` constructor, and `Find` reject null arguments with
 `ArgumentNullException`.
+
+### Validation: Empty and Invalid Arguments
+
+**Test**: `Fonts_SystemValidation_EmptyAndInvalidArguments_AreRejected`
+
+Asserts that empty string arguments of both constructors, an empty list of faces, a list that contains a null face, two
+faces of the same family and style, and an empty family passed to `Find` are rejected with `ArgumentException`.
 
 ### Package: No Font Data
 
@@ -112,6 +121,6 @@ compatibility.
 
 ## Acceptance Criteria
 
-A system-level test run passes when all eight scenarios above pass without error or exception beyond those explicitly
+A system-level test run passes when all nine scenarios above pass without error or exception beyond those explicitly
 asserted, and the package assertion passes. Any unexpected exception, wrong exception type, or wrong return value
 constitutes a failure.

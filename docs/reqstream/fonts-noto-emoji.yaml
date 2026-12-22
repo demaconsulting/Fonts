@@ -2,7 +2,8 @@
 # Software System Requirements for FontsNotoEmoji (the Noto Emoji font package, DemaConsulting.Fonts.NotoEmoji)
 #
 # These requirements describe the externally visible behavior of the Noto Emoji font package from the perspective of its
-# consumers, without specifying implementation details.
+# consumers, without specifying implementation details. Each requirement states one criterion that a test or an
+# assertion on the package can check on its own.
 
 sections:
   - title: FontsNotoEmoji Requirements
@@ -15,31 +16,43 @@ sections:
           lets them use the package as their only source of the monochrome Noto emoji font.
         children:
           - Fonts-NotoEmojiFonts-Faces
+          - Fonts-NotoEmojiFonts-Style
+          - Fonts-NotoEmojiFonts-FileNames
         tests:
           - FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace
 
       - id: Fonts-NotoEmoji-NamedFaces
-        title: >-
-          The package shall expose the face as a named static member and shall find the same face in the collection by
-          family and style.
+        title: The package shall expose the face as a named static member.
         tags: [system]
         justification: |
-          A named face gives consumers compile-time access without resource names, and the collection lookup lets them
-          choose a face by family at run time; both must return the same object.
+          A named face gives consumers compile-time access without resource names; it must be the face of the
+          collection, so that both ways to reach the face give the same object.
         children:
           - Fonts-NotoEmojiFonts-NamedFaces
         tests:
           - FontsNotoEmoji_SystemIntegration_NamedFace_IsFaceOfTheCollection
+
+      - id: Fonts-NotoEmoji-Find
+        title: >-
+          The collection shall find the face by family (ignoring case) and exact style, and shall report that no face
+          exists for a family or a style that is not in the package.
+        tags: [system]
+        justification: |
+          The collection lookup lets consumers choose a face by family at run time and tells them exactly which faces
+          exist, so that they never draw with a substituted style or family.
+        children:
+          - Fonts-NotoEmojiFonts-Find
+        tests:
           - FontsNotoEmoji_SystemIntegration_Find_ReturnsMatchingFace
 
       - id: Fonts-NotoEmoji-FontData
         title: >-
-          The package shall provide the font file as a valid TrueType font that is embedded in the package assembly and
-          is readable through the face of the font.
+          The package shall provide the font file of the face, through the face, as a valid TrueType font with the
+          required tables and the family and style of the face.
         tags: [system]
         justification: |
-          Consumers parse, measure, subset, and embed the font file; a face whose file were missing or not a TrueType
-          font would fail only when it is first drawn.
+          Consumers parse, measure, subset, and embed the font file; a face whose file were missing or not a valid
+          TrueType font of the promised family and style would fail only when it is first drawn.
         children:
           - Fonts-NotoEmojiFonts-Embedded
         tests:
@@ -55,6 +68,8 @@ sections:
           characters are the minimum that they use.
         children:
           - Fonts-NotoEmojiFonts-Coverage
+        tests:
+          - FontsNotoEmoji_SystemIntegration_Coverage_FaceCoversCrossCheckAndCommonEmoji
 
       - id: Fonts-NotoEmoji-Monochrome
         title: >-
@@ -66,37 +81,52 @@ sections:
           would need a color-capable renderer and would not follow the text color.
         children:
           - Fonts-NotoEmojiFonts-Monochrome
+        tests:
+          - FontsNotoEmoji_SystemIntegration_Monochrome_FaceHasOutlinesAndNoColorTables
 
       - id: Fonts-NotoEmoji-Unmodified
         title: >-
-          The package shall provide the font unmodified: the SHA-256 checksum of the embedded font file shall equal the
-          checksum of the upstream file recorded in the provenance document.
+          The package shall provide the font unmodified: the SHA-256 checksum of the font file shall equal the checksum
+          of the upstream file recorded in the provenance document.
         tags: [system]
         justification: |
           Consumers must be able to prove that they redistribute the upstream font; the recorded checksum is that proof.
         children:
           - Fonts-NotoEmojiFonts-Unmodified
         tests:
+          - FontsNotoEmoji_SystemIntegration_Unmodified_FaceMatchesProvenanceChecksum
           - FontsNotoEmoji_SystemIntegration_Provenance_ListsEveryFontFile
 
-      - id: Fonts-NotoEmoji-License
+      - id: Fonts-NotoEmoji-LicenseText
         title: >-
-          The package shall provide the license text of the font (the SIL Open Font License 1.1 with the copyright
-          notice) and the provenance document, from the collection and as files in the package.
+          The collection shall return the license text of the font, the SIL Open Font License 1.1 with the copyright
+          notice, exactly as the upstream project publishes it.
         tags: [system]
         justification: |
-          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts; the
-          provenance document makes the source of the font auditable.
+          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts,
+          and an altered text would not be the license that the font is published under.
         children:
-          - Fonts-NotoEmojiFonts-Collection
+          - Fonts-NotoEmojiFonts-LicenseText
         tests:
           - FontsNotoEmoji_SystemIntegration_LicenseText_IsOpenFontLicense
-          - FontsNotoEmojiPackage_NuGetPackageContents
+
+      - id: Fonts-NotoEmoji-Provenance
+        title: >-
+          The collection shall return the provenance document of the font, which names the source and the version and
+          records the SHA-256 checksum of the font file.
+        tags: [system]
+        justification: |
+          The provenance document makes the source of the font auditable and is the reference for the checksum that
+          proves the font unmodified.
+        children:
+          - Fonts-NotoEmojiFonts-Provenance
+        tests:
+          - FontsNotoEmoji_SystemIntegration_Provenance_ListsEveryFontFile
 
       - id: Fonts-NotoEmoji-ThreadSafe
         title: >-
-          The package shall be safe to use from several threads at once, creating its face and its collection once and
-          returning the same instances to every thread.
+          The package shall be safe to use from several threads at once and shall give every thread the same face and
+          the same collection, also when several threads make the first use of the package at the same moment.
         tags: [system]
         justification: |
           Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
@@ -105,16 +135,49 @@ sections:
           - Fonts-NotoEmojiFonts-Initialization
         tests:
           - FontsNotoEmoji_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults
+          - FontsNotoEmoji_SystemIntegration_FirstAccess_ConcurrentThreadsSeeSameCollection
 
-      - id: Fonts-NotoEmoji-Package
-        title: >-
-          The package shall embed the font in its single netstandard2.0 assembly, contain no loose font file, ship the
-          license and provenance as files under licenses/, declare the license expression OFL-1.1-no-RFN, and depend
-          on the core library of the same version.
+      - id: Fonts-NotoEmoji-PackageEmbedded
+        title: The package shall embed the font in its single netstandard2.0 assembly.
         tags: [system]
         justification: |
-          Embedding the font once keeps the package small and independent of the target framework; the shipped license
-          files and the declared license satisfy the license conditions, and the dependency on the core library of the
-          same release keeps the font packages and the core API compatible.
+          Embedding the font once keeps the package small and independent of the target framework: the font would be
+          embedded once per target framework otherwise.
+        tests:
+          - FontsNotoEmojiPackage_NuGetPackageContents
+
+      - id: Fonts-NotoEmoji-PackageNoLooseFonts
+        title: The package shall contain no loose font file.
+        tags: [system]
+        justification: |
+          The font is read from the assembly; a second, loose copy would double the size of the package and could
+          differ from the embedded one.
+        tests:
+          - FontsNotoEmojiPackage_NuGetPackageContents
+
+      - id: Fonts-NotoEmoji-PackageLicenseFiles
+        title: >-
+          The package shall ship the license text and the provenance document as files under licenses/.
+        tags: [system]
+        justification: |
+          The license conditions are met by shipping the license text and the copyright notice with the font, and the
+          files can be read without loading the assembly.
+        tests:
+          - FontsNotoEmojiPackage_NuGetPackageContents
+
+      - id: Fonts-NotoEmoji-PackageLicenseExpression
+        title: The package shall declare the license expression OFL-1.1-no-RFN.
+        tags: [system]
+        justification: |
+          Package managers and compliance tools read the declared license; the Noto Emoji font states no Reserved Font
+          Name, so the precise SPDX identifier is OFL-1.1-no-RFN.
+        tests:
+          - FontsNotoEmojiPackage_NuGetPackageContents
+
+      - id: Fonts-NotoEmoji-PackageDependency
+        title: The package shall depend on the core library DemaConsulting.Fonts of the same version.
+        tags: [system]
+        justification: |
+          The dependency on the core library of the same release keeps the font packages and the core API compatible.
         tests:
           - FontsNotoEmojiPackage_NuGetPackageContents

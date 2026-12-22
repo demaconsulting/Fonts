@@ -22,14 +22,16 @@ test project.
 All scenarios below pass on every target framework. A face that is not a valid TrueType font, that has a color table,
 whose family or style names do not match the face, whose embedding permission forbids embedding, that lacks a required
 table or a promised character, whose weight or style flags do not match its name, whose SHA-256 differs from the
-provenance document, or a license text that is not the SIL Open Font License is a failure.
+provenance document, a license text that is not the SIL Open Font License, or a license file whose bytes differ from the
+upstream checksum is a failure.
 
 ### Test Scenarios
 
-- `NotoEmoji_Load_EachFace_ParsesAsEmbeddableTrueType` (`Fonts-OTS-NotoEmoji-Faces`): the face parses as a TrueType font
-  with the nine required tables (`cmap`, `glyf`, `head`, `hhea`, `hmtx`, `loca`, `maxp`, `name`, `OS/2`), a positive
-  units-per-em, the family name of the face and the style name Regular, and the embedding permission 0 (installable
-  embedding).
+- `NotoEmoji_Load_EachFace_ParsesAsEmbeddableTrueType` (`Fonts-OTS-NotoEmoji-Faces`, `Fonts-OTS-NotoEmoji-Names`, and
+  `Fonts-OTS-NotoEmoji-Embedding`): the face parses as a TrueType font with the nine required tables (`cmap`, `glyf`,
+  `head`, `hhea`, `hmtx`, `loca`, `maxp`, `name`, `OS/2`) and a positive units-per-em (the faces requirement), the
+  family name of the face and the style name Regular (the names requirement), and the embedding permission 0,
+  installable embedding (the embedding requirement).
 - `NotoEmoji_Load_EachFace_StyleMatchesFaceFlags` (`Fonts-OTS-NotoEmoji-Style`): weight class 400, and the `head`
   macStyle and `OS/2` selection bold and italic bits are clear.
 - `NotoEmoji_Load_EachFace_HasNoColorTables` (`Fonts-OTS-NotoEmoji-Monochrome`): the table directory lists the `glyf`
@@ -41,6 +43,11 @@ provenance document, or a license text that is not the SIL Open Font License is 
   document records one checksum and the SHA-256 of the embedded face equals its recorded value.
 - `NotoEmoji_License_Text_IsOpenFontLicenseWithCopyrightNotice` (`Fonts-OTS-NotoEmoji-License`): the license text
   contains the SIL Open Font License 1.1 header and conditions and the copyright notice of Google LLC.
+- `NotoEmoji_License_Bytes_MatchRecordedChecksum` (`Fonts-OTS-NotoEmoji-LicenseUnmodified`): the bytes of the embedded
+  license resource (read without text decoding, so the line endings count) are 4,423 bytes, their SHA-256 checksum is
+  that of the upstream `OFL.txt` file (`ab2dcc4d...a992281`), and the provenance document records the same checksum. The
+  same file is packed under `licenses/`; the FileAssert package assertion checks the packed copies for the exact
+  upstream size and content (FileAssert has no checksum rule).
 
 The packed `licenses/` files and the absence of loose font files are checked by the FileAssert package assertion
 (`FontsNotoEmojiPackage_NuGetPackageContents`), not by these tests.

@@ -14,11 +14,29 @@ sections:
         requirements:
           - id: Fonts-OTS-NotoEmoji-Faces
             title: >-
-              The Noto Emoji font shall provide the Regular face as a valid TrueType font with the required tables,
-              whose family and style names match the face and whose embedding permission allows embedding.
+              The Noto Emoji font shall provide the Regular face as a valid TrueType font with the required tables.
             justification: |
-              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face, an
-              invalid font, a mislabeled face, or a font that forbids embedding would fail or draw the wrong face.
+              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face or
+              an invalid font would fail or draw the wrong face.
+            tags: [ots]
+            tests:
+              - NotoEmoji_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoEmoji-Names
+            title: >-
+              The family name and the style name that the Noto Emoji face reports shall match the family and the style
+              of the face.
+            justification: |
+              Renderers and tools that read the names of a font would otherwise show or select a mislabeled face.
+            tags: [ots]
+            tests:
+              - NotoEmoji_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoEmoji-Embedding
+            title: The embedding permission of the Noto Emoji face shall allow embedding.
+            justification: |
+              PrintMark and CanvasNet embed and subset the font in the documents that they write; a font that forbids
+              embedding could not be used for that.
             tags: [ots]
             tests:
               - NotoEmoji_Load_EachFace_ParsesAsEmbeddableTrueType
@@ -75,3 +93,14 @@ sections:
             tags: [ots]
             tests:
               - NotoEmoji_License_Text_IsOpenFontLicenseWithCopyrightNotice
+
+          - id: Fonts-OTS-NotoEmoji-LicenseUnmodified
+            title: >-
+              The Noto Emoji license file that ships shall be byte-identical to the upstream OFL.txt file, whose SHA-256
+              checksum the provenance document records.
+            justification: |
+              A license text that merely contains the expected phrases could still have been altered; the recorded
+              checksum proves that the license that ships is the one that the font is published under.
+            tags: [ots]
+            tests:
+              - NotoEmoji_License_Bytes_MatchRecordedChecksum

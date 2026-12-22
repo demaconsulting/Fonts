@@ -75,4 +75,9 @@
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSans\DemaConsulting.Fonts.NotoSans.csproj" />
   </ItemGroup>
 
+  <!-- Shared test support (the minimal TrueType reader, the checksum helpers, and the first-access probe) -->
+  <ItemGroup>
+    <Compile Include="..\TestSupport\*.cs" Link="TestSupport\%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

@@ -18,6 +18,7 @@ data, rather than requiring reviewers to open the SARIF file separately.
 
 SarifMark is invoked as a `dotnet tool` (`dotnet sarifmark`) from `.github/workflows/build.yaml`
 after the CodeQL scanning step, both to generate `docs/code_quality/generated/codeql-quality.md`
-and to enforce a clean result. It is a stateless CLI invocation — each run reads a SARIF file,
+and to enforce a clean result (`--enforce`, with the findings in `obj/` and `bin/` excluded as build output). It is a
+stateless CLI invocation — each run reads a SARIF file,
 writes its markdown report or returns an exit code, and exits; there is no initialization,
 configuration object, or disposal step.

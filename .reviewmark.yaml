@@ -135,6 +135,7 @@ reviews:
   - id: FontsLiberation-Architecture
     title: Review that FontsLiberation Architecture Satisfies Requirements
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "README.md"
       - "docs/user_guide/**/*.md"
     paths:
@@ -180,6 +181,7 @@ reviews:
   - id: FontsLiberation-LiberationFonts
     title: Review that FontsLiberation LiberationFonts Implementation is Correct
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "docs/design/fonts-liberation.md"
       - "docs/reqstream/fonts-liberation.yaml"
     paths:
@@ -194,6 +196,7 @@ reviews:
   - id: FontsNotoEmoji-Architecture
     title: Review that FontsNotoEmoji Architecture Satisfies Requirements
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "README.md"
       - "docs/user_guide/**/*.md"
     paths:
@@ -239,6 +242,7 @@ reviews:
   - id: FontsNotoEmoji-NotoEmojiFonts
     title: Review that FontsNotoEmoji NotoEmojiFonts Implementation is Correct
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "docs/design/fonts-noto-emoji.md"
       - "docs/reqstream/fonts-noto-emoji.yaml"
     paths:
@@ -253,6 +257,7 @@ reviews:
   - id: FontsNotoMath-Architecture
     title: Review that FontsNotoMath Architecture Satisfies Requirements
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "README.md"
       - "docs/user_guide/**/*.md"
     paths:
@@ -298,6 +303,7 @@ reviews:
   - id: FontsNotoMath-NotoMathFonts
     title: Review that FontsNotoMath NotoMathFonts Implementation is Correct
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "docs/design/fonts-noto-math.md"
       - "docs/reqstream/fonts-noto-math.yaml"
     paths:
@@ -312,6 +318,7 @@ reviews:
   - id: FontsNotoSans-Architecture
     title: Review that FontsNotoSans Architecture Satisfies Requirements
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "README.md"
       - "docs/user_guide/**/*.md"
     paths:
@@ -357,6 +364,7 @@ reviews:
   - id: FontsNotoSans-NotoSansFonts
     title: Review that FontsNotoSans NotoSansFonts Implementation is Correct
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "docs/design/fonts-noto-sans.md"
       - "docs/reqstream/fonts-noto-sans.yaml"
     paths:
@@ -371,6 +379,7 @@ reviews:
   - id: FontsNotoSymbols-Architecture
     title: Review that FontsNotoSymbols Architecture Satisfies Requirements
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "README.md"
       - "docs/user_guide/**/*.md"
     paths:
@@ -416,6 +425,7 @@ reviews:
   - id: FontsNotoSymbols-NotoSymbolsFonts
     title: Review that FontsNotoSymbols NotoSymbolsFonts Implementation is Correct
     context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
       - "docs/design/fonts-noto-symbols.md"
       - "docs/reqstream/fonts-noto-symbols.yaml"
     paths:
@@ -434,15 +444,15 @@ reviews:
       - "docs/design/ots/liberation-fonts.md"                       # OTS integration design
       - "docs/verification/ots/liberation-fonts.md"                 # OTS verification
       - "test/OtsSoftwareTests/LiberationFontsTests.cs"             # OTS integration tests
-      - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
-      - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+      - "test/TestSupport/TrueTypeReader.cs"                        # minimal TrueType reader (shared test support)
+      - "test/TestSupport/FontTestSupport.cs"                       # provenance parser and reader helper (shared)
+      - "test/TestSupport/FirstAccessProbe.cs"                      # first-access concurrency probe (shared)
 
   # OTS-NotoEmoji Review (one per OTS item): the runtime OTS font file
   - id: OTS-NotoEmoji
     title: Review that NotoEmoji Provides Required Functionality
     context:
-      - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
-      - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
     paths:
       - "docs/reqstream/ots/noto-emoji.yaml"                        # OTS requirements
       - "docs/design/ots/noto-emoji.md"                             # OTS integration design
@@ -453,8 +463,7 @@ reviews:
   - id: OTS-NotoSansMath
     title: Review that NotoSansMath Provides Required Functionality
     context:
-      - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
-      - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
     paths:
       - "docs/reqstream/ots/noto-sans-math.yaml"                    # OTS requirements
       - "docs/design/ots/noto-sans-math.md"                         # OTS integration design
@@ -465,8 +474,7 @@ reviews:
   - id: OTS-NotoSans
     title: Review that NotoSans Provides Required Functionality
     context:
-      - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
-      - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
     paths:
       - "docs/reqstream/ots/noto-sans.yaml"                         # OTS requirements
       - "docs/design/ots/noto-sans.md"                              # OTS integration design
@@ -477,8 +485,7 @@ reviews:
   - id: OTS-NotoSansSymbols
     title: Review that NotoSansSymbols Provides Required Functionality
     context:
-      - "test/OtsSoftwareTests/TrueTypeReader.cs"                   # minimal TrueType reader used by the OTS tests
-      - "test/OtsSoftwareTests/FontTestSupport.cs"                  # provenance parser and reader helper
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
     paths:
       - "docs/reqstream/ots/noto-sans-symbols.yaml"                 # OTS requirements
       - "docs/design/ots/noto-sans-symbols.md"                      # OTS integration design

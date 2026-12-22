@@ -2,7 +2,8 @@
 # Software System Requirements for FontsNotoSymbols (the Noto Symbols font package, DemaConsulting.Fonts.NotoSymbols)
 #
 # These requirements describe the externally visible behavior of the Noto Symbols font package from the perspective of
-# its consumers, without specifying implementation details.
+# its consumers, without specifying implementation details. Each requirement states one criterion that a test or an
+# assertion on the package can check on its own.
 
 sections:
   - title: FontsNotoSymbols Requirements
@@ -17,31 +18,43 @@ sections:
           that lets them use the package as their only source of the Noto symbol fonts.
         children:
           - Fonts-NotoSymbolsFonts-Faces
+          - Fonts-NotoSymbolsFonts-Style
+          - Fonts-NotoSymbolsFonts-FileNames
         tests:
           - FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces
 
       - id: Fonts-NotoSymbols-NamedFaces
-        title: >-
-          The package shall expose each face as a named static member and shall find the same face in the collection by
-          family and style.
+        title: The package shall expose each of the two faces as a named static member.
         tags: [system]
         justification: |
-          Named faces give consumers compile-time access without resource names, and the collection lookup lets them
-          choose a face by family at run time; both must return the same objects.
+          Named faces give consumers compile-time access without resource names; they must be the faces of the
+          collection, so that both ways to reach a face give the same object.
         children:
           - Fonts-NotoSymbolsFonts-NamedFaces
         tests:
           - FontsNotoSymbols_SystemIntegration_NamedFaces_AreFacesOfTheCollection
+
+      - id: Fonts-NotoSymbols-Find
+        title: >-
+          The collection shall find a face by family (ignoring case) and exact style, and shall report that no face
+          exists for a family or a style that is not in the package.
+        tags: [system]
+        justification: |
+          The collection lookup lets consumers choose a face by family at run time and tells them exactly which faces
+          exist, so that they never draw with a substituted style or family.
+        children:
+          - Fonts-NotoSymbolsFonts-Find
+        tests:
           - FontsNotoSymbols_SystemIntegration_Find_ReturnsMatchingFace
 
       - id: Fonts-NotoSymbols-FontData
         title: >-
-          The package shall provide the font files as valid TrueType fonts that are embedded in the package assembly and
-          are readable through the face of each font.
+          The package shall provide the font file of each face, through the face, as a valid TrueType font with the
+          required tables and the family and style of the face.
         tags: [system]
         justification: |
-          Consumers parse, measure, subset, and embed the font files; a face whose file were missing or not a TrueType
-          font would fail only when it is first drawn.
+          Consumers parse, measure, subset, and embed the font files; a face whose file were missing or not a valid
+          TrueType font of the promised family and style would fail only when it is first drawn.
         children:
           - Fonts-NotoSymbolsFonts-Embedded
         tests:
@@ -58,11 +71,13 @@ sections:
           face.
         children:
           - Fonts-NotoSymbolsFonts-Coverage
+        tests:
+          - FontsNotoSymbols_SystemIntegration_Coverage_CollectionCoversCheckMarksWarningAndBallotBoxes
 
       - id: Fonts-NotoSymbols-Unmodified
         title: >-
-          The package shall provide the fonts unmodified: the SHA-256 checksum of each embedded font file shall equal
-          the checksum of the upstream release recorded in the provenance document.
+          The package shall provide the fonts unmodified: the SHA-256 checksum of each font file shall equal the
+          checksum of the upstream release recorded in the provenance document.
         tags: [system]
         justification: |
           Consumers must be able to prove that they redistribute the upstream fonts; the recorded checksums are that
@@ -70,26 +85,39 @@ sections:
         children:
           - Fonts-NotoSymbolsFonts-Unmodified
         tests:
+          - FontsNotoSymbols_SystemIntegration_Unmodified_EveryFaceMatchesProvenanceChecksum
           - FontsNotoSymbols_SystemIntegration_Provenance_ListsEveryFontFile
 
-      - id: Fonts-NotoSymbols-License
+      - id: Fonts-NotoSymbols-LicenseText
         title: >-
-          The package shall provide the license text of the fonts (the SIL Open Font License 1.1 with the copyright
-          notice) and the provenance document, from the collection and as files in the package.
+          The collection shall return the license text of the fonts, the SIL Open Font License 1.1 with the copyright
+          notice, exactly as the upstream project publishes it.
         tags: [system]
         justification: |
-          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts; the
-          provenance document makes the source of every font auditable.
+          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts,
+          and an altered text would not be the license that the fonts are published under.
         children:
-          - Fonts-NotoSymbolsFonts-Collection
+          - Fonts-NotoSymbolsFonts-LicenseText
         tests:
           - FontsNotoSymbols_SystemIntegration_LicenseText_IsOpenFontLicense
-          - FontsNotoSymbolsPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSymbols-Provenance
+        title: >-
+          The collection shall return the provenance document of the fonts, which names the source and the versions and
+          records the SHA-256 checksum of every font file.
+        tags: [system]
+        justification: |
+          The provenance document makes the source of every font auditable and is the reference for the checksums that
+          prove the fonts unmodified.
+        children:
+          - Fonts-NotoSymbolsFonts-Provenance
+        tests:
+          - FontsNotoSymbols_SystemIntegration_Provenance_ListsEveryFontFile
 
       - id: Fonts-NotoSymbols-ThreadSafe
         title: >-
-          The package shall be safe to use from several threads at once, creating its faces and its collection once and
-          returning the same instances to every thread.
+          The package shall be safe to use from several threads at once and shall give every thread the same faces and
+          the same collection, also when several threads make the first use of the package at the same moment.
         tags: [system]
         justification: |
           Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
@@ -98,16 +126,48 @@ sections:
           - Fonts-NotoSymbolsFonts-Initialization
         tests:
           - FontsNotoSymbols_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults
+          - FontsNotoSymbols_SystemIntegration_FirstAccess_ConcurrentThreadsSeeSameCollection
 
-      - id: Fonts-NotoSymbols-Package
-        title: >-
-          The package shall embed the fonts in its single netstandard2.0 assembly, contain no loose font file, ship the
-          license and provenance as files under licenses/, declare the license expression OFL-1.1-no-RFN, and depend
-          on the core library of the same version.
+      - id: Fonts-NotoSymbols-PackageEmbedded
+        title: The package shall embed the fonts in its single netstandard2.0 assembly.
         tags: [system]
         justification: |
-          Embedding the fonts once keeps the package small and independent of the target framework; the shipped license
-          files and the declared license satisfy the license conditions, and the dependency on the core library of the
-          same release keeps the font packages and the core API compatible.
+          Embedding the fonts once keeps the package small and independent of the target framework.
+        tests:
+          - FontsNotoSymbolsPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSymbols-PackageNoLooseFonts
+        title: The package shall contain no loose font file.
+        tags: [system]
+        justification: |
+          The fonts are read from the assembly; a second, loose copy would double the size of the package and could
+          differ from the embedded one.
+        tests:
+          - FontsNotoSymbolsPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSymbols-PackageLicenseFiles
+        title: >-
+          The package shall ship the license text and the provenance document as files under licenses/.
+        tags: [system]
+        justification: |
+          The license conditions are met by shipping the license text and the copyright notice with the fonts, and the
+          files can be read without loading the assembly.
+        tests:
+          - FontsNotoSymbolsPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSymbols-PackageLicenseExpression
+        title: The package shall declare the license expression OFL-1.1-no-RFN.
+        tags: [system]
+        justification: |
+          Package managers and compliance tools read the declared license; the Noto fonts state no Reserved Font Name,
+          so the precise SPDX identifier is OFL-1.1-no-RFN.
+        tests:
+          - FontsNotoSymbolsPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSymbols-PackageDependency
+        title: The package shall depend on the core library DemaConsulting.Fonts of the same version.
+        tags: [system]
+        justification: |
+          The dependency on the core library of the same release keeps the font packages and the core API compatible.
         tests:
           - FontsNotoSymbolsPackage_NuGetPackageContents

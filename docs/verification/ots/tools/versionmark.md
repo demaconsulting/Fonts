@@ -12,8 +12,11 @@ VersionMark executed without error.
 ### Verification Approach
 
 VersionMark is verified by two complementary layers of evidence. First, the CI pipeline runs
-`versionmark --validate --results *.trx` in each build job, exercising VersionMark's built-in
-self-validation suite and recording results for ReqStream.
+`versionmark --validate --results <file>` in each job that uses VersionMark, with an explicit result file for each job:
+`artifacts/versionmark-self-validation-quality.trx` in the quality-checks job,
+`artifacts/versionmark-self-validation-${{ matrix.os }}.trx` in each build job (one per operating system), and
+`artifacts/versionmark-self-validation.trx` in the build-docs job. The self-validation suite and the recorded results
+feed ReqStream.
 
 Second, each CI job runs `versionmark --capture` to collect tool-version JSON files, and the
 build-docs job runs `versionmark --publish` to produce

@@ -2,7 +2,8 @@
 # Software System Requirements for FontsNotoSans (the Noto Sans font package, DemaConsulting.Fonts.NotoSans)
 #
 # These requirements describe the externally visible behavior of the Noto Sans font package from the perspective of its
-# consumers, without specifying implementation details.
+# consumers, without specifying implementation details. Each requirement states one criterion that a test or an
+# assertion on the package can check on its own.
 
 sections:
   - title: FontsNotoSans Requirements
@@ -15,31 +16,43 @@ sections:
           lets them use the package as their only source of the Noto Sans font.
         children:
           - Fonts-NotoSansFonts-Faces
+          - Fonts-NotoSansFonts-Style
+          - Fonts-NotoSansFonts-FileNames
         tests:
           - FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace
 
       - id: Fonts-NotoSans-NamedFaces
-        title: >-
-          The package shall expose the face as a named static member and shall find the same face in the collection by
-          family and style.
+        title: The package shall expose the face as a named static member.
         tags: [system]
         justification: |
-          A named face gives consumers compile-time access without resource names, and the collection lookup lets them
-          choose a face by family at run time; both must return the same object.
+          A named face gives consumers compile-time access without resource names; it must be the face of the
+          collection, so that both ways to reach the face give the same object.
         children:
           - Fonts-NotoSansFonts-NamedFaces
         tests:
           - FontsNotoSans_SystemIntegration_NamedFace_IsFaceOfTheCollection
+
+      - id: Fonts-NotoSans-Find
+        title: >-
+          The collection shall find the face by family (ignoring case) and exact style, and shall report that no face
+          exists for a family or a style that is not in the package.
+        tags: [system]
+        justification: |
+          The collection lookup lets consumers choose a face by family at run time and tells them exactly which faces
+          exist, so that they never draw with a substituted style or family.
+        children:
+          - Fonts-NotoSansFonts-Find
+        tests:
           - FontsNotoSans_SystemIntegration_Find_ReturnsMatchingFace
 
       - id: Fonts-NotoSans-FontData
         title: >-
-          The package shall provide the font file as a valid TrueType font that is embedded in the package assembly and
-          is readable through the face of the font.
+          The package shall provide the font file of the face, through the face, as a valid TrueType font with the
+          required tables and the family and style of the face.
         tags: [system]
         justification: |
-          Consumers parse, measure, subset, and embed the font file; a face whose file were missing or not a TrueType
-          font would fail only when it is first drawn.
+          Consumers parse, measure, subset, and embed the font file; a face whose file were missing or not a valid
+          TrueType font of the promised family and style would fail only when it is first drawn.
         children:
           - Fonts-NotoSansFonts-Embedded
         tests:
@@ -53,6 +66,8 @@ sections:
           on from a text font.
         children:
           - Fonts-NotoSansFonts-Coverage
+        tests:
+          - FontsNotoSans_SystemIntegration_Coverage_TheFaceCoversPrintableAscii
 
       - id: Fonts-NotoSans-Checksum
         title: >-
@@ -65,7 +80,21 @@ sections:
         children:
           - Fonts-NotoSansFonts-Checksum
         tests:
+          - FontsNotoSans_SystemIntegration_Checksum_TheFaceMatchesProvenanceChecksum
           - FontsNotoSans_SystemIntegration_Provenance_ListsEveryFontFile
+
+      - id: Fonts-NotoSans-StaticInstance
+        title: >-
+          The font file of the package shall be a static instance of the upstream variable font: it shall have none of
+          the variation tables (fvar, gvar, avar, and HVAR) and shall have the weight class 400.
+        tags: [system]
+        justification: |
+          Consumers use the face as a static font; a variable font that they cannot use as a static face, or an
+          instance of another weight, would draw the wrong text.
+        children:
+          - Fonts-NotoSansFonts-StaticInstance
+        tests:
+          - FontsNotoSans_SystemIntegration_StaticInstance_TheFaceHasNoVariationTables
 
       - id: Fonts-NotoSans-Derivation
         title: >-
@@ -78,25 +107,39 @@ sections:
           verifiable statement of how it was made.
         children:
           - Fonts-NotoSansFonts-Derivation
+        tests:
+          - FontsNotoSans_SystemIntegration_Derivation_ProvenanceDisclosesInstancing
 
-      - id: Fonts-NotoSans-License
+      - id: Fonts-NotoSans-LicenseText
         title: >-
-          The package shall provide the license text of the font (the SIL Open Font License 1.1 with the copyright
-          notice) and the provenance document, from the collection and as files in the package.
+          The collection shall return the license text of the font, the SIL Open Font License 1.1 with the copyright
+          notice, exactly as the upstream project publishes it.
         tags: [system]
         justification: |
-          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts; the
-          provenance document makes the source of the font auditable.
+          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts,
+          and an altered text would not be the license that the font is published under.
         children:
-          - Fonts-NotoSansFonts-Collection
+          - Fonts-NotoSansFonts-LicenseText
         tests:
           - FontsNotoSans_SystemIntegration_LicenseText_IsOpenFontLicense
-          - FontsNotoSansPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSans-Provenance
+        title: >-
+          The collection shall return the provenance document of the font, which names the source and the version and
+          records the SHA-256 checksum of the font file.
+        tags: [system]
+        justification: |
+          The provenance document makes the source of the font auditable and is the reference for the checksum that
+          identifies the file that ships.
+        children:
+          - Fonts-NotoSansFonts-Provenance
+        tests:
+          - FontsNotoSans_SystemIntegration_Provenance_ListsEveryFontFile
 
       - id: Fonts-NotoSans-ThreadSafe
         title: >-
-          The package shall be safe to use from several threads at once, creating its face and its collection once and
-          returning the same instances to every thread.
+          The package shall be safe to use from several threads at once and shall give every thread the same face and
+          the same collection, also when several threads make the first use of the package at the same moment.
         tags: [system]
         justification: |
           Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
@@ -105,16 +148,48 @@ sections:
           - Fonts-NotoSansFonts-Initialization
         tests:
           - FontsNotoSans_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults
+          - FontsNotoSans_SystemIntegration_FirstAccess_ConcurrentThreadsSeeSameCollection
 
-      - id: Fonts-NotoSans-Package
-        title: >-
-          The package shall embed the font in its single netstandard2.0 assembly, contain no loose font file, ship the
-          license and provenance as files under licenses/, declare the license expression OFL-1.1-no-RFN, and depend
-          on the core library of the same version.
+      - id: Fonts-NotoSans-PackageEmbedded
+        title: The package shall embed the font in its single netstandard2.0 assembly.
         tags: [system]
         justification: |
-          Embedding the font once keeps the package small and independent of the target framework; the shipped license
-          files and the declared license satisfy the license conditions, and the dependency on the core library of the
-          same release keeps the font packages and the core API compatible.
+          Embedding the font once keeps the package small and independent of the target framework: five target
+          frameworks would multiply the size of the package by five.
+        tests:
+          - FontsNotoSansPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSans-PackageNoLooseFonts
+        title: The package shall contain no loose font file.
+        tags: [system]
+        justification: |
+          The font is read from the assembly; a second, loose copy would double the size of the package and could
+          differ from the embedded one.
+        tests:
+          - FontsNotoSansPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSans-PackageLicenseFiles
+        title: The package shall ship the license text and the provenance document as files under licenses/.
+        tags: [system]
+        justification: |
+          The license conditions are met by shipping the license text and the copyright notice with the font, and the
+          files can be read without loading the assembly.
+        tests:
+          - FontsNotoSansPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSans-PackageLicenseExpression
+        title: The package shall declare the license expression OFL-1.1-no-RFN.
+        tags: [system]
+        justification: |
+          Package managers and compliance tools read the declared license; the Noto Sans font states no Reserved Font
+          Name, so the precise SPDX identifier is OFL-1.1-no-RFN.
+        tests:
+          - FontsNotoSansPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSans-PackageDependency
+        title: The package shall depend on the core library DemaConsulting.Fonts of the same version.
+        tags: [system]
+        justification: |
+          The dependency on the core library of the same release keeps the font packages and the core API compatible.
         tests:
           - FontsNotoSansPackage_NuGetPackageContents

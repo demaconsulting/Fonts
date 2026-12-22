@@ -15,16 +15,44 @@ sections:
         requirements:
           - id: Fonts-OTS-NotoSans-Faces
             title: >-
-              The Noto Sans font shall provide the Regular face as a valid static TrueType font with the required tables
-              and without variation tables, whose family and style names match the face and whose embedding permission
-              allows embedding.
+              The Noto Sans font shall provide the Regular face as a valid TrueType font with the required tables.
             justification: |
-              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face, an
-              invalid font, a variable font that consumers cannot use as a static face, a mislabeled face, or a font
-              that forbids embedding would fail or draw the wrong face.
+              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face or
+              an invalid font would fail or draw the wrong face.
             tags: [ots]
             tests:
               - NotoSans_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoSans-Names
+            title: >-
+              The family name and the style name that the Noto Sans face reports shall match the family and the style
+              of the face.
+            justification: |
+              Renderers and tools that read the names of a font would otherwise show or select a mislabeled face.
+            tags: [ots]
+            tests:
+              - NotoSans_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoSans-Embedding
+            title: The embedding permission of the Noto Sans face shall allow embedding.
+            justification: |
+              PrintMark and CanvasNet embed and subset the fonts in the documents that they write; a font that forbids
+              embedding could not be used for that.
+            tags: [ots]
+            tests:
+              - NotoSans_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoSans-StaticInstance
+            title: >-
+              The Noto Sans face shall be a static instance of the upstream variable font: it shall have none of the
+              variation tables (fvar, gvar, avar, and HVAR) and shall report the weight class 400 of the instance.
+            justification: |
+              Consumers use the face as a static font; a variable font that they cannot use as a static face, or an
+              instance of another weight, would draw the wrong text.
+            tags: [ots]
+            tests:
+              - NotoSans_Load_EachFace_ParsesAsEmbeddableTrueType
+              - NotoSans_Load_EachFace_StyleMatchesFaceFlags
 
           - id: Fonts-OTS-NotoSans-Style
             title: >-
@@ -77,3 +105,14 @@ sections:
             tags: [ots]
             tests:
               - NotoSans_License_Text_IsOpenFontLicenseWithCopyrightNotice
+
+          - id: Fonts-OTS-NotoSans-LicenseUnmodified
+            title: >-
+              The Noto Sans license file that ships shall be byte-identical to the OFL.txt file of the Noto Sans
+              project, whose SHA-256 checksum the provenance document records.
+            justification: |
+              A license text that merely contains the expected phrases could still have been altered; the recorded
+              checksum proves that the license that ships is the one that the font is published under.
+            tags: [ots]
+            tests:
+              - NotoSans_License_Bytes_MatchRecordedChecksum

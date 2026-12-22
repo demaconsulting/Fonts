@@ -49,6 +49,7 @@ public class FontsTests
         // Assert
         Assert.Multiple(
             () => Assert.False(first.CanWrite),
+            () => Assert.True(first.CanSeek),
             () => Assert.NotSame(first, second),
             () => Assert.Equal(Encoding.ASCII.GetBytes(SampleFonts.RegularContent), buffer.ToArray()));
     }
@@ -119,12 +120,14 @@ public class FontsTests
                 },
                 TestContext.Current.CancellationToken)));
 
-        // Assert: every task saw the same face, checksum, and license text instance
+        // Assert: every task saw the same face, checksum, and complete license text (the text, not the identity of the
+        // string, is the contract)
         Assert.All(results, result =>
         {
             Assert.Same(collection.Faces[0], result.Face);
             Assert.Equal(SampleFonts.RegularSha256, result.Sha256);
-            Assert.Same(results[0].LicenseText, result.LicenseText);
+            Assert.StartsWith(SampleFonts.LicenseStart, result.LicenseText, StringComparison.Ordinal);
+            Assert.Equal(results[0].LicenseText, result.LicenseText);
         });
     }
 
@@ -138,11 +141,16 @@ public class FontsTests
         var face = new FontFace(SampleFonts.Assembly, "No.Such.Font", "Sample Sans", false, false, "x.ttf", "OFL-1.1");
         var collection = new FontCollection("Sample", new[] { face }, SampleFonts.Assembly, "No.License", "No.Provenance");
 
-        // Act / Assert
+        // Act / Assert: every accessor throws InvalidOperationException, and each message names the missing resource
+        var fontException = Assert.Throws<InvalidOperationException>(() => face.Open());
+        var lengthException = Assert.Throws<InvalidOperationException>(() => face.Length);
+        var licenseException = Assert.Throws<InvalidOperationException>(() => collection.LicenseText);
+        var provenanceException = Assert.Throws<InvalidOperationException>(() => collection.Provenance);
         Assert.Multiple(
-            () => Assert.Throws<InvalidOperationException>(() => face.Open()),
-            () => Assert.Throws<InvalidOperationException>(() => collection.LicenseText),
-            () => Assert.Throws<InvalidOperationException>(() => collection.Provenance));
+            () => Assert.Contains("No.Such.Font", fontException.Message, StringComparison.Ordinal),
+            () => Assert.Contains("No.Such.Font", lengthException.Message, StringComparison.Ordinal),
+            () => Assert.Contains("No.License", licenseException.Message, StringComparison.Ordinal),
+            () => Assert.Contains("No.Provenance", provenanceException.Message, StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -161,5 +169,34 @@ public class FontsTests
             () => Assert.Throws<ArgumentNullException>(
                 () => new FontCollection("n", null!, SampleFonts.Assembly, "l", "p")),
             () => Assert.Throws<ArgumentNullException>(() => collection.Find(null!, false, false)));
+    }
+
+    /// <summary>
+    ///     Validates that the public API rejects empty strings, an empty or null-containing list of faces, and two faces
+    ///     of the same family and style.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemValidation_EmptyAndInvalidArguments_AreRejected()
+    {
+        // Arrange
+        var collection = SampleFonts.CreateCollection();
+        var regular = SampleFonts.CreateRegular();
+        var duplicate = SampleFonts.CreateRegular();
+
+        // Act / Assert: empty strings, no faces, a null face, two faces of one family and style, and an empty family
+        Assert.Multiple(
+            () => Assert.Throws<ArgumentException>(
+                () => new FontFace(SampleFonts.Assembly, string.Empty, "f", false, false, "n", "l")),
+            () => Assert.Throws<ArgumentException>(
+                () => new FontFace(SampleFonts.Assembly, "r", string.Empty, false, false, "n", "l")),
+            () => Assert.Throws<ArgumentException>(
+                () => new FontCollection(string.Empty, new[] { regular }, SampleFonts.Assembly, "l", "p")),
+            () => Assert.Throws<ArgumentException>(
+                () => new FontCollection("n", Array.Empty<FontFace>(), SampleFonts.Assembly, "l", "p")),
+            () => Assert.Throws<ArgumentException>(
+                () => new FontCollection("n", new FontFace[] { regular, null! }, SampleFonts.Assembly, "l", "p")),
+            () => Assert.Throws<ArgumentException>(
+                () => new FontCollection("n", new[] { regular, duplicate }, SampleFonts.Assembly, "l", "p")),
+            () => Assert.Throws<ArgumentException>(() => collection.Find(string.Empty, false, false)));
     }
 }

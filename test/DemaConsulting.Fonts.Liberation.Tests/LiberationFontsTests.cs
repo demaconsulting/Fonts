@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace DemaConsulting.Fonts.Liberation.Tests;
 
@@ -7,6 +9,11 @@ namespace DemaConsulting.Fonts.Liberation.Tests;
 /// </summary>
 public class LiberationFontsTests
 {
+    /// <summary>
+    ///     The SHA-256 checksum of the upstream <c>LICENSE</c> file of Liberation Fonts 2.1.5 (4,414 bytes), as the
+    ///     provenance document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b";
     /// <summary>
     ///     The twelve expected faces in the documented order: file name, family, bold, italic.
     /// </summary>
@@ -171,6 +178,84 @@ public class LiberationFontsTests
     }
 
     /// <summary>
+    ///     Validates that every named face embeds a font file that maps each printable ASCII character to a glyph.
+    /// </summary>
+    [Fact]
+    public void LiberationFonts_Faces_Coverage_EveryNamedFaceCoversPrintableAscii()
+    {
+        // Act / Assert: no printable ASCII character is missing from any named face
+        Assert.All(NamedFaces(), face =>
+        {
+            var font = FontTestSupport.Read(face);
+            var missing = Enumerable.Range(0x20, 0x7E - 0x20 + 1).Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
+            Assert.Empty(missing);
+
+            // Negative control: an emoji is not in Liberation, so the reader must say so
+            Assert.False(font.HasGlyph(0x1F600), face.FileName + " unexpectedly maps U+1F600");
+        });
+    }
+
+    /// <summary>
+    ///     Validates that the bytes of every named face hash to the checksum that the provenance records, and that the
+    ///     checksum that the face reports is the same value.
+    /// </summary>
+    [Fact]
+    public void LiberationFonts_Faces_Unmodified_EveryNamedFaceMatchesProvenanceChecksum()
+    {
+        // Arrange: the checksums that the provenance document records, by file name
+        var recorded = FontTestSupport.ParseChecksums(LiberationFonts.Collection.Provenance);
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Equal(12, recorded.Count),
+            () => Assert.All(NamedFaces(), face =>
+            {
+                Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
+                Assert.Equal(expected, FontTestSupport.Sha256Hex(face.ReadAllBytes()));
+                Assert.Equal(expected, face.Sha256);
+            }));
+    }
+
+    /// <summary>
+    ///     Validates that the embedded license is the upstream <c>LICENSE</c> file byte for byte, and that the provenance
+    ///     records its checksum.
+    /// </summary>
+    [Fact]
+    public void LiberationFonts_Collection_LicenseText_IsUpstreamLicenseFile()
+    {
+        // Act: the bytes of the embedded resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(LiberationFonts).Assembly, "DemaConsulting.Fonts.Liberation.License.txt");
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(4414, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, LiberationFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    ///     Validates that threads that make the first use of the class at the same moment all see the same, complete
+    ///     faces and collection, created once.
+    /// </summary>
+    [Fact]
+    public void LiberationFonts_Collection_FirstAccess_ConcurrentThreadsCreateOnceAndShareInstances()
+    {
+        // Act: sixteen threads read the collection of a fresh copy of the assembly at the same moment
+        var result = FirstAccessProbe.ReadStaticPropertyOnFirstAccess(typeof(LiberationFonts), nameof(LiberationFonts.Collection), 16);
+        var collection = Assert.IsAssignableFrom<FontCollection>(result.Values[0]);
+        var freshSansBold = (FontFace?)result.FreshType.GetProperty(nameof(LiberationFonts.SansBold), BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+
+        // Assert: the copy was fresh, every thread got the same collection with the twelve faces in the documented
+        // order, and the named property is the face of that collection (the faces were created once)
+        Assert.Multiple(
+            () => Assert.NotEqual(typeof(LiberationFonts), result.FreshType),
+            () => Assert.NotSame(LiberationFonts.Collection, collection),
+            () => Assert.All(result.Values, value => Assert.Same(collection, value)),
+            () => Assert.Equal(ExpectedFaces.Select(face => face.FileName), collection.Faces.Select(face => face.FileName)),
+            () => Assert.Same(collection.Faces[1], freshSansBold));
+    }
+
+    /// <summary>
     ///     Validates that concurrent first access to the static members returns the same instances on every thread.
     /// </summary>
     [Fact]
@@ -187,7 +272,7 @@ public class LiberationFontsTests
         {
             Assert.Same(LiberationFonts.Collection, result.Collection);
             Assert.Same(LiberationFonts.SansRegular, result.SansRegular);
-            Assert.Same(LiberationFonts.Collection.LicenseText, result.LicenseText);
+            Assert.Equal(LiberationFonts.Collection.LicenseText, result.LicenseText);
         });
     }
 }

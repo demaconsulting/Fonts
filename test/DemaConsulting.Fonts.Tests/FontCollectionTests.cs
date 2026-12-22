@@ -182,10 +182,11 @@ public class FontCollectionTests
         // Arrange
         var collection = SampleFonts.CreateCollection();
 
-        // Act / Assert: the same cached text on every read
+        // Act / Assert: the same text on every read
+        var text = collection.LicenseText;
         Assert.Multiple(
-            () => Assert.StartsWith(SampleFonts.LicenseStart, collection.LicenseText, StringComparison.Ordinal),
-            () => Assert.Same(collection.LicenseText, collection.LicenseText));
+            () => Assert.StartsWith(SampleFonts.LicenseStart, text, StringComparison.Ordinal),
+            () => Assert.Equal(text, collection.LicenseText));
     }
 
     /// <summary>
@@ -211,17 +212,20 @@ public class FontCollectionTests
         var collection = new FontCollection(
             "Sample", new[] { SampleFonts.CreateRegular() }, SampleFonts.Assembly, "No.License", "No.Provenance");
 
-        // Act / Assert
+        // Act / Assert: each accessor fails with InvalidOperationException, and the message names the missing resource
+        var licenseException = Assert.Throws<InvalidOperationException>(() => collection.LicenseText);
+        var provenanceException = Assert.Throws<InvalidOperationException>(() => collection.Provenance);
         Assert.Multiple(
-            () => Assert.Throws<InvalidOperationException>(() => collection.LicenseText),
-            () => Assert.Throws<InvalidOperationException>(() => collection.Provenance));
+            () => Assert.Contains("No.License", licenseException.Message, StringComparison.Ordinal),
+            () => Assert.Contains("No.Provenance", provenanceException.Message, StringComparison.Ordinal));
     }
 
     /// <summary>
-    ///     Validates that concurrent first access to the license text returns the same cached text on every thread.
+    ///     Validates that concurrent first access to the license text and the provenance returns the same complete text
+    ///     on every thread.
     /// </summary>
     [Fact]
-    public async Task FontCollection_LicenseText_ConcurrentAccess_ReturnsSameInstanceOnEveryThread()
+    public async Task FontCollection_LicenseText_ConcurrentAccess_ReturnsSameTextOnEveryThread()
     {
         // Arrange: a fresh collection whose text has not been read yet
         var collection = SampleFonts.CreateCollection();
@@ -230,11 +234,13 @@ public class FontCollectionTests
         var results = await Task.WhenAll(Enumerable.Range(0, 16)
             .Select(_ => Task.Run(() => (collection.LicenseText, collection.Provenance), TestContext.Current.CancellationToken)));
 
-        // Assert: all threads see the very same string instances
+        // Assert: all threads see the same complete texts (the text, not the identity of the string, is the contract)
         Assert.All(results, result =>
         {
-            Assert.Same(results[0].LicenseText, result.LicenseText);
-            Assert.Same(results[0].Provenance, result.Provenance);
+            Assert.StartsWith(SampleFonts.LicenseStart, result.LicenseText, StringComparison.Ordinal);
+            Assert.StartsWith(SampleFonts.ProvenanceStart, result.Provenance, StringComparison.Ordinal);
+            Assert.Equal(results[0].LicenseText, result.LicenseText);
+            Assert.Equal(results[0].Provenance, result.Provenance);
         });
     }
 }

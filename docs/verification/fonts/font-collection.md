@@ -86,7 +86,7 @@ Asserts `ArgumentNullException` for a null family and `ArgumentException` for an
 
 **Test**: `FontCollection_LicenseText_ValidResource_ReturnsEmbeddedText`
 
-Asserts that the license text starts with the embedded sample text and that a second read returns the same instance.
+Asserts that the license text starts with the embedded sample text and that a second read returns the same text.
 
 #### Fonts-FontCollection-Provenance: Provenance
 
@@ -99,14 +99,16 @@ Asserts that the provenance starts with the embedded sample text.
 **Test**: `FontCollection_LicenseText_MissingResource_ThrowsInvalidOperationException`
 
 Creates a collection that names missing text resources and asserts `InvalidOperationException` for the license text and
-the provenance.
+the provenance, and that each message contains the name of the missing resource.
 
 #### Fonts-FontCollection-ThreadSafe: Concurrent Access
 
-**Test**: `FontCollection_LicenseText_ConcurrentAccess_ReturnsSameInstanceOnEveryThread`
+**Test**: `FontCollection_LicenseText_ConcurrentAccess_ReturnsSameTextOnEveryThread`
 
 Reads the license text and the provenance of a new collection from sixteen tasks at once and asserts that every task
-gets the same string instances.
+gets the complete embedded text, equal to the text that every other task got. The scenario verifies the text that a
+caller observes; whether the text is cached or read again is a design decision (see *FontCollection Design*), not
+something that a test relies on.
 
 ### Acceptance Criteria
 

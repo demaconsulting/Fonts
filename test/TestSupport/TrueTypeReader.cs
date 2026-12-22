@@ -1,9 +1,9 @@
 using System.Text;
 
-namespace OtsSoftwareTests;
+namespace DemaConsulting.Fonts.TestSupport;
 
 /// <summary>
-///     A minimal, read-only TrueType (sfnt) font reader for the OTS tests: just enough of the table directory, the
+///     A minimal, read-only TrueType (sfnt) font reader for the tests: just enough of the table directory, the
 ///     <c>name</c>, <c>head</c>, and <c>OS/2</c> tables, and the <c>cmap</c> table (formats 4 and 12) to prove that a font
 ///     file is a valid TrueType font with the identity, style, and character coverage that the package promises.
 /// </summary>

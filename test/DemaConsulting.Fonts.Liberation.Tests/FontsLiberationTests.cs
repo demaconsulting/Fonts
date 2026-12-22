@@ -1,3 +1,6 @@
+using System.Text;
+using DemaConsulting.Fonts.TestSupport;
+
 namespace DemaConsulting.Fonts.Liberation.Tests;
 
 /// <summary>
@@ -5,6 +8,16 @@ namespace DemaConsulting.Fonts.Liberation.Tests;
 /// </summary>
 public class FontsLiberationTests
 {
+    /// <summary>
+    ///     The tables that every TrueType font with outlines must have.
+    /// </summary>
+    private static readonly string[] RequiredTables = { "cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp", "name", "OS/2" };
+
+    /// <summary>
+    ///     The SHA-256 checksum of the upstream <c>LICENSE</c> file of Liberation Fonts 2.1.5, as the provenance document
+    ///     records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b";
     /// <summary>
     ///     Validates that the package exposes twelve faces: Sans, Serif, and Mono, each in four styles.
     /// </summary>
@@ -60,32 +73,90 @@ public class FontsLiberationTests
     }
 
     /// <summary>
-    ///     Validates that opening a face gives the font file: a TrueType font that starts with the sfnt version 1.0.
+    ///     Validates that opening a face gives a valid TrueType font file: the sfnt version, the required tables, and
+    ///     the family and style of the face.
     /// </summary>
     [Fact]
     public void FontsLiberation_SystemIntegration_OpenFace_StreamsTrueTypeFontFile()
     {
-        // Act: read the first four bytes of every face
+        // Act: read every face through the stream of the face and parse the font
         Assert.All(LiberationFonts.Collection.Faces, face =>
         {
             using var stream = face.Open();
-            var header = new byte[4];
-            var read = stream.Read(header, 0, header.Length);
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            var bytes = buffer.ToArray();
+            var font = new TrueTypeReader(bytes);
+            var style = (face.IsBold, face.IsItalic) switch
+            {
+                (false, false) => "Regular",
+                (true, false) => "Bold",
+                (false, true) => "Italic",
+                _ => "Bold Italic",
+            };
 
-            // Assert: sfnt version 0x00010000, which identifies TrueType outlines
-            Assert.Equal(4, read);
-            Assert.Equal(new byte[] { 0, 1, 0, 0 }, header);
+            // Assert: sfnt version 0x00010000 (TrueType outlines), the tables that a TrueType font with outlines must
+            // have, and the same family and style as the face; the stream holds the whole font file
+            Assert.Multiple(
+                () => Assert.Equal(new byte[] { 0, 1, 0, 0 }, bytes.Take(4)),
+                () => Assert.Equal(face.Length, bytes.Length),
+                () => Assert.All(RequiredTables, table => Assert.True(font.HasTable(table), face.FileName + " lacks " + table)),
+                () => Assert.True(font.UnitsPerEm > 0),
+                () => Assert.Equal(face.Family, font.FamilyName),
+                () => Assert.Equal(style, font.StyleName));
         });
     }
 
     /// <summary>
-    ///     Validates that the license text is the SIL Open Font License.
+    ///     Validates that every face has a glyph for each printable ASCII character.
+    /// </summary>
+    [Fact]
+    public void FontsLiberation_SystemIntegration_Coverage_EveryFaceCoversPrintableAscii()
+    {
+        // Act / Assert: no printable ASCII character is missing from any face
+        Assert.All(LiberationFonts.Collection.Faces, face =>
+        {
+            var font = FontTestSupport.Read(face);
+            var missing = Enumerable.Range(0x20, 0x7E - 0x20 + 1).Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
+            Assert.Empty(missing);
+
+            // Negative control: an emoji is not in Liberation, so the reader must say so
+            Assert.False(font.HasGlyph(0x1F600), face.FileName + " unexpectedly maps U+1F600");
+        });
+    }
+
+    /// <summary>
+    ///     Validates that the bytes of every face hash to the checksum that the provenance document records.
+    /// </summary>
+    [Fact]
+    public void FontsLiberation_SystemIntegration_Unmodified_EveryFaceMatchesProvenanceChecksum()
+    {
+        // Arrange: the checksums that the provenance document records, by file name
+        var recorded = FontTestSupport.ParseChecksums(LiberationFonts.Collection.Provenance);
+
+        // Act / Assert: twelve checksums are recorded, and the bytes of each face hash to the recorded value
+        Assert.Multiple(
+            () => Assert.Equal(12, recorded.Count),
+            () => Assert.All(LiberationFonts.Collection.Faces, face =>
+            {
+                Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
+                Assert.Equal(expected, FontTestSupport.Sha256Hex(face.ReadAllBytes()));
+            }));
+    }
+
+    /// <summary>
+    ///     Validates that the license text is the SIL Open Font License exactly as the upstream project publishes it.
     /// </summary>
     [Fact]
     public void FontsLiberation_SystemIntegration_LicenseText_IsOpenFontLicense()
     {
-        // Act / Assert
-        Assert.Contains("SIL OPEN FONT LICENSE", LiberationFonts.Collection.LicenseText, StringComparison.Ordinal);
+        // Act
+        var text = LiberationFonts.Collection.LicenseText;
+
+        // Assert: the license header, and the very text of the upstream LICENSE file (4,414 bytes)
+        Assert.Multiple(
+            () => Assert.Contains("SIL OPEN FONT LICENSE", text, StringComparison.Ordinal),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(new UTF8Encoding(false).GetBytes(text))));
     }
 
     /// <summary>
@@ -100,6 +171,26 @@ public class FontsLiberationTests
         // Act / Assert: each face's file name and checksum appear together in one line of the provenance
         Assert.All(LiberationFonts.Collection.Faces, face =>
             Assert.Contains(face.Sha256 + "  " + face.FileName, provenance, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Validates that threads that make the first use of the package at the same moment all get the same complete
+    ///     collection.
+    /// </summary>
+    [Fact]
+    public void FontsLiberation_SystemIntegration_FirstAccess_ConcurrentThreadsSeeSameCollection()
+    {
+        // Act: sixteen threads read the collection of a fresh copy of the package at the same moment
+        var result = FirstAccessProbe.ReadStaticPropertyOnFirstAccess(typeof(LiberationFonts), nameof(LiberationFonts.Collection), 16);
+        var collection = Assert.IsAssignableFrom<FontCollection>(result.Values[0]);
+
+        // Assert: the copy was fresh (not the already initialized type of this test run), every thread got the same
+        // collection, and it is complete
+        Assert.Multiple(
+            () => Assert.NotEqual(typeof(LiberationFonts), result.FreshType),
+            () => Assert.NotSame(LiberationFonts.Collection, collection),
+            () => Assert.All(result.Values, value => Assert.Same(collection, value)),
+            () => Assert.Equal(LiberationFonts.Collection.Faces.Select(face => face.FileName), collection.Faces.Select(face => face.FileName)));
     }
 
     /// <summary>
@@ -119,7 +210,7 @@ public class FontsLiberationTests
         {
             Assert.Same(LiberationFonts.MonoRegular, result.Face);
             Assert.Equal(results[0].Sha256, result.Sha256);
-            Assert.Same(results[0].LicenseText, result.LicenseText);
+            Assert.Equal(results[0].LicenseText, result.LicenseText);
         });
     }
 }

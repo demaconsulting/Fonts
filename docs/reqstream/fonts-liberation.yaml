@@ -2,7 +2,8 @@
 # Software System Requirements for FontsLiberation (the Liberation font package, DemaConsulting.Fonts.Liberation)
 #
 # These requirements describe the externally visible behavior of the Liberation font package from the perspective of
-# its consumers, without specifying implementation details.
+# its consumers, without specifying implementation details. Each requirement states one criterion that a test or an
+# assertion on the package can check on its own.
 
 sections:
   - title: FontsLiberation Requirements
@@ -17,31 +18,43 @@ sections:
           is the contract that lets them use the package as their only source of the Liberation fonts.
         children:
           - Fonts-LiberationFonts-Faces
+          - Fonts-LiberationFonts-Style
+          - Fonts-LiberationFonts-FileNames
         tests:
           - FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces
 
       - id: Fonts-Liberation-NamedFaces
-        title: >-
-          The package shall expose each face as a named static member and shall find the same face in the collection by
-          family and style.
+        title: The package shall expose each of the twelve faces as a named static member.
         tags: [system]
         justification: |
-          Named faces give consumers compile-time access without resource names, and the collection lookup lets them
-          choose a face by style at run time; both must return the same objects.
+          Named faces give consumers compile-time access without resource names; they must be the faces of the
+          collection, so that both ways to reach a face give the same object.
         children:
           - Fonts-LiberationFonts-NamedFaces
         tests:
           - FontsLiberation_SystemIntegration_NamedFaces_AreFacesOfTheCollection
+
+      - id: Fonts-Liberation-Find
+        title: >-
+          The collection shall find a face by family (ignoring case) and exact style, and shall report that no face
+          exists for a family that is not in the package.
+        tags: [system]
+        justification: |
+          The collection lookup lets consumers choose a face by style at run time and tells them exactly which faces
+          exist, so that they never draw with a substituted style or family.
+        children:
+          - Fonts-LiberationFonts-Find
+        tests:
           - FontsLiberation_SystemIntegration_Find_ReturnsMatchingStyles
 
       - id: Fonts-Liberation-FontData
         title: >-
-          The package shall provide the font files as valid TrueType fonts that are embedded in the package assembly and
-          are readable through the face of each font.
+          The package shall provide the font file of each face, through the face, as a valid TrueType font with the
+          required tables and the family and style of the face.
         tags: [system]
         justification: |
-          Consumers parse, measure, subset, and embed the font files; a face whose file were missing or not a TrueType
-          font would fail only when it is first drawn.
+          Consumers parse, measure, subset, and embed the font files; a face whose file were missing or not a valid
+          TrueType font of the promised family and style would fail only when it is first drawn.
         children:
           - Fonts-LiberationFonts-Embedded
         tests:
@@ -55,11 +68,13 @@ sections:
           consumers rely on from a text font.
         children:
           - Fonts-LiberationFonts-Coverage
+        tests:
+          - FontsLiberation_SystemIntegration_Coverage_EveryFaceCoversPrintableAscii
 
       - id: Fonts-Liberation-Unmodified
         title: >-
-          The package shall provide the fonts unmodified: the SHA-256 checksum of each embedded font file shall equal
-          the checksum of the upstream release recorded in the provenance document.
+          The package shall provide the fonts unmodified: the SHA-256 checksum of each font file shall equal the
+          checksum of the upstream release recorded in the provenance document.
         tags: [system]
         justification: |
           The OFL requires that modified versions do not use the Reserved Font Names and consumers must be able to
@@ -67,26 +82,39 @@ sections:
         children:
           - Fonts-LiberationFonts-Unmodified
         tests:
+          - FontsLiberation_SystemIntegration_Unmodified_EveryFaceMatchesProvenanceChecksum
           - FontsLiberation_SystemIntegration_Provenance_ListsEveryFontFile
 
-      - id: Fonts-Liberation-License
+      - id: Fonts-Liberation-LicenseText
         title: >-
-          The package shall provide the license text of the fonts (the SIL Open Font License 1.1 with the copyright
-          notices) and the provenance document, from the collection and as files in the package.
+          The collection shall return the license text of the fonts, the SIL Open Font License 1.1 with the copyright
+          notices, exactly as the upstream project publishes it.
         tags: [system]
         justification: |
-          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts; the
-          provenance document makes the source of every font auditable.
+          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts,
+          and an altered text would not be the license that the fonts are published under.
         children:
-          - Fonts-LiberationFonts-Collection
+          - Fonts-LiberationFonts-LicenseText
         tests:
           - FontsLiberation_SystemIntegration_LicenseText_IsOpenFontLicense
-          - FontsLiberationPackage_NuGetPackageContents
+
+      - id: Fonts-Liberation-Provenance
+        title: >-
+          The collection shall return the provenance document of the fonts, which names the source and the version and
+          records the SHA-256 checksum of every font file.
+        tags: [system]
+        justification: |
+          The provenance document makes the source of every font auditable and is the reference for the checksums that
+          prove the fonts unmodified.
+        children:
+          - Fonts-LiberationFonts-Provenance
+        tests:
+          - FontsLiberation_SystemIntegration_Provenance_ListsEveryFontFile
 
       - id: Fonts-Liberation-ThreadSafe
         title: >-
-          The package shall be safe to use from several threads at once, creating its faces and its collection once and
-          returning the same instances to every thread.
+          The package shall be safe to use from several threads at once and shall give every thread the same faces and
+          the same collection, also when several threads make the first use of the package at the same moment.
         tags: [system]
         justification: |
           Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
@@ -95,16 +123,50 @@ sections:
           - Fonts-LiberationFonts-Initialization
         tests:
           - FontsLiberation_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults
+          - FontsLiberation_SystemIntegration_FirstAccess_ConcurrentThreadsSeeSameCollection
 
-      - id: Fonts-Liberation-Package
-        title: >-
-          The package shall embed the fonts in its single netstandard2.0 assembly, contain no loose font file, ship the
-          license, author list, and provenance as files under licenses/, declare the license expression OFL-1.1-RFN,
-          and depend on the core library of the same version.
+      - id: Fonts-Liberation-PackageEmbedded
+        title: The package shall embed the fonts in its single netstandard2.0 assembly.
         tags: [system]
         justification: |
-          Embedding the fonts once keeps the package small and independent of the target framework; the shipped license
-          files and the declared license satisfy the license conditions, and the dependency on the core library of the
-          same release keeps the font packages and the core API compatible.
+          Embedding the fonts once keeps the package small and independent of the target framework: five target
+          frameworks would multiply the package from about 2.5 MB to about 12 MB.
+        tests:
+          - FontsLiberationPackage_NuGetPackageContents
+
+      - id: Fonts-Liberation-PackageNoLooseFonts
+        title: The package shall contain no loose font file.
+        tags: [system]
+        justification: |
+          The fonts are read from the assembly; a second, loose copy would double the size of the package and could
+          differ from the embedded one.
+        tests:
+          - FontsLiberationPackage_NuGetPackageContents
+
+      - id: Fonts-Liberation-PackageLicenseFiles
+        title: >-
+          The package shall ship the license text, the author list, and the provenance document as files under
+          licenses/.
+        tags: [system]
+        justification: |
+          The license conditions are met by shipping the license text and the copyright notices with the fonts, and
+          the files can be read without loading the assembly.
+        tests:
+          - FontsLiberationPackage_NuGetPackageContents
+
+      - id: Fonts-Liberation-PackageLicenseExpression
+        title: The package shall declare the license expression OFL-1.1-RFN.
+        tags: [system]
+        justification: |
+          Package managers and compliance tools read the declared license; the Liberation fonts reserve font names, so
+          the precise SPDX identifier is OFL-1.1-RFN.
+        tests:
+          - FontsLiberationPackage_NuGetPackageContents
+
+      - id: Fonts-Liberation-PackageDependency
+        title: The package shall depend on the core library DemaConsulting.Fonts of the same version.
+        tags: [system]
+        justification: |
+          The dependency on the core library of the same release keeps the font packages and the core API compatible.
         tests:
           - FontsLiberationPackage_NuGetPackageContents

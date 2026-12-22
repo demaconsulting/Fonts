@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace DemaConsulting.Fonts.NotoSymbols.Tests;
 
@@ -7,6 +9,18 @@ namespace DemaConsulting.Fonts.NotoSymbols.Tests;
 /// </summary>
 public class NotoSymbolsFontsTests
 {
+    /// <summary>
+    ///     The symbols that the faces promise together: check marks (U+2713, U+2714, U+2717, U+2718), the warning sign
+    ///     (U+26A0), and the ballot boxes (U+2610, U+2611, U+2612).
+    /// </summary>
+    private static readonly int[] PromisedSymbols = { 0x2713, 0x2714, 0x2717, 0x2718, 0x26A0, 0x2610, 0x2611, 0x2612 };
+
+    /// <summary>
+    ///     The SHA-256 checksum of the upstream <c>OFL.txt</c> file of the Noto Sans Symbols releases (4,383 bytes), as
+    ///     the provenance document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0";
+
     /// <summary>
     ///     The two expected faces in the documented order: file name, family.
     /// </summary>
@@ -157,6 +171,86 @@ public class NotoSymbolsFontsTests
     }
 
     /// <summary>
+    ///     Validates that the faces together embed font files that map each promised symbol to a glyph, although no
+    ///     single face has all of them.
+    /// </summary>
+    [Fact]
+    public void NotoSymbolsFonts_Faces_Coverage_NamedFacesTogetherCoverCheckMarksWarningAndBallotBoxes()
+    {
+        // Arrange
+        var fonts = NamedFaces().Select(FontTestSupport.Read).ToArray();
+
+        // Act: the symbols that no named face maps
+        var missing = PromisedSymbols.Where(codePoint => !fonts.Any(font => font.HasGlyph(codePoint))).ToArray();
+
+        // Assert: nothing is missing across the faces; as a negative control, an emoji is in neither font
+        Assert.Multiple(
+            () => Assert.Empty(missing),
+            () => Assert.All(NamedFaces(), face =>
+                Assert.False(FontTestSupport.Read(face).HasGlyph(0x1F600), face.FileName + " unexpectedly maps U+1F600")));
+    }
+
+    /// <summary>
+    ///     Validates that the bytes of every named face hash to the checksum that the provenance records, and that the
+    ///     checksum that the face reports is the same value.
+    /// </summary>
+    [Fact]
+    public void NotoSymbolsFonts_Faces_Unmodified_EveryNamedFaceMatchesProvenanceChecksum()
+    {
+        // Arrange: the checksums that the provenance document records, by file name
+        var recorded = FontTestSupport.ParseChecksums(NotoSymbolsFonts.Collection.Provenance);
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Equal(2, recorded.Count),
+            () => Assert.All(NamedFaces(), face =>
+            {
+                Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
+                Assert.Equal(expected, FontTestSupport.Sha256Hex(face.ReadAllBytes()));
+                Assert.Equal(expected, face.Sha256);
+            }));
+    }
+
+    /// <summary>
+    ///     Validates that the embedded license is the upstream <c>OFL.txt</c> file byte for byte, and that the provenance
+    ///     records its checksum.
+    /// </summary>
+    [Fact]
+    public void NotoSymbolsFonts_Collection_LicenseText_IsUpstreamLicenseFile()
+    {
+        // Act: the bytes of the embedded resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(NotoSymbolsFonts).Assembly, "DemaConsulting.Fonts.NotoSymbols.License.txt");
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(4383, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, NotoSymbolsFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    ///     Validates that threads that make the first use of the class at the same moment all see the same, complete
+    ///     faces and collection.
+    /// </summary>
+    [Fact]
+    public void NotoSymbolsFonts_Collection_FirstAccess_ConcurrentThreadsShareCollectionAndFaces()
+    {
+        // Act: sixteen threads read the collection of a fresh copy of the assembly at the same moment
+        var result = FirstAccessProbe.ReadStaticPropertyOnFirstAccess(typeof(NotoSymbolsFonts), nameof(NotoSymbolsFonts.Collection), 16);
+        var collection = Assert.IsAssignableFrom<FontCollection>(result.Values[0]);
+        var freshSymbols2 = (FontFace?)result.FreshType.GetProperty(nameof(NotoSymbolsFonts.Symbols2), BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+
+        // Assert: the copy was fresh, every thread got the same collection with the two faces in the documented order,
+        // and the named property is the face of that collection
+        Assert.Multiple(
+            () => Assert.NotEqual(typeof(NotoSymbolsFonts), result.FreshType),
+            () => Assert.NotSame(NotoSymbolsFonts.Collection, collection),
+            () => Assert.All(result.Values, value => Assert.Same(collection, value)),
+            () => Assert.Equal(ExpectedFaces.Select(face => face.FileName), collection.Faces.Select(face => face.FileName)),
+            () => Assert.Same(collection.Faces[1], freshSymbols2));
+    }
+
+    /// <summary>
     ///     Validates that concurrent first access to the static members returns the same instances on every thread.
     /// </summary>
     [Fact]
@@ -173,7 +267,7 @@ public class NotoSymbolsFontsTests
         {
             Assert.Same(NotoSymbolsFonts.Collection, result.Collection);
             Assert.Same(NotoSymbolsFonts.Symbols, result.Symbols);
-            Assert.Same(NotoSymbolsFonts.Collection.LicenseText, result.LicenseText);
+            Assert.Equal(NotoSymbolsFonts.Collection.LicenseText, result.LicenseText);
         });
     }
 }

@@ -1,4 +1,5 @@
 using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace OtsSoftwareTests;
 
@@ -14,6 +15,12 @@ public class LiberationFontsTests
     ///     The tables that every TrueType font with outlines must have.
     /// </summary>
     private static readonly string[] RequiredTables = { "cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp", "name", "OS/2" };
+
+    /// <summary>
+    ///     The SHA-256 checksum of the upstream <c>LICENSE</c> file of Liberation Fonts 2.1.5 (4,414 bytes), as the
+    ///     provenance document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b";
 
     /// <summary>
     ///     Validates that every face parses as an embeddable TrueType font with the expected family and style names.
@@ -99,6 +106,23 @@ public class LiberationFontsTests
                 Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
                 Assert.Equal(expected, face.Sha256);
             }));
+    }
+
+    /// <summary>
+    ///     Validates that the license that ships is the upstream <c>LICENSE</c> file byte for byte (including its line
+    ///     endings), and that the provenance document records its checksum.
+    /// </summary>
+    [Fact]
+    public void LiberationFonts_License_Bytes_MatchRecordedChecksum()
+    {
+        // Act: the bytes of the embedded license resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(LiberationFonts).Assembly, "DemaConsulting.Fonts.Liberation.License.txt");
+
+        // Assert: the upstream size and checksum, and the same checksum in the provenance document
+        Assert.Multiple(
+            () => Assert.Equal(4414, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, LiberationFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

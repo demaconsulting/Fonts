@@ -15,11 +15,29 @@ sections:
           - id: Fonts-OTS-LiberationFonts-Faces
             title: >-
               The Liberation Fonts shall provide Sans, Serif, and Mono families, each in regular, bold, italic, and bold
-              italic faces (twelve faces), as valid TrueType fonts with the required tables, whose family and style
-              names match the face and whose embedding permission allows embedding.
+              italic faces (twelve faces), as valid TrueType fonts with the required tables.
             justification: |
-              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face, an
-              invalid font, a mislabeled face, or a font that forbids embedding would fail or draw the wrong face.
+              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face or
+              an invalid font would fail or draw the wrong face.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-LiberationFonts-Names
+            title: >-
+              The family name and the style name that each Liberation Fonts face reports shall match the family and the
+              style of the face.
+            justification: |
+              Renderers and tools that read the names of a font would otherwise show or select a mislabeled face.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-LiberationFonts-Embedding
+            title: The embedding permission of every Liberation Fonts face shall allow embedding.
+            justification: |
+              PrintMark and CanvasNet embed and subset the fonts in the documents that they write; a font that forbids
+              embedding could not be used for that.
             tags: [ots]
             tests:
               - LiberationFonts_Load_EachFace_ParsesAsEmbeddableTrueType
@@ -66,3 +84,14 @@ sections:
             tags: [ots]
             tests:
               - LiberationFonts_License_Text_IsOpenFontLicenseWithCopyrightNotices
+
+          - id: Fonts-OTS-LiberationFonts-LicenseUnmodified
+            title: >-
+              The Liberation Fonts license file that ships shall be byte-identical to the upstream LICENSE file, whose
+              SHA-256 checksum the provenance document records.
+            justification: |
+              A license text that merely contains the expected phrases could still have been altered; the recorded
+              checksum proves that the license that ships is the one that the fonts are published under.
+            tags: [ots]
+            tests:
+              - LiberationFonts_License_Bytes_MatchRecordedChecksum

@@ -64,7 +64,9 @@ a fallback font for a missing character, shaping text, and measuring glyphs stay
 The core package targets .NET Standard 2.0 and .NET 8 or later; the font packages target .NET Standard 2.0 (so each font
 is embedded once). Everything is tested on .NET Framework 4.8.1 and .NET 8 or later. Consumers need no particular SDK;
 building and packing from source needs the .NET 10 SDK or later, because the SbomMark generator that embeds the SBOMs
-runs on .NET 10 or later. Install the fonts that you need with the .NET CLI; the core package comes with them:
+runs on .NET 10 or later. Install the font package that you need with the .NET CLI; it brings the core package
+(`DemaConsulting.Fonts`, which contains no font data) along as a dependency, so you do not install the core package
+yourself unless you define your own faces:
 
 ```bash
 dotnet add package DemaConsulting.Fonts.Liberation

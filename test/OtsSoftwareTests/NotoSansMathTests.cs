@@ -1,4 +1,5 @@
 using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace OtsSoftwareTests;
 
@@ -20,6 +21,12 @@ public class NotoSansMathTests
     ///     comparisons less than or equal (U+2264) and greater than or equal (U+2265).
     /// </summary>
     private static readonly int[] PromisedCharacters = { 0x2211, 0x222B, 0x2264, 0x2265 };
+
+    /// <summary>
+    ///     The SHA-256 checksum of the upstream <c>OFL.txt</c> file of Noto Sans Math 3.000 (4,380 bytes), as the
+    ///     provenance document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "c9c63b8ed6cf76b2ce0c58b241acfc1195c2c928334c989c7047cbdac58773d9";
 
     /// <summary>
     ///     Validates that the face parses as an embeddable TrueType font with the expected family and style names.
@@ -98,6 +105,23 @@ public class NotoSansMathTests
                 Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
                 Assert.Equal(expected, face.Sha256);
             }));
+    }
+
+    /// <summary>
+    ///     Validates that the license that ships is the upstream <c>OFL.txt</c> file byte for byte (including its line
+    ///     endings), and that the provenance document records its checksum.
+    /// </summary>
+    [Fact]
+    public void NotoSansMath_License_Bytes_MatchRecordedChecksum()
+    {
+        // Act: the bytes of the embedded license resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(NotoMathFonts).Assembly, "DemaConsulting.Fonts.NotoMath.License.txt");
+
+        // Assert: the upstream size and checksum, and the same checksum in the provenance document
+        Assert.Multiple(
+            () => Assert.Equal(4380, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, NotoMathFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

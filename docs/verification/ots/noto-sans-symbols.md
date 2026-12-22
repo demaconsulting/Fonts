@@ -23,14 +23,16 @@ test project.
 All scenarios below pass on every target framework. A face that is not a valid TrueType font, whose family or style
 names do not match the face, whose embedding permission forbids embedding, that lacks a required table, whose weight or
 style flags do not match its name, a promised symbol that no face of the collection has, a SHA-256 that differs from the
-provenance document, or a license text that is not the SIL Open Font License is a failure.
+provenance document, a license text that is not the SIL Open Font License, or a license file whose bytes differ from the
+upstream checksum is a failure.
 
 ### Test Scenarios
 
-- `NotoSansSymbols_Load_EachFace_ParsesAsEmbeddableTrueType` (`Fonts-OTS-NotoSansSymbols-Faces`): both faces parse as
-  TrueType fonts with the nine required tables (`cmap`, `glyf`, `head`, `hhea`, `hmtx`, `loca`, `maxp`, `name`,
-  `OS/2`), a positive units-per-em, the family name of the face and the style name Regular, and the embedding
-  permission 0 (installable embedding).
+- `NotoSansSymbols_Load_EachFace_ParsesAsEmbeddableTrueType` (`Fonts-OTS-NotoSansSymbols-Faces`,
+  `Fonts-OTS-NotoSansSymbols-Names`, and `Fonts-OTS-NotoSansSymbols-Embedding`): both faces parse as TrueType fonts
+  with the nine required tables (`cmap`, `glyf`, `head`, `hhea`, `hmtx`, `loca`, `maxp`, `name`, `OS/2`) and a positive
+  units-per-em (the faces requirement), the family name of the face and the style name Regular (the names
+  requirement), and the embedding permission 0, installable embedding (the embedding requirement).
 - `NotoSansSymbols_Load_EachFace_StyleMatchesFaceFlags` (`Fonts-OTS-NotoSansSymbols-Style`): weight class 400, and the
   `head` macStyle and `OS/2` selection bold and italic bits are clear.
 - `NotoSansSymbols_Coverage_Collection_CoversCheckMarksWarningAndBallotBoxes` (`Fonts-OTS-NotoSansSymbols-Coverage`):
@@ -42,6 +44,11 @@ provenance document, or a license text that is not the SIL Open Font License is 
 - `NotoSansSymbols_License_Text_IsOpenFontLicenseWithCopyrightNotice` (`Fonts-OTS-NotoSansSymbols-License`): the license
   text contains the SIL Open Font License 1.1 header and conditions and the copyright notice of the Noto Project
   Authors.
+- `NotoSansSymbols_License_Bytes_MatchRecordedChecksum` (`Fonts-OTS-NotoSansSymbols-LicenseUnmodified`): the bytes of
+  the embedded license resource (read without text decoding, so the line endings count) are 4,383 bytes, their SHA-256
+  checksum is that of the upstream `OFL.txt` file (`b118dd41...51e1ac0`), and the provenance document records the same
+  checksum. The same file is packed under `licenses/`; the FileAssert package assertion checks the packed copies for the
+  exact upstream size and content (FileAssert has no checksum rule).
 
 The packed `licenses/` files and the absence of loose font files are checked by the FileAssert package assertion
 (`FontsNotoSymbolsPackage_NuGetPackageContents`), not by these tests.

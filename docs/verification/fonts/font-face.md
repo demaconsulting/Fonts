@@ -91,7 +91,8 @@ Reads the bytes and the content of an `Open` stream and asserts that they are eq
 **Test**: `FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread`
 
 Requests the checksum and length of a new face from sixteen tasks at once and asserts that every task sees the known
-values.
+values (the complete, correct values rather than a partial result). Whether the values are computed once is a design
+decision (see *FontFace Design*), not something that a test relies on.
 
 ### Acceptance Criteria
 

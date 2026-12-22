@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace DemaConsulting.Fonts.NotoSans.Tests;
 
@@ -11,6 +13,17 @@ public class NotoSansFontsTests
     ///     The expected file name of the face.
     /// </summary>
     private const string ExpectedFileName = "NotoSans-Regular.ttf";
+
+    /// <summary>
+    ///     The SHA-256 checksum of the <c>OFL.txt</c> license file of the Noto Sans project (4,396 bytes), as the
+    ///     provenance document records it.
+    /// </summary>
+    private const string UpstreamLicenseSha256 = "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a";
+
+    /// <summary>
+    ///     The tables that only a variable font has; a static instance must not have them.
+    /// </summary>
+    private static readonly string[] VariationTables = { "fvar", "gvar", "avar", "HVAR" };
 
     /// <summary>
     ///     Validates that the collection holds exactly the one face.
@@ -78,6 +91,81 @@ public class NotoSansFontsTests
     }
 
     /// <summary>
+    ///     Validates that the face embeds a font file that maps each printable ASCII character to a glyph.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Faces_Coverage_TheFaceCoversPrintableAscii()
+    {
+        // Arrange
+        var font = FontTestSupport.Read(NotoSansFonts.Regular);
+
+        // Act: the printable ASCII characters that the font does not map
+        var missing = Enumerable.Range(0x20, 0x7E - 0x20 + 1).Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
+
+        // Assert: nothing is missing; as a negative control, an emoji is not in the font
+        Assert.Multiple(
+            () => Assert.Empty(missing),
+            () => Assert.False(font.HasGlyph(0x1F600), ExpectedFileName + " unexpectedly maps U+1F600"));
+    }
+
+    /// <summary>
+    ///     Validates that the bytes of the face hash to the checksum that the provenance records, and that the checksum
+    ///     that the face reports is the same value.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Faces_Checksum_TheFaceMatchesProvenanceChecksum()
+    {
+        // Arrange: the checksums that the provenance document records, by file name
+        var recorded = FontTestSupport.ParseChecksums(NotoSansFonts.Collection.Provenance);
+        var face = NotoSansFonts.Regular;
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Single(recorded),
+            () =>
+            {
+                Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
+                Assert.Equal(expected, FontTestSupport.Sha256Hex(face.ReadAllBytes()));
+                Assert.Equal(expected, face.Sha256);
+            });
+    }
+
+    /// <summary>
+    ///     Validates that the font file of the named face is a static instance: it has none of the tables of a variable
+    ///     font and the weight class 400.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Faces_StaticInstance_TheFaceHasNoVariationTables()
+    {
+        // Arrange
+        var font = FontTestSupport.Read(NotoSansFonts.Regular);
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.All(VariationTables, table => Assert.False(font.HasTable(table), ExpectedFileName + " still has " + table)),
+            () => Assert.Equal(400, font.WeightClass));
+    }
+
+    /// <summary>
+    ///     Validates that the provenance discloses the derivation from the variable font, with the command, the source,
+    ///     and the statement that the file cannot be reproduced bit for bit.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Collection_Provenance_DisclosesDerivation()
+    {
+        // Act
+        var text = NotoSansFonts.Collection.Provenance;
+
+        // Assert: the derivation is stated, with the exact command and the source variable font
+        Assert.Multiple(
+            () => Assert.Contains("derived", text, StringComparison.OrdinalIgnoreCase),
+            () => Assert.Contains("python -m fontTools.varLib.instancer \"NotoSans[wdth,wght].ttf\" wght=400 wdth=100 -o NotoSans-Regular.ttf --update-name-table", text, StringComparison.Ordinal),
+            () => Assert.Contains("2984c575fdce412ee02b2baaba67672b9a9434d8", text, StringComparison.Ordinal),
+            () => Assert.Contains("BFB7BB691513F12E734DC346C03A03F784912432D7E3FA8E56EFCF906FE86B3D", text, StringComparison.Ordinal),
+            () => Assert.Contains("not bit for bit", text, StringComparison.Ordinal));
+    }
+
+    /// <summary>
     ///     Validates that the license text is the SIL Open Font License with the Noto Project copyright notice.
     /// </summary>
     [Fact]
@@ -93,19 +181,35 @@ public class NotoSansFontsTests
     }
 
     /// <summary>
-    ///     Validates that the provenance names the version and the derivation, and lists the font file once.
+    ///     Validates that the embedded license is the <c>OFL.txt</c> file of the project byte for byte, and that the
+    ///     provenance records its checksum.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Collection_Provenance_ContainsVersionDerivationAndTheFontFile()
+    public void NotoSansFonts_Collection_LicenseText_IsUpstreamLicenseFile()
+    {
+        // Act: the bytes of the embedded resource, without any text decoding
+        var bytes = FontTestSupport.ReadResourceBytes(typeof(NotoSansFonts).Assembly, "DemaConsulting.Fonts.NotoSans.License.txt");
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(4396, bytes.Length),
+            () => Assert.Equal(UpstreamLicenseSha256, FontTestSupport.Sha256Hex(bytes)),
+            () => Assert.Contains(UpstreamLicenseSha256, NotoSansFonts.Collection.Provenance, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    ///     Validates that the provenance names the version and lists the font file once.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Collection_Provenance_ContainsVersionAndTheFontFile()
     {
         // Act
         var text = NotoSansFonts.Collection.Provenance;
 
-        // Assert: the version, the derivation from the variable font, and one checksum line for the file
+        // Assert: the version, the project, and one checksum line for the file
         Assert.Multiple(
             () => Assert.Contains("2.015", text, StringComparison.Ordinal),
-            () => Assert.Contains("fontTools.varLib.instancer", text, StringComparison.Ordinal),
-            () => Assert.Contains("BFB7BB691513F12E734DC346C03A03F784912432D7E3FA8E56EFCF906FE86B3D", text, StringComparison.Ordinal),
+            () => Assert.Contains("https://github.com/notofonts/latin-greek-cyrillic", text, StringComparison.Ordinal),
             () => Assert.Single(
                 Regex.Matches(text, @"^[0-9a-f]{64}  " + Regex.Escape(ExpectedFileName) + "$", RegexOptions.Multiline)));
     }
@@ -127,6 +231,28 @@ public class NotoSansFontsTests
     }
 
     /// <summary>
+    ///     Validates that threads that make the first use of the class at the same moment all see the same, complete
+    ///     face and collection.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Collection_FirstAccess_ConcurrentThreadsShareInstances()
+    {
+        // Act: sixteen threads read the collection of a fresh copy of the assembly at the same moment
+        var result = FirstAccessProbe.ReadStaticPropertyOnFirstAccess(typeof(NotoSansFonts), nameof(NotoSansFonts.Collection), 16);
+        var collection = Assert.IsAssignableFrom<FontCollection>(result.Values[0]);
+        var freshRegular = (FontFace?)result.FreshType.GetProperty(nameof(NotoSansFonts.Regular), BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+
+        // Assert: the copy was fresh, every thread got the same collection with the one face, and the named property
+        // is the face of that collection
+        Assert.Multiple(
+            () => Assert.NotEqual(typeof(NotoSansFonts), result.FreshType),
+            () => Assert.NotSame(NotoSansFonts.Collection, collection),
+            () => Assert.All(result.Values, value => Assert.Same(collection, value)),
+            () => Assert.Equal(new[] { ExpectedFileName }, collection.Faces.Select(face => face.FileName)),
+            () => Assert.Same(collection.Faces[0], freshRegular));
+    }
+
+    /// <summary>
     ///     Validates that concurrent first access to the static members returns the same instances on every thread.
     /// </summary>
     [Fact]
@@ -143,7 +269,7 @@ public class NotoSansFontsTests
         {
             Assert.Same(NotoSansFonts.Collection, result.Collection);
             Assert.Same(NotoSansFonts.Regular, result.Regular);
-            Assert.Same(NotoSansFonts.Collection.LicenseText, result.LicenseText);
+            Assert.Equal(NotoSansFonts.Collection.LicenseText, result.LicenseText);
         });
     }
 }

@@ -109,13 +109,15 @@ public class FontFaceTests
         // Arrange: a face that names a resource that does not exist
         var face = new FontFace(SampleFonts.Assembly, "No.Such.Resource", "Sample Sans", false, false, "x.ttf", "OFL-1.1");
 
-        // Act / Assert: the data accessors all fail with the same exception type, and the message names the resource
-        var exception = Assert.Throws<InvalidOperationException>(() => face.Open());
-        Assert.Multiple(
-            () => Assert.Contains("No.Such.Resource", exception.Message, StringComparison.Ordinal),
-            () => Assert.Throws<InvalidOperationException>(() => face.Length),
-            () => Assert.Throws<InvalidOperationException>(() => face.Sha256),
-            () => Assert.Throws<InvalidOperationException>(() => face.ReadAllBytes()));
+        // Act / Assert: the data accessors all fail with the same exception type, and every message names the resource
+        var exceptions = new[]
+        {
+            Assert.Throws<InvalidOperationException>(() => face.Open()),
+            Assert.Throws<InvalidOperationException>(() => face.Length),
+            Assert.Throws<InvalidOperationException>(() => face.Sha256),
+            Assert.Throws<InvalidOperationException>(() => face.ReadAllBytes()),
+        };
+        Assert.All(exceptions, exception => Assert.Contains("No.Such.Resource", exception.Message, StringComparison.Ordinal));
     }
 
     /// <summary>

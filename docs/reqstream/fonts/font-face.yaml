@@ -68,10 +68,10 @@ sections:
 
           - id: Fonts-FontFace-ThreadSafe
             title: >-
-              The FontFace class shall compute its length and checksum once, also when several threads request them
-              for the first time at the same moment, and shall return the same values to all of them.
+              The FontFace class shall report the same, complete length and checksum to every thread, also when several
+              threads request them for the first time at the same moment.
             justification: |
-              Hashing a multi-megabyte font more than once wastes time, and a half-computed value would be wrong.
+              A half-computed value would be wrong, and callers must not need their own locking.
             tests:
               - FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread
 

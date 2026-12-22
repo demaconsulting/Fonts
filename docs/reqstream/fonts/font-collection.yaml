@@ -31,18 +31,15 @@ sections:
               - FontCollection_Find_UnknownFamily_ReturnsNull
 
           - id: Fonts-FontCollection-LicenseText
-            title: >-
-              The FontCollection class shall return the text of its embedded license resource, read once and then
-              cached.
+            title: The FontCollection class shall return the text of its embedded license resource.
             justification: |
-              The license text must accompany the fonts; reading it once keeps repeated access cheap.
+              The license text must accompany the fonts, so it must be readable, complete and unchanged, from the
+              collection.
             tests:
               - FontCollection_LicenseText_ValidResource_ReturnsEmbeddedText
 
           - id: Fonts-FontCollection-Provenance
-            title: >-
-              The FontCollection class shall return the text of its embedded provenance resource, read once and then
-              cached.
+            title: The FontCollection class shall return the text of its embedded provenance resource.
             justification: |
               The provenance document records the source and checksum of every font and must be readable at run time.
             tests:
@@ -50,22 +47,22 @@ sections:
 
           - id: Fonts-FontCollection-MissingResource
             title: >-
-              The FontCollection class shall throw InvalidOperationException when the embedded license or provenance
-              resource does not exist.
+              The FontCollection class shall throw InvalidOperationException, with the resource name in the message,
+              when the embedded license or provenance resource does not exist.
             justification: |
-              A missing resource is a packaging defect and must not be mistaken for an empty license.
+              A missing resource is a packaging defect and must not be mistaken for an empty license; naming it makes
+              the defect easy to find.
             tests:
               - FontCollection_LicenseText_MissingResource_ThrowsInvalidOperationException
 
           - id: Fonts-FontCollection-ThreadSafe
             title: >-
-              The FontCollection class shall read its license text and provenance once, also when several threads
-              request them for the first time at the same moment, and shall return the same text instance to all of
-              them.
+              The FontCollection class shall return the same, complete license text and provenance to every thread,
+              also when several threads request them for the first time at the same moment.
             justification: |
-              Concurrent first access must neither read the resource twice nor expose a partial result.
+              Concurrent first access must not expose a partial result, and callers must not need their own locking.
             tests:
-              - FontCollection_LicenseText_ConcurrentAccess_ReturnsSameInstanceOnEveryThread
+              - FontCollection_LicenseText_ConcurrentAccess_ReturnsSameTextOnEveryThread
 
           - id: Fonts-FontCollection-Validation
             title: >-

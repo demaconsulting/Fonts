@@ -591,13 +591,15 @@ jobs:
           --results artifacts/sonarmark-self-validation.trx
 
       # Findings in build outputs (source-generator code under obj/ and anything under bin/) are not
-      # authored code, so they are excluded from the report.
+      # authored code, so they are excluded from the report and from enforcement. --enforce makes the step fail
+      # when the SARIF file holds any other finding, so a CodeQL finding in authored code breaks the build.
       - name: Generate CodeQL Quality Report with SarifMark
         run: >
           dotnet sarifmark
           --sarif artifacts/csharp.sarif
           --exclude "**/obj/**"
           --exclude "**/bin/**"
+          --enforce
           --report docs/code_quality/generated/codeql-quality.md
           --heading "Fonts CodeQL Analysis"
           --depth 1
@@ -665,7 +667,8 @@ jobs:
 
       - name: Generate Review Plan and Review Report with ReviewMark
         shell: bash
-        # TODO: Add --enforce once reviews branch is populated with review evidence PDFs and index.json
+        # TODO: Add --enforce once the reviews branch holds review evidence PDFs and a populated index.json. Today
+        # its index.json is empty, so every review-set reports as missing and enforcing would fail every build.
         run: >
           dotnet reviewmark
           --plan docs/code_review_plan/generated/plan.md

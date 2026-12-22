@@ -3,7 +3,8 @@
 #
 # These requirements describe the design-level behavior of the LiberationFonts unit. The runtime OTS requirements of the
 # Liberation Fonts (docs/reqstream/ots/liberation-fonts.yaml) are children of the requirements below, because this unit
-# is the item that embeds and uses the font files.
+# is the item that embeds and uses the font files. Each requirement states one criterion that a unit test can check on
+# its own.
 
 sections:
   - title: FontsLiberation Requirements
@@ -12,26 +13,56 @@ sections:
         requirements:
           - id: Fonts-LiberationFonts-Faces
             title: >-
-              The LiberationFonts class shall provide a collection of twelve faces, in the order Sans, Serif, Mono (each
-              Regular, Bold, Italic, Bold Italic), whose family, bold flag, italic flag, file name, and license
-              identifier (OFL-1.1-RFN) are those of the font file that the face names.
+              The collection of the LiberationFonts class shall hold the twelve faces in the order Sans, Serif, Mono,
+              each Regular, Bold, Italic, Bold Italic.
+            justification: |
+              Consumers rely on the complete set of faces and on a stable order; a missing or misplaced face would hand
+              out the wrong font for a style.
+            children:
+              - Fonts-OTS-LiberationFonts-Faces
+              - Fonts-OTS-LiberationFonts-Embedding
+            tests:
+              - LiberationFonts_Collection_Faces_AreTwelveInDocumentedOrder
+
+          - id: Fonts-LiberationFonts-Style
+            title: >-
+              The family, the bold flag, and the italic flag of each face of the LiberationFonts class shall be those of
+              the font file that the face names.
             justification: |
               The table that maps each embedded font file to its family and style is the heart of the package; a wrong
               row would hand out the wrong font for a style.
             children:
-              - Fonts-OTS-LiberationFonts-Faces
+              - Fonts-OTS-LiberationFonts-Names
               - Fonts-OTS-LiberationFonts-Style
             tests:
-              - LiberationFonts_Collection_Faces_AreTwelveInDocumentedOrder
               - LiberationFonts_NamedFaces_FamilyAndStyleFlags_MatchTheirNames
+
+          - id: Fonts-LiberationFonts-FileNames
+            title: >-
+              The file name of each face of the LiberationFonts class shall be the file name of the upstream release,
+              and its license identifier shall be OFL-1.1-RFN.
+            justification: |
+              The file name ties a face to the checksum line of the provenance document, and the license identifier is
+              what consumers read to see which license applies to the font.
+            tests:
               - LiberationFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames
 
           - id: Fonts-LiberationFonts-NamedFaces
             title: >-
               The LiberationFonts class shall expose each of the twelve faces as a static property and the three family
-              names as constants, and Find on the collection shall return the property for every family and style.
+              names as constants.
             justification: |
               Named properties give compile-time access and the constants avoid misspelled family names in Find calls.
+            tests:
+              - LiberationFonts_NamedFaces_FamilyAndStyleFlags_MatchTheirNames
+              - LiberationFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames
+
+          - id: Fonts-LiberationFonts-Find
+            title: >-
+              The Find method of the collection of the LiberationFonts class shall return the static property of the
+              face for every family and style, and null for a family that is not in the package.
+            justification: |
+              The lookup and the properties are two ways to reach a face and must agree.
             tests:
               - LiberationFonts_Collection_Find_EachStyleOfEachFamily_ReturnsNamedFace
               - LiberationFonts_Collection_Find_OtherFamily_ReturnsNull
@@ -44,6 +75,8 @@ sections:
               The package promises usable text fonts; coverage of printable ASCII is the minimum that consumers rely on.
             children:
               - Fonts-OTS-LiberationFonts-Coverage
+            tests:
+              - LiberationFonts_Faces_Coverage_EveryNamedFaceCoversPrintableAscii
 
           - id: Fonts-LiberationFonts-Unmodified
             title: >-
@@ -53,18 +86,30 @@ sections:
               The recorded checksums prove that the fonts are the unmodified upstream files.
             children:
               - Fonts-OTS-LiberationFonts-Unmodified
+            tests:
+              - LiberationFonts_Faces_Unmodified_EveryNamedFaceMatchesProvenanceChecksum
 
-          - id: Fonts-LiberationFonts-Collection
+          - id: Fonts-LiberationFonts-LicenseText
             title: >-
               The collection of the LiberationFonts class shall return the SIL Open Font License text with the copyright
-              notices and the provenance document, which names the version and records one checksum line for each font
-              file.
+              notices, byte for byte as the upstream LICENSE file.
             justification: |
-              The license text must accompany redistributed fonts and the provenance makes their source auditable.
+              The license text must accompany redistributed fonts, and only the unaltered text is the license that the
+              fonts are published under.
             children:
               - Fonts-OTS-LiberationFonts-License
+              - Fonts-OTS-LiberationFonts-LicenseUnmodified
             tests:
               - LiberationFonts_Collection_LicenseText_ContainsOpenFontLicenseAndReservedNames
+              - LiberationFonts_Collection_LicenseText_IsUpstreamLicenseFile
+
+          - id: Fonts-LiberationFonts-Provenance
+            title: >-
+              The collection of the LiberationFonts class shall return the provenance document, which names the version
+              and records one checksum line for each font file.
+            justification: |
+              The provenance makes the source of the fonts auditable and is the reference for their checksums.
+            tests:
               - LiberationFonts_Collection_Provenance_ContainsVersionAndEveryFontFile
 
           - id: Fonts-LiberationFonts-Embedded
@@ -78,9 +123,10 @@ sections:
 
           - id: Fonts-LiberationFonts-Initialization
             title: >-
-              The LiberationFonts class shall create its faces and its collection once, also when several threads access
-              it for the first time at the same moment, and shall return the same instances to all of them.
+              The LiberationFonts class shall give every thread the same faces and the same collection, complete and in
+              the documented order, also when several threads access it for the first time at the same moment.
             justification: |
               Callers must not need their own locking, and a half-built table must never be observed.
             tests:
               - LiberationFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread
+              - LiberationFonts_Collection_FirstAccess_ConcurrentThreadsCreateOnceAndShareInstances
