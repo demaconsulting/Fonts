@@ -15,6 +15,14 @@ namespace DemaConsulting.Fonts.NotoSymbols;
 ///         types come from the <c>DemaConsulting.Fonts</c> package.
 ///     </para>
 ///     <para>
+///         Coverage: <c>FontFace.Covers</c> is the authoritative per-code-point query. Together the two fonts map all of
+///         Enclosed Alphanumerics, Geometric Shapes, Miscellaneous Symbols, Braille Patterns, Alchemical Symbols, and the
+///         game tiles and cards, nearly all of Dingbats, Miscellaneous Symbols and Arrows, and Supplemental Arrows-C,
+///         part of Miscellaneous Technical, Number Forms, and the pictograph blocks, and no text scripts or CJK; the
+///         check marks and ballot boxes are in Noto Sans Symbols 2 only. The README of the package lists the blocks with
+///         their approximate completeness.
+///     </para>
+///     <para>
 ///         License: the package declares <c>OFL-1.1-no-RFN</c>, the SIL Open Font License 1.1 of the fonts (they state
 ///         no Reserved Font Name; the core package <c>DemaConsulting.Fonts</c> is MIT and contains no fonts). Get the
 ///         license text with <c>NotoSymbolsFonts.Collection.LicenseText</c>, the provenance document with

@@ -26,8 +26,8 @@ It contains these units:
   the caller's, and faces that the caller adds before or after
 - **GlyphFallback Unit** (with `GlyphResolution`): says which characters need a glyph, resolves a character to the first
   face of a chain that covers it, and lists the characters that no face covers
-- **FontResolver Unit** (with `FontResolverOptions`, `ResolvedFont`, and `FontSource`): resolves a family list, a
-  weight, and a style to a face, deterministically and without failing
+- **FontResolver Unit** (with `FontResolverOptions`, `ResolvedFont`, and `FontSource`): resolves a family list and the
+  bold and italic flags to a face, deterministically and without failing
 
 **The order of the chain is the contract.** The standard chain is Liberation (Sans, Serif, and Mono, matched to the
 design of the chosen face), Noto Sans, Noto Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, and Noto Emoji. Where two

@@ -54,7 +54,20 @@ Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, S
 ## Coverage
 
 The font maps all printable ASCII characters (U+0020 to U+007E), the basic Latin text range, and many more Latin, Greek,
-and Cyrillic characters.
+and Cyrillic characters. `FontFace.Covers(codePoint)` is the authoritative per-code-point query (it reads the character
+map of the font); the list below is a guide to the Unicode blocks, measured from the character map against the Unicode
+data of the .NET runtime (the counts are assigned characters of the block without controls, so they are approximate).
+
+- **All, or nearly all**: Basic Latin, Latin-1 Supplement, Latin Extended-A, Latin Extended-B, IPA Extensions,
+  Spacing Modifier Letters, Combining Diacritical Marks, Cyrillic, Cyrillic Supplement, Devanagari, Phonetic Extensions
+  and their Supplement, Latin Extended Additional, Greek Extended, General Punctuation, Superscripts and Subscripts,
+  Currency Symbols, Letterlike Symbols, Latin Extended-C, -E, and -F, Cyrillic Extended-A and -B, Supplemental
+  Punctuation, Modifier Tone Letters, Combining Half Marks, Greek and Coptic (121 of 135), Latin Extended-D (193 of
+  199), and Latin Extended-G (31 of 37)
+- **Partly**: Number Forms (19 of 60), Combining Diacritical Marks Extended (26 of 31), Alphabetic Presentation Forms (7
+  of 58), and a single character in each of several other blocks
+- **None**: Arabic, Hebrew, Thai, CJK, and the symbol blocks (arrows, mathematical operators, geometric shapes, emoji);
+  the other font packages and `FontFallbackChain` provide those
 
 ## Fonts and License
 

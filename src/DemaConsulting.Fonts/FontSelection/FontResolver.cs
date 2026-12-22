@@ -4,8 +4,9 @@ namespace DemaConsulting.Fonts;
 
 /// <summary>
 ///     Resolves a CSS <c>font-family</c> list and the bold and italic flags to a font face, deterministically and
-///     without ever failing: the default face of the fallback chain (the Liberation Sans of the standard chain) is the
-///     last resort.
+///     without ever failing for any text: the default face of the fallback chain (the Liberation Sans of the standard
+///     chain) is the last resort. The only exception that <see cref="Resolve"/> throws for a valid call is the
+///     <see cref="OperationCanceledException"/> of a canceled scan of the additional directories (see Directories).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -53,13 +54,32 @@ namespace DemaConsulting.Fonts;
 ///         <b>Directories.</b> The additional directories are scanned once, on the first lookup that needs them, with
 ///         <see cref="FontDirectoryScanner.Scan"/> (deterministic, bounded by
 ///         <see cref="FontResolverOptions.ScanLimits"/>, header-only, never following a link and skipping linked
-///         files); a canceled token stops the scan with <see cref="OperationCanceledException"/>.
+///         files); a canceled token (the one given to the constructor) stops the scan with
+///         <see cref="OperationCanceledException"/>, and only a lookup that reaches the scan can throw it: a generic
+///         keyword or a family of the chain is resolved without a scan and is not affected by the token. A malformed or
+///         unknown family text never throws; it resolves to the default face.
+///     </para>
+///     <para>
+///         <b>Request cache.</b> The resolver caches the result of every request it has answered, so a repeated request
+///         is answered without a lookup. There is one entry for each distinct combination of the exact family-list text
+///         (compared character for character, so two spellings of one list are two entries), the bold flag, and the
+///         italic flag, and a
+///         request that found nothing is cached as well. <b>The cache has no size limit and never evicts</b>: an entry
+///         (the key text, the result, and a reference to the face) lives as long as the resolver does, and the longer
+///         the lists the more memory it keeps. Memory therefore grows with the number of distinct requests, and it is
+///         bounded only by the lifetime of the resolver. A request that is canceled during the scan is not cached.
+///     </para>
+///     <para>
+///         <b>Untrusted family lists.</b> Do not keep one resolver for the life of a process that resolves family lists
+///         from untrusted input: a caller that sends many distinct lists makes the cache, and so the memory of the
+///         process, grow without bound. Create a resolver for each render or job (the chain, which is immutable, is
+///         the object to share; a resolver costs one scan of the additional directories on its first lookup that needs
+///         them), or limit the length and the number of distinct lists before they reach <see cref="Resolve"/>.
 ///     </para>
 ///     <para>
 ///         <b>Thread safety</b>: every member may be called concurrently. The one-time directory scan runs under a
 ///         lock (concurrent first callers wait for one scan), and the results of earlier requests are kept in a
-///         <see cref="ConcurrentDictionary{TKey, TValue}"/> - one entry per distinct request, so use one resolver per
-///         render or job rather than one for the life of a process that resolves untrusted family lists.
+///         <see cref="ConcurrentDictionary{TKey, TValue}"/>, the request cache described above.
 ///     </para>
 /// </remarks>
 /// <example>

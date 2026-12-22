@@ -14,7 +14,8 @@ namespace DemaConsulting.Fonts;
 ///         Key rules: a font is always the unmodified upstream file; <c>FontFace.Open</c> returns a new read-only
 ///         stream on every call; <c>FontFace.Sha256</c> is the checksum that the provenance document records;
 ///         <c>FontCollection.Find</c> matches family (ignoring case) and style exactly and never synthesizes a face,
-///         returning <see langword="null"/> for a missing style. All types are immutable and thread-safe.
+///         returning <see langword="null"/> for a missing style. All types are thread-safe and, except for
+///         <c>FontResolver</c> (which keeps a request cache, see below), immutable.
 ///     </para>
 ///     <para>
 ///         Font files are untrusted input: <c>FontFace.FromFile</c>, <c>FontFace.FromBytes</c>, and
@@ -29,7 +30,12 @@ namespace DemaConsulting.Fonts;
 ///         simply absent. <c>GlyphFallback.Resolve</c> finds the face that draws a character that the face you chose
 ///         lacks, and <c>GlyphFallback.FindMissing</c> lists the characters that no face covers.
 ///         <c>FontResolver</c> resolves a CSS <c>font-family</c> list and the bold and italic flags to a face
-///         (<c>GenericFontFamilies</c> reads the list). This library selects faces; shaping and glyph outlines stay in
+///         (<c>GenericFontFamilies</c> reads the list); a canceled token stops only the scan of an additional directory,
+///         with <c>OperationCanceledException</c>, and no family text ever throws. <b>A <c>FontResolver</c> caches
+///         every distinct request (family-list text, bold, italic) for its whole life, with no size limit and no
+///         eviction</b>: share the immutable chain for the life of the process, but create a resolver for each render or
+///         job (or limit the number and the length of the distinct lists) when the family lists come from untrusted
+///         input. This library selects faces; shaping and glyph outlines stay in
 ///         the consuming libraries, such as PrintMark and CanvasNet.
 ///     </para>
 ///     <para>

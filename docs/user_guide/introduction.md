@@ -97,7 +97,8 @@ using Stream stream = LiberationFonts.SansRegular.Open();
 FontFace? serifItalic = LiberationFonts.Collection.Find(LiberationFonts.SerifFamily, bold: false, italic: true);
 ```
 
-Nothing reads font data until a face is opened, and all members are immutable and thread-safe.
+Nothing reads font data until a face is opened, and all types are thread-safe and immutable (except that a
+`FontResolver` keeps a request cache, see below).
 
 ## API Reference
 
@@ -290,8 +291,8 @@ faces; reading glyph outlines and shaping are yours.
 ### FontResolver, FontResolverOptions, ResolvedFont, and FontSource
 
 `FontResolver` (namespace `DemaConsulting.Fonts`, sealed class) resolves a CSS family list and the bold and italic flags
-to a
-face, and never fails:
+to a face, and gives a face for any text (the only exception is the `OperationCanceledException` of a canceled scan, see
+below):
 
 | Member | Description |
 | --- | --- |
@@ -307,6 +308,15 @@ installed fonts (only with `UseSystemFonts`), then the families of the chain; no
 of the chain and `failure` says `no such font family was found`. `FontSource` says where the face came from: `Bundled`,
 `AdditionalDirectory`, or `System`. A family that has no face of the requested style gives the closest face, and `Bold`
 and `Italic` of the result are the style that the face really has.
+
+The token that you give to the constructor cancels the scan of the `AdditionalDirectories`: `Resolve` throws
+`OperationCanceledException` only when a lookup reaches that scan and the token is canceled (a generic keyword or a
+family of the chain needs no scan and is not affected), and a malformed or unknown family text never throws; it gives
+the default face. **The resolver caches the result of every distinct request** (the exact family-list text, the bold
+flag, and the italic flag), including a request that found nothing, for its whole life: the cache has no size limit and
+never evicts. Share the immutable chain for the life of the process, but create a resolver for each render or job (or
+limit the number and length of distinct lists) when the family lists come from untrusted input, so that the memory is
+released with the resolver.
 
 ### LiberationFonts
 
@@ -382,6 +392,28 @@ happens to cover are not part of the promise.
 | `DemaConsulting.Fonts.NotoMath` | ∑ U+2211, ∫ U+222B, ≤ U+2264, ≥ U+2265 |
 | `DemaConsulting.Fonts.NotoSans` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
 | `DemaConsulting.Fonts.NotoSymbols` | Collection: U+2713, U+2714, U+2717, U+2718, U+26A0, U+2610, U+2611, U+2612 |
+
+Beyond the promise, the Unicode blocks that each font covers are listed in the README of its package (measured from the
+character maps, approximate); in short:
+
+- **`DemaConsulting.Fonts.Liberation`**: all of Basic Latin, Latin-1 Supplement, Latin Extended-A and -B, IPA
+  Extensions, Cyrillic, and Greek Extended; nearly all of Greek and Coptic and Hebrew; parts of General Punctuation,
+  Currency Symbols, Box Drawing, and Geometric Shapes; no Arabic, Indic, Thai, CJK, or emoji
+- **`DemaConsulting.Fonts.NotoSans`**: all of Basic Latin, Latin-1 Supplement, Latin Extended-A, -B, -C, -E, and -F, IPA
+  Extensions, Cyrillic with its Supplement and Extended-A and -B, Devanagari, General Punctuation, Currency Symbols,
+  and Letterlike Symbols; nearly all of Greek and Coptic; no Arabic, Hebrew, Thai, CJK, or emoji
+- **`DemaConsulting.Fonts.NotoMath`**: all of Basic Latin, Arrows, Mathematical Operators, Geometric Shapes, the
+  Miscellaneous Mathematical Symbols, Supplemental Arrows and Operators, and Mathematical Alphanumeric Symbols; parts of
+  Letterlike Symbols and Miscellaneous Technical; no text alphabets, CJK, or emoji
+- **`DemaConsulting.Fonts.NotoSymbols`**: together all of Enclosed Alphanumerics, Geometric Shapes, Miscellaneous
+  Symbols, Braille Patterns, Alchemical Symbols, and the game tiles and cards; nearly all of Dingbats and Miscellaneous
+  Symbols and Arrows; parts of Miscellaneous Technical and the pictograph blocks; no text scripts or CJK
+- **`DemaConsulting.Fonts.NotoEmoji`**: all of Emoticons and Symbols and Pictographs Extended-A; nearly all of
+  Supplemental Symbols and Pictographs and Transport and Map Symbols; most of Miscellaneous Symbols and Pictographs; no
+  text script, not even the Latin alphabet
+
+`FontFace.Covers(codePoint)` is the authoritative per-code-point query: use it (or `GlyphFallback.FindMissing` for a
+whole text) instead of assuming that a block is complete.
 
 # Examples
 

@@ -13,6 +13,15 @@ namespace DemaConsulting.Fonts.NotoMath;
 ///         data until the face is opened. The core types come from the <c>DemaConsulting.Fonts</c> package.
 ///     </para>
 ///     <para>
+///         Coverage: <c>FontFace.Covers</c> is the authoritative per-code-point query. The face maps all of Basic Latin,
+///         Arrows, Mathematical Operators, Geometric Shapes, Miscellaneous Mathematical Symbols-A and -B, Supplemental
+///         Arrows-A and -B, Supplemental Mathematical Operators, Mathematical Alphanumeric Symbols, and Arabic
+///         Mathematical Alphabetic Symbols, and part of Letterlike Symbols, Miscellaneous Technical, Miscellaneous
+///         Symbols and Arrows, and the Greek, Cyrillic, and Arabic letters that mathematics uses; it is a symbol font and
+///         has no text alphabets, CJK, or emoji. The README of the package lists the blocks with their approximate
+///         completeness.
+///     </para>
+///     <para>
 ///         License: the package declares <c>OFL-1.1-no-RFN</c>, the SIL Open Font License 1.1 of the font (it states no
 ///         Reserved Font Name; the core package <c>DemaConsulting.Fonts</c> is MIT and contains no fonts). Get the
 ///         license text with <c>NotoMathFonts.Collection.LicenseText</c>, the provenance document with

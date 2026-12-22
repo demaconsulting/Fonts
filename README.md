@@ -101,6 +101,13 @@ Select fonts the way a renderer does: build the fallback chain from the packages
 a face, and find the face that draws a character that it lacks (here U+221D, proportional to, which Liberation lacks):
 
 ```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.NotoEmoji;
+using DemaConsulting.Fonts.NotoMath;
+using DemaConsulting.Fonts.NotoSans;
+using DemaConsulting.Fonts.NotoSymbols;
+
 FontFallbackChain chain = FontFallbackChain.CreateStandard(
     LiberationFonts.Collection, NotoSansFonts.Collection, NotoMathFonts.Collection,
     NotoSymbolsFonts.Collection, NotoEmojiFonts.Collection);   // the order of the arguments does not matter

@@ -55,6 +55,19 @@ Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, S
 
 The font maps the summation sign ∑ (U+2211), the integral ∫ (U+222B), and the comparisons ≤ (U+2264) and ≥ (U+2265),
 together with the printable ASCII characters and many more mathematical symbols; it has an OpenType MATH table.
+`FontFace.Covers(codePoint)` is the authoritative per-code-point query (it reads the character map of the font); the
+list below is a guide to the Unicode blocks, measured from the character map against the Unicode data of the .NET
+runtime (the counts are assigned characters of the block without controls, so they are approximate).
+
+- **All, or nearly all**: Basic Latin, Arrows, Mathematical Operators, Geometric Shapes, Miscellaneous Mathematical
+  Symbols-A and -B, Supplemental Arrows-A and -B, Supplemental Mathematical Operators, Mathematical Alphanumeric
+  Symbols, Arabic Mathematical Alphabetic Symbols, Combining Diacritical Marks for Symbols (30 of 33), and Geometric
+  Shapes Extended (89 of 103)
+- **Mostly or partly**: Letterlike Symbols (53 of 80), Miscellaneous Technical (141 of 256), Miscellaneous Symbols and
+  Arrows (74 of 253), General Punctuation (42 of 111), Greek and Coptic (59 of 135), Cyrillic (64 of 256), Arabic (62 of
+  256), Combining Diacritical Marks (34 of 112), Miscellaneous Symbols (41 of 256), Latin-1 Supplement (22 of 96), and a
+  few characters each of Box Drawing, Block Elements, and Dingbats
+- **None**: CJK, emoji, and the Indic scripts; apart from Basic Latin it is a symbol font, not a text font
 
 ## Fonts and License
 

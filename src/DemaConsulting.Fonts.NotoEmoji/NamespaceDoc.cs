@@ -14,6 +14,13 @@ namespace DemaConsulting.Fonts.NotoEmoji;
 ///         The core types come from the <c>DemaConsulting.Fonts</c> package.
 ///     </para>
 ///     <para>
+///         Coverage: <c>FontFace.Covers</c> is the authoritative per-code-point query. The face maps all of Emoticons and
+///         Symbols and Pictographs Extended-A, nearly all of Supplemental Symbols and Pictographs and Transport and Map
+///         Symbols, most of Miscellaneous Symbols and Pictographs, and part of Miscellaneous Symbols, Dingbats, and the
+///         enclosed alphanumeric blocks; it maps no text script (not even the Latin alphabet). The README of the package
+///         lists the blocks with their approximate completeness.
+///     </para>
+///     <para>
 ///         License: the package declares <c>OFL-1.1-no-RFN</c>, the SIL Open Font License 1.1 of the font (it states no
 ///         Reserved Font Name; the core package <c>DemaConsulting.Fonts</c> is MIT and contains no fonts). Get the
 ///         license text with <c>NotoEmojiFonts.Collection.LicenseText</c>, the provenance document with

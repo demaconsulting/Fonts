@@ -126,9 +126,19 @@ foreach (int codePoint in GlyphFallback.FindMissing(primary.Face, "a \u4E2D", ch
 ```
 
 `FontResolver` reads the list left to right: a generic keyword (`sans-serif`, `serif`, `monospace`, ...) resolves to the
-Liberation face of that design, then the folders in `AdditionalDirectories`, then, **only if you set `UseSystemFonts`**,
-the installed fonts, then the families of the chain; nothing found gives Liberation Sans and a reason in `failure`. Set
-`EmbeddableOnly` so that a face whose license forbids embedding is never chosen.
+default face of that design in the chain (the first stage of the chain supplies it), then the folders in
+`AdditionalDirectories`, then, **only if you set `UseSystemFonts`**, the installed fonts, then the families of the
+chain; nothing found gives the chain's sans-serif default and a reason in `failure`. Set `EmbeddableOnly` so that a face
+whose license forbids embedding is never chosen. With the standard chain above, the first stage is Liberation, so the
+generic keywords resolve to Liberation Sans, Liberation Serif, and Liberation Mono, and an unresolved request gives
+Liberation Sans; a chain that you build or prepend to (`Prepend` with a theme font, for example) supplies its own
+defaults. `Resolve` gives a face for any text; its only exception is the `OperationCanceledException` of a canceled
+token, and only when a lookup reaches the scan of an additional directory.
+
+**The resolver caches every distinct request** (the exact family-list text, bold, and italic) for the life of the
+resolver, with no size limit and no eviction. Share the immutable chain for the life of the process, but create a
+resolver for each render or job (or limit the number and the length of the distinct lists) when the family lists come
+from untrusted input.
 
 ## Embedding a Face in a PDF
 

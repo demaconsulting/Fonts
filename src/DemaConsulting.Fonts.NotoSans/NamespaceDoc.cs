@@ -15,6 +15,14 @@ namespace DemaConsulting.Fonts.NotoSans;
 ///         the face is opened. The core types come from the <c>DemaConsulting.Fonts</c> package.
 ///     </para>
 ///     <para>
+///         Coverage: <c>FontFace.Covers</c> is the authoritative per-code-point query. The face maps all of Basic Latin,
+///         Latin-1 Supplement, Latin Extended-A, -B, -C, -E, and -F, IPA Extensions, Cyrillic and its Supplement and
+///         Extended-A and -B, Devanagari, Greek Extended, General Punctuation, Superscripts and Subscripts, Currency
+///         Symbols, and Letterlike Symbols, nearly all of Greek and Coptic, and part of Number Forms; there is no Arabic,
+///         Hebrew, Thai, CJK, or emoji, and almost no symbol blocks. The README of the package lists the blocks with
+///         their approximate completeness.
+///     </para>
+///     <para>
 ///         License: the package declares <c>OFL-1.1-no-RFN</c>, the SIL Open Font License 1.1 of the font (it states no
 ///         Reserved Font Name; the core package <c>DemaConsulting.Fonts</c> is MIT and contains no fonts). Get the
 ///         license text with <c>NotoSansFonts.Collection.LicenseText</c>, the provenance document with
