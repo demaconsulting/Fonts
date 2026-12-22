@@ -8,7 +8,7 @@ sections:
     sections:
       - title: PrintMark Requirements
         requirements:
-          - id: Template-OTS-PrintMark
+          - id: Fonts-OTS-PrintMark
             title: PrintMark shall compile Markdown document collections to valid PDF documents.
             justification: |
               DemaConsulting.PrintMark.Tool compiles the Markdown source of each documentation

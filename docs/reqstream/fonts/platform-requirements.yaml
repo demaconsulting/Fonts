@@ -1,0 +1,144 @@
+---
+# System-Level Platform Requirements
+#
+# These requirements specify the platforms and frameworks that the libraries of this repository (the core library and
+# the font packages) must support. They ensure that the libraries work across the required execution environments.
+# Each requirement lists one system test of the core library and one of every font package, so that the evidence covers
+# every package.
+#
+# Test links can include a source filter prefix (e.g. "windows@", "ubuntu@", "net8.0@") to restrict
+# which test results count as evidence for a requirement. This is critical for platform and framework
+# requirements - removing these filters invalidates the evidence-based proof.
+#
+# Source filter prefixes:
+#   windows@TestName  - proves the test passed on a Windows platform
+#   ubuntu@TestName   - proves the test passed on a Linux (Ubuntu) platform
+#   macos@TestName    - proves the test passed on a macOS platform
+#   net8.0@TestName   - proves the test passed under the .NET 8 runtime
+#   net9.0@TestName   - proves the test passed under the .NET 9 runtime
+#   net10.0@TestName  - proves the test passed under the .NET 10 runtime
+#   net11.0@TestName  - proves the test passed under the .NET 11 runtime
+#   net481@TestName   - proves the test passed under .NET Framework 4.8.1 (implements .NET Standard 2.0)
+#
+# The font packages target .NET Standard 2.0 only; their tests run on every test host listed above, which proves that
+# the netstandard2.0 assembly works on each runtime.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: Platform Support
+        requirements:
+          - id: Fonts-Platform-Windows
+            title: The libraries shall build and run on Windows platforms.
+            tags: [system]
+            justification: |
+              DEMA Consulting libraries must support Windows as a major development platform.
+            tests:
+              - "windows@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "windows@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "windows@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "windows@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "windows@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "windows@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+
+          - id: Fonts-Platform-Linux
+            title: The libraries shall build and run on Linux platforms.
+            tags: [system]
+            justification: |
+              DEMA Consulting libraries must support Linux for CI/CD and containerized environments.
+            tests:
+              - "ubuntu@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "ubuntu@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "ubuntu@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "ubuntu@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "ubuntu@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "ubuntu@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+
+          - id: Fonts-Platform-MacOS
+            title: The libraries shall build and run on macOS platforms.
+            tags: [system]
+            justification: |
+              DEMA Consulting libraries must support macOS for developers using Apple platforms.
+            tests:
+              - "macos@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "macos@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "macos@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "macos@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "macos@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "macos@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+
+          - id: Fonts-Platform-Net8
+            title: The libraries shall support .NET 8 runtime.
+            tags: [system]
+            justification: |
+              .NET 8 is a Long-Term Support (LTS) release that reached end of support in November 2026.
+              The libraries continue to support this runtime so that users who have not yet migrated to
+              a newer release, such as enterprise environments with slow upgrade cycles, can keep
+              using them.
+            tests:
+              - "net8.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "net8.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "net8.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net8.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "net8.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net8.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+
+          - id: Fonts-Platform-Net9
+            title: The libraries shall support .NET 9 runtime.
+            tags: [system]
+            justification: |
+              .NET 9 is a Standard-Term Support (STS) release that has reached end of support. The
+              libraries continue to support this runtime so that users who have not yet migrated to a
+              newer release can keep using them.
+            tests:
+              - "net9.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "net9.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "net9.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net9.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "net9.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net9.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+
+          - id: Fonts-Platform-Net10
+            title: The libraries shall support .NET 10 runtime.
+            tags: [system]
+            justification: |
+              .NET 10 is the current Long-Term Support (LTS) release. Supporting this runtime provides
+              a stable, long-term supported target for users who prefer LTS releases.
+            tests:
+              - "net10.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "net10.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "net10.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net10.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "net10.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net10.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+
+          - id: Fonts-Platform-Net11
+            title: The libraries shall support .NET 11 runtime.
+            tags: [system]
+            justification: |
+              .NET 11 is the latest release in the .NET platform roadmap. Supporting this runtime
+              ensures the libraries work for users as they adopt the newest .NET version.
+            tests:
+              - "net11.0@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "net11.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "net11.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net11.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "net11.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net11.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+
+          - id: Fonts-Platform-NetStd20
+            title: The libraries shall support the .NET Standard 2.0 target framework.
+            tags: [system]
+            justification: |
+              .NET Standard 2.0 is a widely-supported target framework that enables the libraries to
+              be used in MSBuild extensions and other tooling that requires .NET Standard compatibility.
+              The font packages target only .NET Standard 2.0, so that the font data is embedded once and not once
+              per target framework. Because .NET Framework 4.8.1 implements .NET Standard 2.0, a passing test on
+              net481 demonstrates .NET Standard 2.0 compatibility.
+            tests:
+              - "net481@Fonts_SystemIntegration_SampleCollection_ExposesFacesAndMetadata"
+              - "net481@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
+              - "net481@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
+              - "net481@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
+              - "net481@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net481@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"

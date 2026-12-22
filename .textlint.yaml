@@ -46,34 +46,55 @@ files:
 # Project-specific technical terms and tool names
 words:
   - Allman
+  - CBDT
+  - CBLC
+  - cmap
+  - COLR
   - Cropp
   - cyclonedx
   - DEMA
   - demaconsulting
   - distinguishability
+  - fvar
+  - glyf
   - gmock
+  - googlefonts
+  - gvar
+  - hhea
+  - hmtx
+  - HVAR
+  - instancer
   - lintmark
+  - loca
+  - maxp
   - ncipollo
   - nestings
   - netstandard
+  - Noto
+  - notdef
   - nullglob
   - pdfa
   - printmark
+  - sbix
   - SARIF
   - sbommark
   - Sensmetry
   - Setext
+  - sfnt
   - shopt
   - snupkg
   - sonarscanner
+  - subtable
+  - subtables
   - Syside
-  - templatedotnetlibrary
   - thirdparty
   - unidirectionality
   - venv
   - Visio
+  - wdth
   - Werror
   - Wextra
+  - wght
   - yamlfix
 
 # Exclude common build artifacts, dependencies, and vendored third-party code

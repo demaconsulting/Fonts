@@ -179,7 +179,7 @@ jobs:
         run: >
           dotnet dotnet-sonarscanner
           begin
-          /k:"demaconsulting_TemplateDotNetLibrary"
+          /k:"demaconsulting_Fonts"
           /o:"demaconsulting"
           /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
           /d:sonar.host.url="https://sonarcloud.io"
@@ -236,26 +236,36 @@ jobs:
           --configuration Release
           --property:PackageVersion="$VERSION"
 
-      - name: Verify and Check Library Package with SbomMark
+      - name: Verify and Check Library Packages with SbomMark
         shell: bash
         run: |
           # The SBOMs embedded by `dotnet pack` must still describe the package files (verify)
           # and satisfy the NTIA 2021 minimum elements (check); either failing fails the build.
-          for nupkg in src/DemaConsulting.TemplateDotNetLibrary/bin/Release/*.nupkg; do
+          # The repository releases several packages (the core library and the font packages), one per src/ project.
+          shopt -s nullglob
+          packages=(src/*/bin/Release/*.nupkg)
+          if [ "${#packages[@]}" -eq 0 ]; then
+            echo "No .nupkg found under src/*/bin/Release"; exit 1
+          fi
+          for nupkg in "${packages[@]}"; do
+            echo "=== $nupkg ==="
             dotnet sbommark verify "$nupkg"
             dotnet sbommark check "$nupkg" --profile ntia-2021
           done
 
-      - name: Report BSI TR-03183-2 Status of Library Package with SbomMark
+      - name: Report BSI TR-03183-2 Status of Library Packages with SbomMark
         shell: bash
-        # Informational: BSI TR-03183-2 status stays visible in the log but never fails the job.
+        # Informational: BSI TR-03183-2 status stays visible in the log but never fails the job. Expect SBM7208 (no
+        # SHA-512 of the deployable form) for DemaConsulting.Fonts in every font package: the hash of a package that is
+        # built in the same release cannot be known while the dependent package is packed, on any operating system.
         continue-on-error: true
         run: |
-          for nupkg in src/DemaConsulting.TemplateDotNetLibrary/bin/Release/*.nupkg; do
+          for nupkg in src/*/bin/Release/*.nupkg; do
+            echo "=== $nupkg ==="
             dotnet sbommark check "$nupkg" --profile bsi-tr-03183-2
           done
 
-      - name: Assert Library Package with FileAssert
+      - name: Assert Library Packages with FileAssert
         run: >
           dotnet fileassert
           --results artifacts/fileassert-package-${{ matrix.os }}.trx
@@ -271,13 +281,20 @@ jobs:
           name: artifacts-build-${{ matrix.os }}
           path: artifacts/
 
+      # The release jobs download the packages into one folder and push artifacts/*.nupkg, so the packages of all
+      # src/ projects are collected into one flat folder here.
+      - name: Collect packages
+        shell: bash
+        run: |
+          mkdir -p packages
+          cp src/*/bin/Release/*.nupkg src/*/bin/Release/*.snupkg packages/
+          ls -l packages
+
       - name: Upload packages
         uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.os }}
-          path: |
-            src/DemaConsulting.TemplateDotNetLibrary/bin/Release/*.nupkg
-            src/DemaConsulting.TemplateDotNetLibrary/bin/Release/*.snupkg
+          path: packages/
 
   # Runs CodeQL security and quality analysis, gathering results to include
   # in the code quality report.
@@ -478,8 +495,9 @@ jobs:
           echo "=== Build Notes Report ==="
           cat docs/build_notes/generated/build_notes.md
 
-      # SbomMark reports the SBOM embedded in this run's package (windows build, matching this job's OS).
-      - name: Download package for SBOM report
+      # SbomMark reports the SBOMs embedded in this run's packages (windows build, matching this job's OS): one report
+      # section per package, in one document.
+      - name: Download packages for SBOM report
         uses: actions/download-artifact@v8
         with:
           name: packages-windows-latest
@@ -490,12 +508,22 @@ jobs:
         run: |
           shopt -s nullglob
           packages=(sbom-packages/*.nupkg)
-          if [ "${#packages[@]}" -ne 1 ]; then
-            echo "Expected exactly one .nupkg, found ${#packages[@]}"; exit 1
+          if [ "${#packages[@]}" -eq 0 ]; then
+            echo "No .nupkg found in sbom-packages"; exit 1
           fi
-          dotnet sbommark report "${packages[0]}" \
-            --depth 1 --dependencies all --group license \
-            --output docs/build_notes/generated/sbom.md
+          mkdir -p docs/build_notes/generated sbom-reports
+          : > docs/build_notes/generated/sbom.md
+          for nupkg in "${packages[@]}"; do
+            name=$(basename "$nupkg" .nupkg)
+            # The package id is the file name without the version (which starts at the first .N.N.N)
+            id=$(echo "$name" | sed -E 's/\.[0-9]+\.[0-9]+\.[0-9]+.*$//')
+            dotnet sbommark report "$nupkg" \
+              --depth 1 --dependencies all --group license \
+              --title "Dependency Report: ${id}" \
+              --output "sbom-reports/${name}.md"
+            cat "sbom-reports/${name}.md" >> docs/build_notes/generated/sbom.md
+            echo "" >> docs/build_notes/generated/sbom.md
+          done
 
       - name: Display SBOM Report
         shell: bash
@@ -527,7 +555,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Build Notes.pdf"
+          --output "docs/generated/Fonts Build Notes.pdf"
 
       - name: Assert Build Notes Documents with FileAssert
         run: >
@@ -563,15 +591,17 @@ jobs:
           --results artifacts/sonarmark-self-validation.trx
 
       # Findings in build outputs (source-generator code under obj/ and anything under bin/) are not
-      # authored code, so they are excluded from the report.
+      # authored code, so they are excluded from the report and from enforcement. --enforce makes the step fail
+      # when the SARIF file holds any other finding, so a CodeQL finding in authored code breaks the build.
       - name: Generate CodeQL Quality Report with SarifMark
         run: >
           dotnet sarifmark
           --sarif artifacts/csharp.sarif
           --exclude "**/obj/**"
           --exclude "**/bin/**"
+          --enforce
           --report docs/code_quality/generated/codeql-quality.md
-          --heading "Template DotNet Library CodeQL Analysis"
+          --heading "Fonts CodeQL Analysis"
           --depth 1
 
       - name: Display CodeQL Quality Report
@@ -588,7 +618,7 @@ jobs:
         run: >
           dotnet sonarmark
           --server https://sonarcloud.io
-          --project-key demaconsulting_TemplateDotNetLibrary
+          --project-key demaconsulting_Fonts
           --branch "$BRANCH"
           --token "$SONAR_TOKEN"
           --report docs/code_quality/generated/sonar-quality.md
@@ -610,7 +640,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Code Quality.pdf"
+          --output "docs/generated/Fonts Code Quality.pdf"
 
       - name: Assert Code Quality Documents with FileAssert
         run: >
@@ -637,7 +667,8 @@ jobs:
 
       - name: Generate Review Plan and Review Report with ReviewMark
         shell: bash
-        # TODO: Add --enforce once reviews branch is populated with review evidence PDFs and index.json
+        # TODO: Add --enforce once the reviews branch holds review evidence PDFs and a populated index.json. Today
+        # its index.json is empty, so every review-set reports as missing and enforcing would fail every build.
         run: >
           dotnet reviewmark
           --plan docs/code_review_plan/generated/plan.md
@@ -667,7 +698,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Review Plan.pdf"
+          --output "docs/generated/Fonts Review Plan.pdf"
 
       - name: Generate Review Report PDF with PrintMark
         env:
@@ -679,7 +710,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Review Report.pdf"
+          --output "docs/generated/Fonts Review Report.pdf"
 
       - name: Assert Code Review Documents with FileAssert
         run: >
@@ -721,7 +752,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Software Design.pdf"
+          --output "docs/generated/Fonts Software Design.pdf"
 
       - name: Assert Design Documents with FileAssert
         run: >
@@ -748,7 +779,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Verification Design.pdf"
+          --output "docs/generated/Fonts Verification Design.pdf"
 
       - name: Assert Verification Documents with FileAssert
         run: >
@@ -775,7 +806,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary User Guide.pdf"
+          --output "docs/generated/Fonts User Guide.pdf"
 
       - name: Assert User Guide Documents with FileAssert
         run: >
@@ -835,7 +866,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Requirements.pdf"
+          --output "docs/generated/Fonts Requirements.pdf"
 
       - name: Generate Trace Matrix PDF with PrintMark
         env:
@@ -847,7 +878,7 @@ jobs:
           --meta version="$VERSION"
           --meta date="$(date +'%Y-%m-%d')"
           --strict
-          --output "docs/generated/TemplateDotNetLibrary Trace Matrix.pdf"
+          --output "docs/generated/Fonts Trace Matrix.pdf"
 
       - name: Assert Requirements Documents with FileAssert
         run: >

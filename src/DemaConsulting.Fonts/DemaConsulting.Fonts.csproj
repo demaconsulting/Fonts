@@ -1,0 +1,79 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+
+    <!-- NuGet Package Configuration (the settings shared by all packages are in ..\Directory.Build.props) -->
+    <PackageId>DemaConsulting.Fonts</PackageId>
+    <Title>Fonts</Title>
+    <Description>Core API of the DEMA Consulting font packages: describes embedded font faces and collections of them (family, style, license, checksum, read-only streams). Contains no font data; add a font package such as DemaConsulting.Fonts.Liberation for the fonts.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>fonts;font;truetype;embedded-resources;dotnet-library</PackageTags>
+
+    <!-- Polyfill Configuration -->
+    <PolyArgumentExceptions>true</PolyArgumentExceptions>
+
+    <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
+    <ApiMarkLibraryDescription>Core API of the DEMA Consulting font packages: FontFace describes one embedded font face, FontCollection groups faces and finds one by family and style. This package contains no font data; the font packages (DemaConsulting.Fonts.Liberation, DemaConsulting.Fonts.NotoSymbols, DemaConsulting.Fonts.NotoMath, DemaConsulting.Fonts.NotoSans, DemaConsulting.Fonts.NotoEmoji) depend on it and provide the fonts.
+
+Install: `dotnet add package DemaConsulting.Fonts` (targets .NET Standard 2.0, .NET 8, .NET 9, .NET 10 and .NET 11); installing a font package installs this package too. The font packages target .NET Standard 2.0 only, on purpose: they embed the fonts in their assembly, so every additional target framework would embed another copy and multiply the package size (the Liberation package is about 2.5 MB, and would be about 12 MB with five target frameworks). One .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+
+License: this package is MIT (the license of the repository code) and contains no font data. The font packages declare the license of their fonts: DemaConsulting.Fonts.Liberation `OFL-1.1-RFN`, and DemaConsulting.Fonts.NotoSymbols, NotoMath, NotoSans and NotoEmoji `OFL-1.1-no-RFN` (SIL Open Font License 1.1). From code, `FontCollection.LicenseText` returns the license text that accompanies the fonts of a collection, `FontCollection.Provenance` the provenance document (source, version and SHA-256 of every file), and `FontFace.License` the SPDX identifier of one face. This package has no license text accessor of its own: its MIT license is declared in the package metadata and in the LICENSE file of the repository.
+
+```csharp
+using System;
+using System.IO;
+using System.Reflection;
+using DemaConsulting.Fonts;
+
+// Describe a font that is embedded as a resource of an assembly (a font package does this for you)
+var assembly = Assembly.GetExecutingAssembly();
+var face = new FontFace(assembly, "MyApp.Fonts.Example-Regular.ttf", "Example", false, false, "Example-Regular.ttf", "OFL-1.1");
+var collection = new FontCollection("Example", new[] { face }, assembly, "MyApp.Fonts.License.txt", "MyApp.Fonts.Provenance.md");
+
+// Find a face by family and style, then read its bytes
+FontFace? found = collection.Find("example", bold: false, italic: false);
+using Stream stream = found!.Open();
+Console.WriteLine($"{found.Family}: {found.Length} bytes, SHA-256 {found.Sha256}");
+```
+
+Embed a face in a PDF: a PDF library takes the font file as bytes (or as a stream) and the face supplies the metadata for the font name, the style and your own notices. This example uses the Liberation package; any font package works the same way.
+
+```csharp
+using System;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+FontFace face = LiberationFonts.SansBold;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+```
+
+Where to start: `FontCollection` (find a face, read the license text and the provenance) and `FontFace` (open the font data, read its length and SHA-256 checksum).</ApiMarkLibraryDescription>
+  </PropertyGroup>
+
+  <!-- Build Tool Dependencies that only this project needs -->
+  <ItemGroup>
+    <PackageReference Include="Polyfill" Version="11.4.5" PrivateAssets="All" />
+  </ItemGroup>
+
+  <!-- Reviewed license conclusions (license register 2026-12-13) -->
+  <!-- A package that ships in the SBOM needs a concluded license (BSI TR-03183-2); SbomMark never invents one, so
+       state the result of your own review of each third-party package that your project ships with an
+       SbomMarkConclude item. Version is the reviewed major range ([M.0.0, M+1.0.0); for 0.x packages the minor
+       range), and Declared is the license that the package declared at review: the item is applied only while the
+       package still declares it. Polyfill is the only third-party package that this library ships (it is source
+       only, compiled into the assembly). -->
+  <ItemGroup Label="Reviewed license conclusions (license register 2026-12-13)">
+    <SbomMarkConclude Include="Polyfill" Version="[11.0.0, 12.0.0)" Declared="MIT"
+                      License="MIT" Reason="nuspec MIT expression; upstream license.txt at 11.4.5 (MIT text); source-only reviewed 2026-12-13" />
+  </ItemGroup>
+
+  <!-- Implicit Usings -->
+  <ItemGroup>
+    <Using Include="Polyfills" />
+  </ItemGroup>
+
+</Project>

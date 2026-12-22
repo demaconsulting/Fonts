@@ -2,16 +2,48 @@
 // Per SysML2Tools syntax, 'expose' is only valid inside a named 'view' usage
 // (not a 'view def' definition), and it - not 'render' - is what scopes the
 // rendered diagram content.
-package TemplateDotNetLibraryDesignViews {
+package FontsDesignViews {
     private import StandardViewDefinitions::*;
-    private import TemplateDotNetLibrary::*;
+    private import Fonts::*;
+    private import FontsLiberation::*;
+    private import FontsNotoEmoji::*;
+    private import FontsNotoMath::*;
+    private import FontsNotoSans::*;
+    private import FontsNotoSymbols::*;
 
+    // Every system of the repository as a frame with its direct units and runtime OTS items
     view SoftwareStructureView : InterconnectionView {
-        expose TemplateDotNetLibrary::TemplateDotNetLibrarySystem;
+        expose Fonts::FontsSystem;
+        expose FontsLiberation::FontsLiberationSystem;
+        expose FontsNotoEmoji::FontsNotoEmojiSystem;
+        expose FontsNotoMath::FontsNotoMathSystem;
+        expose FontsNotoSans::FontsNotoSansSystem;
+        expose FontsNotoSymbols::FontsNotoSymbolsSystem;
+        filter not (@SysML::Documentation);
     }
 
-    view TemplateDotNetLibraryView {
-        expose TemplateDotNetLibrarySystem;
+    view FontsView {
+        expose FontsSystem;
+    }
+
+    view FontsLiberationView {
+        expose FontsLiberationSystem;
+    }
+
+    view FontsNotoEmojiView {
+        expose FontsNotoEmojiSystem;
+    }
+
+    view FontsNotoMathView {
+        expose FontsNotoMathSystem;
+    }
+
+    view FontsNotoSansView {
+        expose FontsNotoSansSystem;
+    }
+
+    view FontsNotoSymbolsView {
+        expose FontsNotoSymbolsSystem;
     }
 
     view ToolchainView : InterconnectionView {

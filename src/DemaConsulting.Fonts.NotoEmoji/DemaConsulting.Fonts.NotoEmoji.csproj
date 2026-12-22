@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The font is embedded in the assembly, so a single target framework keeps it from being embedded once per
+         target framework; .NET Standard 2.0 loads on every runtime that the core library supports. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+
+    <!-- NuGet Package Configuration (the settings shared by all packages are in ..\Directory.Build.props) -->
+    <PackageId>DemaConsulting.Fonts.NotoEmoji</PackageId>
+    <Title>Fonts: Noto Emoji</Title>
+    <Description>The Noto Emoji Regular font (monochrome, version 3.006) as an unmodified embedded TrueType resource, with the license text and a provenance document. It covers the emoji as single-color outlines, for example the cross mark (U+274C) and the check mark button (U+2705).</Description>
+    <PackageLicenseExpression>OFL-1.1-no-RFN</PackageLicenseExpression>
+    <PackageTags>fonts;font;noto;noto-emoji;emoji;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
+
+    <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
+    <ApiMarkLibraryDescription>The Noto Emoji Regular font (3.006, monochrome) as an unmodified TrueType file embedded in this assembly. NotoEmojiFonts exposes the face as a static property and as one FontCollection, which also returns the license text and the provenance document. The font has single-color outlines (no color tables) and covers the emoji, for example the cross mark (U+274C), the check mark button (U+2705), and the grinning face (U+1F600). SIL Open Font License 1.1.
+
+Install: `dotnet add package DemaConsulting.Fonts.NotoEmoji` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 8 to 11; depends on DemaConsulting.Fonts). Why only .NET Standard 2.0: the font is embedded in the assembly, so every additional target framework would embed another copy of it and multiply the package size (about 0.6 MB now, about 3.2 MB with the five target frameworks of the core package); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+
+License: the package declares `OFL-1.1-no-RFN`, the SIL Open Font License 1.1 of the font (it states no Reserved Font Name); its few lines of code are MIT-licensed like the repository (the embedded SBOM records MIT AND OFL-1.1-no-RFN), and the core package DemaConsulting.Fonts is MIT and contains no fonts. Get the license text from code with `NotoEmojiFonts.Collection.LicenseText`, the provenance (source, version and SHA-256 of the file) with `NotoEmojiFonts.Collection.Provenance`, and the SPDX identifier of the face with `FontFace.License`.
+
+```csharp
+using System;
+using System.IO;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoEmoji;
+
+// Open the bytes of the face
+using Stream stream = NotoEmojiFonts.Regular.Open();
+Console.WriteLine($"{NotoEmojiFonts.Regular.FileName}: {NotoEmojiFonts.Regular.Length} bytes");
+
+// Find the face by family and style (the font is Regular only)
+FontFace? emoji = NotoEmojiFonts.Collection.Find(NotoEmojiFonts.Family, bold: false, italic: false);
+Console.WriteLine(emoji?.FileName); // NotoEmoji-Regular.ttf
+
+// The license text that must accompany the font when you redistribute it
+Console.WriteLine(NotoEmojiFonts.Collection.LicenseText);
+```
+
+Embed the face in a PDF: pass the font file to your PDF library as bytes (or as a stream) and use the metadata for the font name, the style and your own notices. The font is monochrome, so a PDF library draws the emoji as single-color outlines.
+
+```csharp
+using System;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.NotoEmoji;
+
+FontFace face = NotoEmojiFonts.Regular;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+```
+
+Where to start: `NotoEmojiFonts` (the face, the family name and `Collection`).</ApiMarkLibraryDescription>
+  </PropertyGroup>
+
+  <!-- The core library (FontFace, FontCollection); a package dependency of the same version -->
+  <ItemGroup>
+    <ProjectReference Include="..\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
+  </ItemGroup>
+
+  <!-- The font, the license text, and the provenance document are embedded as resources with fixed names. -->
+  <ItemGroup>
+    <EmbeddedResource Include="thirdparty\*.ttf"
+                      LogicalName="DemaConsulting.Fonts.NotoEmoji.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="thirdparty\OFL.txt"
+                      LogicalName="DemaConsulting.Fonts.NotoEmoji.License.txt" />
+    <EmbeddedResource Include="thirdparty\PROVENANCE.md"
+                      LogicalName="DemaConsulting.Fonts.NotoEmoji.Provenance.md" />
+  </ItemGroup>
+
+  <!-- The license text and the provenance document are also packed as plain files under licenses/ (keeping their
+       folder structure below thirdparty/), so that they can be read without loading the assembly. The font itself is
+       only in the assembly. The package path uses a forward slash: NuGet does not normalize a backslash on Linux, where
+       the zip entries became "licenses//thirdparty/..." instead of "licenses/thirdparty/...". -->
+  <ItemGroup>
+    <None Update="thirdparty/OFL.txt" Pack="true" PackagePath="licenses/" />
+    <None Update="thirdparty/PROVENANCE.md" Pack="true" PackagePath="licenses/" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,49 @@
+---
+schema: sbommark-decoration/1
+# The third-party fonts that the assembly embeds as resources (thirdparty/liberation-fonts-2.1.5/*.ttf; see
+# thirdparty/PROVENANCE.md for their provenance). The restore graph cannot show them: the files are compiled into the
+# assembly, so they have no package of their own. The license and attribution that LICENSE and PROVENANCE.md give are
+# the evidence; this file only records them in the SBOM, so that every consumer of the package inherits them through the
+# embedded SBOM. The fonts have the kind "data". The license text also ships as
+# licenses/thirdparty/liberation-fonts-2.1.5/LICENSE in the package.
+#
+# The license is the SIL Open Font License 1.1 with Reserved Font Names (SPDX OFL-1.1-RFN). It states the Reserved Font
+# Names Liberation, Arimo, Tinos and Cousine; the fonts are not modified, so the restriction on modified versions does
+# not apply.
+components:
+  - id: liberation-fonts
+    name: "Liberation Fonts"
+    version: "2.1.5"
+    kind: data
+    purl: "pkg:generic/liberation-fonts@2.1.5"
+    supplier: {organization: "The Liberation Fonts project", url: "https://github.com/liberationfonts/liberation-fonts"}
+    manufacturer:
+      organization: "The Liberation Fonts project"
+      url: "https://github.com/liberationfonts/liberation-fonts"
+    homepage: "https://github.com/liberationfonts/liberation-fonts"
+    source: "https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5"
+    copyright: "Digitized data copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc."
+    description: >-
+      The Liberation Sans, Liberation Serif and Liberation Mono TrueType font families (Regular, Bold, Italic and
+      BoldItalic of each: 12 files), unmodified from the liberation-fonts-ttf-2.1.5 release, embedded as resources.
+      The license states the Reserved Font Names Liberation, Arimo, Tinos and Cousine; the fonts are not modified, so
+      the restriction on modified versions does not apply.
+    license: "OFL-1.1-RFN"
+    concluded-license: "OFL-1.1-RFN"
+    dependencies-complete: true
+overrides:
+  # The package: its declared license is the OFL-1.1-RFN expression of its nuspec. The reviewed concluded license is
+  # the AND of the MIT license of the wrapper code (the repository LICENSE) and the SIL Open Font License of the fonts
+  # that the assembly embeds.
+  - match: {name: "DemaConsulting.Fonts.Liberation"}
+    concluded-license: "MIT AND OFL-1.1-RFN"
+  # The core library that this package depends on is a first-party package of the same release with the license of its
+  # own nuspec (MIT), not the license of this package.
+  - match: {name: "DemaConsulting.Fonts"}
+    license: "MIT"
+    concluded-license: "MIT"
+relationships:
+  - from: subject
+    type: contains
+    to: liberation-fonts
+    comment: "Embedded as the resources Fonts.Liberation*.ttf"

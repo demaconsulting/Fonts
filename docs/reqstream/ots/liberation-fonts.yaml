@@ -1,0 +1,97 @@
+---
+# Liberation Fonts OTS Software Requirements
+#
+# Requirements for the Liberation Fonts 2.1.5 (SIL Open Font License 1.1) that the DemaConsulting.Fonts.Liberation
+# package embeds and ships unmodified. Each requirement names a property that the package promises and that its
+# consumers rely on, and is a child of the requirement of the LiberationFonts unit that embeds the fonts and uses them.
+# The requirements are verified by tests in test/OtsSoftwareTests that read the font files, the license text, and the
+# provenance document that ship, through the public API of the package.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: LiberationFonts Requirements
+        requirements:
+          - id: Fonts-OTS-LiberationFonts-Faces
+            title: >-
+              The Liberation Fonts shall provide Sans, Serif, and Mono families, each in regular, bold, italic, and bold
+              italic faces (twelve faces), as valid TrueType fonts with the required tables.
+            justification: |
+              Consumers select a face by family and style and parse, subset, and embed the font file; a missing face or
+              an invalid font would fail or draw the wrong face.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-LiberationFonts-Names
+            title: >-
+              The family name and the style name that each Liberation Fonts face reports shall match the family and the
+              style of the face.
+            justification: |
+              Renderers and tools that read the names of a font would otherwise show or select a mislabeled face.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-LiberationFonts-Embedding
+            title: The embedding permission of every Liberation Fonts face shall allow embedding.
+            justification: |
+              PrintMark and CanvasNet embed and subset the fonts in the documents that they write; a font that forbids
+              embedding could not be used for that.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-LiberationFonts-Style
+            title: >-
+              Each Liberation Fonts face shall report a weight class and style flags that match its style: weight 700
+              and the bold flags for the bold and bold italic faces, weight 400 for the others, and the italic flags for
+              the italic and bold italic faces.
+            justification: |
+              Layout and renderers choose faces by the reported weight and style flags; a mislabeled face would draw
+              bold text in a regular face or the reverse.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Load_EachFace_StyleMatchesFaceFlags
+
+          - id: Fonts-OTS-LiberationFonts-Coverage
+            title: >-
+              Every Liberation Fonts face shall have a glyph for each printable ASCII character (U+0020 to U+007E).
+            justification: |
+              Ordinary text must print in every style without missing glyphs. The set is exactly what the tests assert;
+              other characters that a face happens to cover are not relied on.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Coverage_EachFace_CoversPrintableAscii
+
+          - id: Fonts-OTS-LiberationFonts-Unmodified
+            title: >-
+              The SHA-256 checksum of every Liberation Fonts file shall equal the checksum that the provenance document
+              records for the unmodified upstream release.
+            justification: |
+              The recorded checksums are the proof that the package redistributes the upstream fonts and not a changed
+              copy, which the license conditions and consumers' reproducibility depend on.
+            tags: [ots]
+            tests:
+              - LiberationFonts_Provenance_EachFace_Sha256MatchesRecordedChecksum
+
+          - id: Fonts-OTS-LiberationFonts-License
+            title: >-
+              The Liberation Fonts license text that ships shall be the SIL Open Font License 1.1 with the copyright
+              notices of the fonts.
+            justification: |
+              The license requires the copyright notice and license text to accompany redistributed fonts.
+            tags: [ots]
+            tests:
+              - LiberationFonts_License_Text_IsOpenFontLicenseWithCopyrightNotices
+
+          - id: Fonts-OTS-LiberationFonts-LicenseUnmodified
+            title: >-
+              The Liberation Fonts license file that ships shall be byte-identical to the upstream LICENSE file, whose
+              SHA-256 checksum the provenance document records.
+            justification: |
+              A license text that merely contains the expected phrases could still have been altered; the recorded
+              checksum proves that the license that ships is the one that the fonts are published under.
+            tags: [ots]
+            tests:
+              - LiberationFonts_License_Bytes_MatchRecordedChecksum

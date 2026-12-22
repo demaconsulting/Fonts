@@ -2,6 +2,21 @@
 # This ensures consistent SHA256 fingerprints for reviewmark across all platforms.
 * text=auto eol=lf
 
+# Font files and the binary test data are never normalized: their SHA-256 checksums are recorded in the provenance
+# documents and asserted by the tests.
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.bin binary
+
+# The bundled upstream license files are shipped and embedded byte for byte as the upstream projects publish them
+# (including their line endings), and their SHA-256 checksums are recorded in the provenance documents. Git must never
+# normalize them.
+src/*/thirdparty/**/OFL.txt -text
+src/*/thirdparty/**/LICENSE -text
+src/*/thirdparty/**/AUTHORS -text
+
 # Windows batch files require CRLF line endings to function correctly.
 *.bat text eol=crlf
 *.cmd text eol=crlf

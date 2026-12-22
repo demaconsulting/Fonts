@@ -1,0 +1,78 @@
+---
+# Software Unit Requirements for FontCollection
+#
+# These requirements describe the design-level behavior of the FontCollection unit.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontCollection Requirements
+        requirements:
+          - id: Fonts-FontCollection-Faces
+            title: >-
+              The FontCollection class shall report its name and its faces in the order in which they were supplied,
+              and shall not change when the sequence that it was created from changes.
+            justification: |
+              Consumers enumerate the faces (for example to register every font) and rely on a stable list.
+            tests:
+              - FontCollection_Constructor_ValidArguments_SetsNameAndFaces
+              - FontCollection_Constructor_FacesList_IsCopied
+
+          - id: Fonts-FontCollection-Find
+            title: >-
+              The FontCollection class shall return the face whose family (compared ignoring case) and bold and italic
+              flags match exactly, and null when no face matches.
+            justification: |
+              An exact answer, with no synthesized face, lets the consumer choose its own fallback.
+            tests:
+              - FontCollection_Find_ExactMatch_ReturnsFace
+              - FontCollection_Find_FamilyDifferentCase_ReturnsFace
+              - FontCollection_Find_StyleNotAvailable_ReturnsNull
+              - FontCollection_Find_UnknownFamily_ReturnsNull
+
+          - id: Fonts-FontCollection-LicenseText
+            title: The FontCollection class shall return the text of its embedded license resource.
+            justification: |
+              The license text must accompany the fonts, so it must be readable, complete and unchanged, from the
+              collection.
+            tests:
+              - FontCollection_LicenseText_ValidResource_ReturnsEmbeddedText
+
+          - id: Fonts-FontCollection-Provenance
+            title: The FontCollection class shall return the text of its embedded provenance resource.
+            justification: |
+              The provenance document records the source and checksum of every font and must be readable at run time.
+            tests:
+              - FontCollection_Provenance_ValidResource_ReturnsEmbeddedText
+
+          - id: Fonts-FontCollection-MissingResource
+            title: >-
+              The FontCollection class shall throw InvalidOperationException, with the resource name in the message,
+              when the embedded license or provenance resource does not exist.
+            justification: |
+              A missing resource is a packaging defect and must not be mistaken for an empty license; naming it makes
+              the defect easy to find.
+            tests:
+              - FontCollection_LicenseText_MissingResource_ThrowsInvalidOperationException
+
+          - id: Fonts-FontCollection-ThreadSafe
+            title: >-
+              The FontCollection class shall return the same, complete license text and provenance to every thread,
+              also when several threads request them for the first time at the same moment.
+            justification: |
+              Concurrent first access must not expose a partial result, and callers must not need their own locking.
+            tests:
+              - FontCollection_LicenseText_ConcurrentAccess_ReturnsSameTextOnEveryThread
+
+          - id: Fonts-FontCollection-Validation
+            title: >-
+              The FontCollection class shall reject null arguments with ArgumentNullException, and empty strings, an
+              empty or null-containing face list, or two faces of the same family and style with ArgumentException;
+              Find shall reject a null family with ArgumentNullException and an empty family with ArgumentException.
+            justification: |
+              These are programming errors, and a duplicate style would make Find ambiguous.
+            tests:
+              - FontCollection_Constructor_NullArguments_ThrowsArgumentNullException
+              - FontCollection_Constructor_InvalidFaces_ThrowsArgumentException
+              - FontCollection_Constructor_DuplicateStyle_ThrowsArgumentException
+              - FontCollection_Find_NullOrEmptyFamily_Throws

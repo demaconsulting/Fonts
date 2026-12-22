@@ -1,0 +1,96 @@
+---
+# Noto Sans Math OTS Software Requirements
+#
+# Requirements for the Noto Sans Math 3.000 font (SIL Open Font License 1.1) that the DemaConsulting.Fonts.NotoMath
+# package embeds and ships unmodified. Each requirement names a property that the package promises and that its
+# consumers rely on, and is a child of the requirement of the NotoMathFonts unit that embeds the font and uses it. The
+# requirements are verified by tests in test/OtsSoftwareTests that read the font file, the license text, and the
+# provenance document that ship, through the public API of the package.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: NotoSansMath Requirements
+        requirements:
+          - id: Fonts-OTS-NotoSansMath-Faces
+            title: >-
+              The Noto Sans Math font shall provide the Regular face as a valid TrueType font with the required tables
+              and an OpenType MATH table.
+            justification: |
+              Consumers parse, subset, and embed the font file; a missing face or an invalid font would fail or draw
+              the wrong face. The MATH table is what makes it a math font.
+            tags: [ots]
+            tests:
+              - NotoSansMath_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoSansMath-Names
+            title: >-
+              The family name and the style name that the Noto Sans Math face reports shall match the family and the
+              style of the face.
+            justification: |
+              Renderers and tools that read the names of a font would otherwise show or select a mislabeled face.
+            tags: [ots]
+            tests:
+              - NotoSansMath_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoSansMath-Embedding
+            title: The embedding permission of the Noto Sans Math face shall allow embedding.
+            justification: |
+              PrintMark and CanvasNet embed and subset the font in the documents that they write; a font that forbids
+              embedding could not be used for that.
+            tags: [ots]
+            tests:
+              - NotoSansMath_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-NotoSansMath-Style
+            title: >-
+              The Noto Sans Math face shall report the weight class 400 and the Regular style flags: neither bold nor
+              italic.
+            justification: |
+              Layout and renderers choose faces by the reported weight and style flags; a mislabeled face would be
+              selected for the wrong style.
+            tags: [ots]
+            tests:
+              - NotoSansMath_Load_EachFace_StyleMatchesFaceFlags
+
+          - id: Fonts-OTS-NotoSansMath-Coverage
+            title: >-
+              The Noto Sans Math font shall have a glyph for each of U+2211, U+222B, U+2264, and U+2265.
+            justification: |
+              Consumers draw the summation sign, the integral, and the comparisons with this package. The set is exactly
+              what the tests assert; other characters that the font happens to cover are not relied on.
+            tags: [ots]
+            tests:
+              - NotoSansMath_Coverage_Face_CoversSummationIntegralAndComparisons
+
+          - id: Fonts-OTS-NotoSansMath-Unmodified
+            title: >-
+              The SHA-256 checksum of the Noto Sans Math font file shall equal the checksum that the provenance document
+              records for the unmodified upstream file.
+            justification: |
+              The recorded checksum is the proof that the package redistributes the upstream font and not a changed
+              copy, which consumers' reproducibility depends on.
+            tags: [ots]
+            tests:
+              - NotoSansMath_Provenance_EachFace_Sha256MatchesRecordedChecksum
+
+          - id: Fonts-OTS-NotoSansMath-License
+            title: >-
+              The Noto Sans Math license text that ships shall be the SIL Open Font License 1.1 with the copyright
+              notice of the font.
+            justification: |
+              The license requires the copyright notice and license text to accompany redistributed fonts.
+            tags: [ots]
+            tests:
+              - NotoSansMath_License_Text_IsOpenFontLicenseWithCopyrightNotice
+
+          - id: Fonts-OTS-NotoSansMath-LicenseUnmodified
+            title: >-
+              The Noto Sans Math license file that ships shall be byte-identical to the upstream OFL.txt file, whose
+              SHA-256 checksum the provenance document records.
+            justification: |
+              A license text that merely contains the expected phrases could still have been altered; the recorded
+              checksum proves that the license that ships is the one that the font is published under.
+            tags: [ots]
+            tests:
+              - NotoSansMath_License_Bytes_MatchRecordedChecksum

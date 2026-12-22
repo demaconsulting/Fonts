@@ -1,0 +1,87 @@
+---
+# Software Unit Requirements for FontFace
+#
+# These requirements describe the design-level behavior of the FontFace unit.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: FontFace Requirements
+        requirements:
+          - id: Fonts-FontFace-Properties
+            title: >-
+              The FontFace class shall report the family, bold flag, italic flag, file name, and license identifier that
+              it was created with.
+            justification: |
+              The properties are the description of the face that consumers select by; they must be exactly what the
+              font package declared.
+            tests:
+              - FontFace_Constructor_ValidArguments_SetsProperties
+
+          - id: Fonts-FontFace-Open
+            title: >-
+              The FontFace class shall return, on every call to Open, a new seekable stream over the embedded font file
+              that cannot be written.
+            justification: |
+              Independent read-only streams allow concurrent readers and make the shipped font data immutable for the
+              consumer.
+            tests:
+              - FontFace_Open_ValidResource_ReturnsReadOnlySeekableStream
+              - FontFace_Open_CalledTwice_ReturnsIndependentStreams
+
+          - id: Fonts-FontFace-ReadAllBytes
+            title: >-
+              The FontFace class shall return the whole embedded font file as a new byte array on every call to
+              ReadAllBytes.
+            justification: |
+              Consumers that need the font in memory get a copy they may modify without changing the font that later
+              callers receive.
+            tests:
+              - FontFace_ReadAllBytes_ValidResource_ReturnsFreshCopyOfResourceBytes
+              - FontFace_ReadAllBytes_ValidResource_MatchesOpenLengthAndSha256
+
+          - id: Fonts-FontFace-Length
+            title: The FontFace class shall report the length in bytes of the embedded font file.
+            justification: |
+              The length lets a consumer size buffers and report the size of a font without reading it.
+            tests:
+              - FontFace_Length_ValidResource_ReturnsResourceLength
+
+          - id: Fonts-FontFace-Digest
+            title: >-
+              The FontFace class shall report the SHA-256 checksum of the embedded font file as 64 lowercase
+              hexadecimal characters.
+            justification: |
+              The lowercase hexadecimal form is the format of the provenance documents, so a consumer or test can
+              compare the two directly.
+            tests:
+              - FontFace_Sha256_ValidResource_ReturnsLowercaseHexDigest
+
+          - id: Fonts-FontFace-MissingResource
+            title: >-
+              The FontFace class shall throw InvalidOperationException, with the resource name in the message, when the
+              embedded font resource does not exist.
+            justification: |
+              A missing resource is a packaging defect; naming it makes the defect easy to find.
+            tests:
+              - FontFace_Open_MissingResource_ThrowsInvalidOperationException
+
+          - id: Fonts-FontFace-ThreadSafe
+            title: >-
+              The FontFace class shall report the same, complete length and checksum to every thread, also when several
+              threads request them for the first time at the same moment.
+            justification: |
+              A half-computed value would be wrong, and callers must not need their own locking.
+            tests:
+              - FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread
+
+          - id: Fonts-FontFace-Validation
+            title: >-
+              The FontFace class shall reject a null argument of the constructor with ArgumentNullException and an empty
+              string argument with ArgumentException.
+            justification: |
+              A face with a missing family, file name, license, or resource name could never work; refusing it at
+              construction reports the mistake where it was made.
+            tests:
+              - FontFace_Constructor_NullArguments_ThrowsArgumentNullException
+              - FontFace_Constructor_EmptyStrings_ThrowsArgumentException

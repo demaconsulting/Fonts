@@ -12,8 +12,11 @@ VersionMark executed without error.
 ### Verification Approach
 
 VersionMark is verified by two complementary layers of evidence. First, the CI pipeline runs
-`versionmark --validate --results *.trx` in each build job, exercising VersionMark's built-in
-self-validation suite and recording results for ReqStream.
+`versionmark --validate --results <file>` in each job that uses VersionMark, with an explicit result file for each job:
+`artifacts/versionmark-self-validation-quality.trx` in the quality-checks job,
+`artifacts/versionmark-self-validation-${{ matrix.os }}.trx` in each build job (one per operating system), and
+`artifacts/versionmark-self-validation.trx` in the build-docs job. The self-validation suite and the recorded results
+feed ReqStream.
 
 Second, each CI job runs `versionmark --capture` to collect tool-version JSON files, and the
 build-docs job runs `versionmark --publish` to produce
@@ -31,7 +34,7 @@ at any step is evidence that VersionMark did not execute correctly.
 
 **Expected**: Exits 0 and captures version data for every tool.
 
-**Requirement coverage**: `Template-OTS-VersionMark`.
+**Requirement coverage**: `Fonts-OTS-VersionMark`.
 
 #### VersionMark_GeneratesMarkdownReport
 
@@ -39,7 +42,7 @@ at any step is evidence that VersionMark did not execute correctly.
 
 **Expected**: Exits 0 and produces a non-empty versions markdown file.
 
-**Requirement coverage**: `Template-OTS-VersionMark`.
+**Requirement coverage**: `Fonts-OTS-VersionMark`.
 
 #### VersionMark_LintPassesForValidConfig
 
@@ -48,7 +51,7 @@ config.
 
 **Expected**: Exits 0 and reports no errors.
 
-**Requirement coverage**: `Template-OTS-VersionMark-Lint`.
+**Requirement coverage**: `Fonts-OTS-VersionMark-Lint`.
 
 #### VersionMark_LintReportsErrorsForInvalidConfig
 
@@ -57,10 +60,10 @@ deliberate errors.
 
 **Expected**: Correctly identifies and reports the configuration errors.
 
-**Requirement coverage**: `Template-OTS-VersionMark-Lint`.
+**Requirement coverage**: `Fonts-OTS-VersionMark-Lint`.
 
 ### Requirements Coverage
 
-- **`Template-OTS-VersionMark`**: VersionMark_CapturesVersions, VersionMark_GeneratesMarkdownReport
-- **`Template-OTS-VersionMark-Lint`**: VersionMark_LintPassesForValidConfig,
+- **`Fonts-OTS-VersionMark`**: VersionMark_CapturesVersions, VersionMark_GeneratesMarkdownReport
+- **`Fonts-OTS-VersionMark-Lint`**: VersionMark_LintPassesForValidConfig,
   VersionMark_LintReportsErrorsForInvalidConfig

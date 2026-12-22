@@ -27,7 +27,7 @@ and a shipped component).
 
 **Expected**: FileAssert exits 0 for the build-notes PDF document.
 
-**Requirement coverage**: `Template-OTS-PrintMark`.
+**Requirement coverage**: `Fonts-OTS-PrintMark`.
 
 #### PrintMark_CodeQualityPdf
 
@@ -36,7 +36,7 @@ at least one page, and includes expected document content.
 
 **Expected**: FileAssert exits 0 for the code-quality PDF document.
 
-**Requirement coverage**: `Template-OTS-PrintMark`.
+**Requirement coverage**: `Fonts-OTS-PrintMark`.
 
 #### PrintMark_ReviewPlanPdf
 
@@ -45,7 +45,7 @@ at least one page, and includes expected document content.
 
 **Expected**: FileAssert exits 0 for the review plan PDF document.
 
-**Requirement coverage**: `Template-OTS-PrintMark`.
+**Requirement coverage**: `Fonts-OTS-PrintMark`.
 
 #### PrintMark_ReviewReportPdf
 
@@ -54,7 +54,7 @@ contains at least one page, and includes expected document content.
 
 **Expected**: FileAssert exits 0 for the review report PDF document.
 
-**Requirement coverage**: `Template-OTS-PrintMark`.
+**Requirement coverage**: `Fonts-OTS-PrintMark`.
 
 #### PrintMark_DesignPdf
 
@@ -64,7 +64,7 @@ diagram that PrintMark could not find or read.
 
 **Expected**: FileAssert exits 0 for the design PDF document.
 
-**Requirement coverage**: `Template-OTS-PrintMark`.
+**Requirement coverage**: `Fonts-OTS-PrintMark`.
 
 #### PrintMark_VerificationPdf
 
@@ -73,7 +73,7 @@ at least three pages, and includes expected verification document content.
 
 **Expected**: FileAssert exits 0 for the verification PDF document.
 
-**Requirement coverage**: `Template-OTS-PrintMark`.
+**Requirement coverage**: `Fonts-OTS-PrintMark`.
 
 #### PrintMark_UserGuidePdf
 
@@ -83,4 +83,4 @@ PrintMark could not find or read.
 
 **Expected**: FileAssert exits 0 for the user guide PDF document.
 
-**Requirement coverage**: `Template-OTS-PrintMark`.
+**Requirement coverage**: `Fonts-OTS-PrintMark`.

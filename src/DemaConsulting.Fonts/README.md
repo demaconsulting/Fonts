@@ -1,0 +1,83 @@
+# DemaConsulting.Fonts
+
+Core API of the [DEMA Consulting font packages][link-repo]: describes embedded font faces and collections of them.
+This package contains **no font data**. Install a font package for the fonts; each one depends on this package.
+
+## Installation
+
+```bash
+dotnet add package DemaConsulting.Fonts
+```
+
+Targets .NET Standard 2.0, .NET 8, .NET 9, .NET 10, and .NET 11. The font packages target .NET Standard 2.0 only, on
+purpose: they embed the fonts in their assembly, so every additional target framework would embed another copy and
+multiply the package size (the Liberation package is about 2.5 MB, and would be about 12 MB with five target
+frameworks); a .NET Standard 2.0 assembly loads on .NET Framework and on .NET 8 to 11.
+
+## Getting Started
+
+The font packages expose their fonts as a `FontCollection` through a static entry point, for example
+`LiberationFonts.Collection` in `DemaConsulting.Fonts.Liberation`:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+FontFace? face = LiberationFonts.Collection.Find("Liberation Sans", bold: true, italic: false);
+using Stream stream = face!.Open();    // new read-only stream over the unmodified font file
+Console.WriteLine(face.Sha256);        // matches the checksum in the provenance document
+Console.WriteLine(LiberationFonts.Collection.LicenseText);
+```
+
+- `FontFace`: family, bold and italic flags, file name, SPDX license identifier, length, SHA-256 checksum, and
+  `Open()` for a read-only stream of the font file.
+- `FontCollection`: the faces, `Find(family, bold, italic)` (exact style, family compared ignoring case, `null` when
+  missing), the license text, and the provenance document.
+
+Fallback and shaping are not part of this library: consumers compose their own chain from the collections.
+
+## Embedding a Face in a PDF
+
+A PDF library takes the font file as bytes (or as a stream); the face supplies the metadata for the font name, the
+style, and your own notices. Any font package works the same way; this example uses the Liberation package:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+FontFace face = LiberationFonts.SansBold;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+```
+
+## The Font Packages
+
+All packages share one version, so a font package always depends on the core package of the same release.
+
+| Package | Contents | License |
+| --- | --- | --- |
+| [DemaConsulting.Fonts][core] | Core API, no font data | MIT |
+| [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces) | OFL-1.1-RFN |
+| [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji (monochrome) Regular | OFL-1.1-no-RFN |
+
+## License
+
+The code of this package is licensed under the MIT License, and the package contains no font data. The fonts of the font
+packages are licensed under the SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for Liberation, `OFL-1.1-no-RFN` for the
+Noto fonts); each font package declares that license, ships the license text and a provenance document, and returns them
+from code: `FontCollection.LicenseText` is the license text of the fonts of a collection, `FontCollection.Provenance`
+the provenance document, and `FontFace.License` the SPDX identifier of one face. The core package has no license text
+accessor of its own: its MIT license is declared in the package metadata and in the `LICENSE` file of the repository.
+
+[link-repo]: https://github.com/demaconsulting/Fonts
+[core]: https://www.nuget.org/packages/DemaConsulting.Fonts
+[lib]: https://www.nuget.org/packages/DemaConsulting.Fonts.Liberation
+[sym]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSymbols
+[math]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoMath
+[sans]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSans
+[emoji]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoEmoji

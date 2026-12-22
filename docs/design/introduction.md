@@ -1,39 +1,61 @@
 # Introduction
 
-This document provides the detailed design for the Template DotNet Library, a .NET library
-demonstrating best practices for DEMA Consulting DotNet Libraries.
+This document provides the detailed design for Fonts, DEMA Consulting's single source of bundled fonts for .NET
+libraries: one repository that builds a core library and five font packages, released together with one shared version.
 
 ## Purpose
 
-The purpose of this document is to serve as the design entry point and provide detailed design
-specifications for the Template DotNet Library system. This documentation enables formal code
-review by providing implementation specifications, supports compliance auditing by maintaining
-clear traceability from requirements through design to code, aids maintenance by documenting
-system structure and interactions, and ensures quality assurance through detailed technical
-specifications.
+The purpose of this document is to serve as the design entry point and provide detailed design specifications for the
+systems of Fonts. This documentation enables formal code review by providing implementation specifications, supports
+compliance auditing by maintaining clear traceability from requirements through design to code, aids maintenance by
+documenting system structure and interactions, and ensures quality assurance through detailed technical specifications.
+It also records where each third-party font comes from and how it is integrated, because the fonts are the runtime OTS
+items of the packages.
 
 This document is intended for:
 
-- Software developers implementing and maintaining the system
+- Software developers implementing and maintaining the systems
 - Code reviewers validating implementation against design
 - Compliance auditors tracing requirements through design to implementation
 - Quality assurance teams validating system behavior
 
 ## Scope
 
-This document covers the detailed design of the Template DotNet Library system and its constituent
-software items, specifically:
+This document covers the detailed design of the software systems of Fonts and their constituent software items. Each
+system is delivered as one NuGet package:
 
-- **TemplateDotNetLibrary (System)** — The complete .NET library template system
-- **Demo (Unit)** — Demonstration greeting class providing example functionality
+- **Fonts (System, package `DemaConsulting.Fonts`)** — The core library: font face and font collection types; contains
+  no font data
+  - **FontFace (Unit)** — One embedded font face with read-only access to its font file, length, and SHA-256 checksum
+  - **FontCollection (Unit)** — A set of faces with exact family and style lookup, the license text, and the provenance
+- **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
+  - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
+- **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
+  - **NotoEmojiFonts (Unit)** — The static entry point exposing the face and its collection
+- **FontsNotoMath (System, package `DemaConsulting.Fonts.NotoMath`)** — The Noto Sans Math Regular face
+  - **NotoMathFonts (Unit)** — The static entry point exposing the face and its collection
+- **FontsNotoSans (System, package `DemaConsulting.Fonts.NotoSans`)** — The Noto Sans Regular face
+  - **NotoSansFonts (Unit)** — The static entry point exposing the face and its collection
+- **FontsNotoSymbols (System, package `DemaConsulting.Fonts.NotoSymbols`)** — The Noto Sans Symbols and Noto Sans
+  Symbols 2 Regular faces
+  - **NotoSymbolsFonts (Unit)** — The static entry point exposing the faces and their collection
 
-The following OTS items are also covered. All of them are OTS tools that build, test, and
-document the library but never ship with it (the library has no runtime OTS items):
+The following runtime OTS items are also covered. They are the third-party font files that the packages embed and ship,
+as the upstream files (except Noto Sans, which is derived; see *Noto Sans OTS Integration Design*), with their license
+text and provenance:
+
+- **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5, SIL Open Font License 1.1
+- **Noto Emoji** — Noto Emoji 3.006, the monochrome emoji font, SIL Open Font License 1.1
+- **Noto Sans Math** — Noto Sans Math 3.000, SIL Open Font License 1.1
+- **Noto Sans** — Noto Sans 2.015, derived: a static instance of the upstream variable font, SIL Open Font License 1.1
+- **Noto Sans Symbols** — Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008, SIL Open Font License 1.1
+
+The following OTS items are OTS tools that build, test, and document the packages but never ship with them:
 
 - **ApiMark** — Markdown API reference generation tool
 - **BuildMark** — build-notes documentation tool
 - **CanvasNet** — diagram and picture rendering tool
-- **FileAssert** — document assertion tool
+- **FileAssert** — document and package assertion tool
 - **LintMark** — Markdown lint and auto-fix tool
 - **PrintMark** — Markdown-to-PDF document compilation tool
 - **ReqStream** — requirements traceability tool
@@ -48,11 +70,12 @@ document the library but never ship with it (the library has no runtime OTS item
 - **xUnit** — unit-testing framework
 - **YamlLint** — YAML lint and auto-fix tool
 
-Version applicability: This design applies to all versions of the Template DotNet Library.
+Version applicability: This design applies to all versions of Fonts; all packages share one version.
 
 The following topics are explicitly excluded from this design documentation:
 
-- External library internals and third-party OTS components
+- External font internals (the glyph outlines and tables of the font files) beyond the properties that the verification
+  tests assert
 - Build pipeline configuration and CI/CD processes
 - Deployment, packaging, and distribution mechanisms
 - Infrastructure and hosting environment details
@@ -60,41 +83,103 @@ The following topics are explicitly excluded from this design documentation:
 
 ## Software Structure
 
-The software structure is modeled in SysML2 under `docs/sysml2/` and rendered to the
-diagram below by SysML2Tools as part of the build pipeline. AI agents should query the
-SysML2 model directly (see the `sysml2tools-query` skill) rather than parsing this
-diagram or the prose below. The system captures the shipped runtime composition only;
-the OTS tools listed in Scope never ship, so they are the parts of the `Toolchain` in
+The software structure is modeled in SysML2 under `docs/sysml2/` and rendered to the diagram below by SysML2Tools as
+part of the build pipeline. AI agents should query the SysML2 model directly (see the `sysml2tools-query` skill) rather
+than parsing this diagram or the prose below. The model captures the shipped runtime composition: each system with its
+units and its runtime OTS items. The OTS tools listed in Scope never ship, so they are the parts of the `Toolchain` in
 `docs/sysml2/model/tools.sysml`, drawn in *OTS Integration Design*.
 
 ![Software Structure](SoftwareStructureView.svg)
 
-This template demonstrates a minimal system structure with no subsystems — it contains only the
-`Demo` unit directly under the system level. In more complex implementations, subsystems would
-organize related units and provide architectural boundaries with well-defined interfaces and
-responsibilities.
+Each system has no subsystems; its units sit directly under the system level. The font systems depend on the core
+system: every font package references `DemaConsulting.Fonts` of the same version and uses its `FontFace` and
+`FontCollection` types to describe the embedded fonts.
 
-The diagram below complements the structure view by showing the library in its run-time context:
-how the calling application uses the library's subsystems and units, and which inputs, outputs,
-and dependencies they involve. It is a placeholder: replace its TODO boxes with the real
-application, subsystems, units, dependencies, inputs, and outputs of your library.
+The diagram below complements the structure view by showing the packages in their run-time context: how a consuming
+application uses the core types and the font packages, and where the font files, the license text, and the provenance
+document live.
 
-![Placeholder architecture diagram: replace the TODO boxes for your application, library subsystems, support units, dependencies, inputs, and outputs with the real ones](architecture.svg)
+![Fonts architecture: an application uses the core library and the font packages, which embed the font files, the license text, and the provenance document](architecture.svg)
+
+## Target Frameworks
+
+The core package `DemaConsulting.Fonts` targets `netstandard2.0`, `net8.0`, `net9.0`, `net10.0`, and `net11.0`. The five
+font packages target `netstandard2.0` only. The reason is size: a font is embedded as a resource in the assembly of
+every target framework, so a font package with five target frameworks would contain each font five times (the
+Liberation package would grow from about 2.5 MB to about 12 MB). Every framework that the repository supports (.NET
+Framework 4.8.1 and .NET 8 to 11) can use a `netstandard2.0` assembly, so embedding once serves all consumers.
+
+## Bundled License Files
+
+The license files under `thirdparty/` (`LICENSE`, `AUTHORS`, and `OFL.txt`) are the exact upstream bytes, including the
+line endings that the upstream projects use. `.gitattributes` marks them `-text` so that Git never normalizes them, and
+the provenance documents record their SHA-256 checksums. The package licenses are the SPDX expressions `OFL-1.1-RFN` for
+Liberation (its license reserves the font names Liberation, Arimo, Tinos, and Cousine) and `OFL-1.1-no-RFN` for the four
+Noto packages (their license texts reserve no font name).
 
 ## Folder Layout
 
-The source code folder structure mirrors the software structure organization, with file paths
-and descriptions as follows:
+The source code folder structure mirrors the software structure organization, with file paths and descriptions as
+follows:
 
 ```text
-src/DemaConsulting.TemplateDotNetLibrary/
-├── Demo.cs                     — Demonstration greeting class implementing template functionality
-└── NamespaceDoc.cs             — Namespace documentation that ApiMark turns into the API reference landing page
+src/Directory.Build.props                       — Settings shared by every package (metadata, quality, SBOM, ApiMark)
+src/DemaConsulting.Fonts/
+├── FontFace.cs                                 — One embedded font face with read-only access to its font file
+├── FontCollection.cs                           — A set of faces with exact lookup, license text, and provenance
+├── NamespaceDoc.cs                             — Namespace documentation that ApiMark turns into the API reference landing page
+├── README.md                                   — Package README
+└── sbom-decoration.yaml                        — SBOM credits for the source-only Polyfill package
+src/DemaConsulting.Fonts.Liberation/
+├── LiberationFonts.cs                          — Static entry point: the 12 faces and their collection
+├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
+├── README.md                                   — Package README
+├── sbom-decoration.yaml                        — SBOM data components for the fonts
+└── thirdparty/
+    ├── PROVENANCE.md                           — Source, version, and SHA-256 of every font file
+    └── liberation-fonts-2.1.5/                 — The 12 unmodified TrueType fonts, LICENSE, and AUTHORS
+src/DemaConsulting.Fonts.NotoEmoji/
+├── NotoEmojiFonts.cs                           — Static entry point: the face and its collection
+├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
+├── README.md                                   — Package README
+├── sbom-decoration.yaml                        — SBOM data component for the font
+└── thirdparty/
+    ├── PROVENANCE.md                           — Source, version, and SHA-256 of the font file
+    ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
+    └── NotoEmoji-Regular.ttf                   — The unmodified monochrome TrueType font
+src/DemaConsulting.Fonts.NotoMath/
+├── NotoMathFonts.cs                            — Static entry point: the face and its collection
+├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
+├── README.md                                   — Package README
+├── sbom-decoration.yaml                        — SBOM data component for the font
+└── thirdparty/
+    ├── PROVENANCE.md                           — Source, version, and SHA-256 of the font file
+    ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
+    └── NotoSansMath-Regular.ttf                — The unmodified TrueType font
+src/DemaConsulting.Fonts.NotoSans/
+├── NotoSansFonts.cs                            — Static entry point: the face and its collection
+├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
+├── README.md                                   — Package README
+├── sbom-decoration.yaml                        — SBOM data component for the font
+└── thirdparty/
+    ├── PROVENANCE.md                           — Source, derivation, and SHA-256 of the font file
+    ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
+    └── NotoSans-Regular.ttf                    — The TrueType font (a static instance of the variable font)
+src/DemaConsulting.Fonts.NotoSymbols/
+├── NotoSymbolsFonts.cs                         — Static entry point: the 2 faces and their collection
+├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
+├── README.md                                   — Package README
+├── sbom-decoration.yaml                        — SBOM data components for the fonts
+└── thirdparty/
+    ├── PROVENANCE.md                           — Source, version, and SHA-256 of every font file
+    ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
+    └── *.ttf                                   — The 2 unmodified TrueType fonts
 ```
 
-This flat folder structure reflects the single-unit nature of this template system. As the system
-grows with additional subsystems and units, the folder structure will expand to mirror the
-software architecture with subsystem-specific folders containing their respective units.
+The test projects are `test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.Fonts.Liberation.Tests/`,
+`test/DemaConsulting.Fonts.NotoEmoji.Tests/`, `test/DemaConsulting.Fonts.NotoMath.Tests/`,
+`test/DemaConsulting.Fonts.NotoSans.Tests/`, and `test/DemaConsulting.Fonts.NotoSymbols.Tests/` (one per package), and
+`test/OtsSoftwareTests/` for the runtime OTS items. Test projects are not part of this design.
 
 ## Document Conventions
 
@@ -102,8 +187,8 @@ Throughout this document:
 
 - Class names, method names, property names, and file names appear in `monospace` font.
 - The word **shall** denotes a design constraint that the implementation must satisfy.
-- Section headings within each unit chapter follow a consistent structure: overview, data model,
-  methods/algorithms, and interactions with other units.
+- Section headings within each unit chapter follow a consistent structure: purpose, data model, key methods, error
+  handling, dependencies, and callers.
 - Text tables are used in preference to diagrams, which may not render in all PDF viewers.
 
 ## Companion Artifact Structure
@@ -113,13 +198,21 @@ Each software item has corresponding artifacts in parallel directory trees:
 - Requirements: `docs/reqstream/{system}/.../{item}.yaml` (kebab-case)
 - Design docs: `docs/design/{system}/.../{item}.md` (kebab-case)
 - Verification design: `docs/verification/{system}/.../{item}.md` (kebab-case)
-- Source code: `src/{System}/.../{Item}.cs` (PascalCase for C#)
-- Tests: `test/{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
+- Source code: `src/DemaConsulting.{System}/.../{Item}.cs` (PascalCase for C#)
+- Tests: `test/DemaConsulting.{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
 - SysML2 model: `docs/sysml2/model/{system}/.../{item}.sysml` (kebab-case)
 - Review-sets: defined in `.reviewmark.yaml`
 
+Runtime OTS items (the fonts) have artifacts in parallel locations:
+
+- Requirements: `docs/reqstream/ots/{ots-name}.yaml`
+- Design docs: `docs/design/ots/{ots-name}.md`
+- Verification design: `docs/verification/ots/{ots-name}.md`
+- Tests: `test/OtsSoftwareTests/{OtsName}Tests.cs`
+- SysML2 model: `docs/sysml2/model/ots.sysml` (one `part` for each item)
+
+OTS tools have artifacts in `docs/reqstream/ots/tools/`, `docs/design/ots/tools/`, and `docs/verification/ots/tools/`.
+
 ## References
 
-- Template DotNet Library User Guide — the compiled User Guide document for this repository.
-- Template DotNet Library Repository — the TemplateDotNetLibrary source repository hosted on
-  GitHub.
+- SIL Open Font License 1.1 — the license of the fonts (<https://openfontlicense.org>).

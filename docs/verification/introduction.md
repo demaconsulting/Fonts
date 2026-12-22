@@ -1,15 +1,14 @@
 # Introduction
 
-This document provides the verification design for the Template DotNet Library, a .NET library
-demonstrating best practices for DEMA Consulting DotNet Libraries.
+This document provides the verification design for Fonts, DEMA Consulting's single source of bundled fonts for .NET
+libraries: one repository that builds a core library and five font packages, released together with one shared version.
 
 ## Purpose
 
-The purpose of this document is to serve as the verification design entry point and document how
-requirements will be tested across all software items in the Template DotNet Library system. This
-documentation enables formal review by mapping every requirement to named test scenarios, supports
-compliance auditing by providing clear traceability from requirements through verification design
-to tests, and ensures test completeness can be assessed without reading implementation code.
+The purpose of this document is to serve as the verification design entry point and document how requirements will be
+tested across all software items of Fonts. This documentation enables formal review by mapping every requirement to
+named test scenarios, supports compliance auditing by providing clear traceability from requirements through
+verification design to tests, and ensures test completeness can be assessed without reading implementation code.
 
 This document is intended for:
 
@@ -20,19 +19,37 @@ This document is intended for:
 
 ## Scope
 
-This document covers the verification design for the Template DotNet Library system and its
-constituent software items, specifically:
+This document covers the verification design for the software systems of Fonts and their constituent software items,
+specifically:
 
-- **TemplateDotNetLibrary (System)** — The complete .NET library template system
-- **Demo (Unit)** — Demonstration greeting class providing example functionality
+- **Fonts (System)** — The core library (package `DemaConsulting.Fonts`)
+  - **FontFace (Unit)** — One embedded font face with read-only access to its font file
+  - **FontCollection (Unit)** — A set of faces with exact lookup, the license text, and the provenance
+- **FontsLiberation (System)** — The Liberation font package (package `DemaConsulting.Fonts.Liberation`)
+  - **LiberationFonts (Unit)** — The static entry point exposing the 12 faces and their collection
+- **FontsNotoEmoji (System)** — The Noto Emoji font package (package `DemaConsulting.Fonts.NotoEmoji`)
+  - **NotoEmojiFonts (Unit)** — The static entry point exposing the face and its collection
+- **FontsNotoMath (System)** — The Noto Math font package (package `DemaConsulting.Fonts.NotoMath`)
+  - **NotoMathFonts (Unit)** — The static entry point exposing the face and its collection
+- **FontsNotoSans (System)** — The Noto Sans font package (package `DemaConsulting.Fonts.NotoSans`)
+  - **NotoSansFonts (Unit)** — The static entry point exposing the face and its collection
+- **FontsNotoSymbols (System)** — The Noto Symbols font package (package `DemaConsulting.Fonts.NotoSymbols`)
+  - **NotoSymbolsFonts (Unit)** — The static entry point exposing the 2 faces and their collection
 
-The following OTS items are also covered. All of them are OTS tools that build, test, and
-document the library but never ship with it (the library has no runtime OTS items):
+The following runtime OTS items are also covered. They are the third-party font files that the packages embed and ship:
+
+- **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5
+- **Noto Emoji** — Noto Emoji, version 3.006 (the monochrome font)
+- **Noto Sans Math** — Noto Sans Math, version 3.000
+- **Noto Sans** — Noto Sans, version 2.015 (a static instance of the upstream variable font)
+- **Noto Sans Symbols** — Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008
+
+The following OTS tools build, test, and document the packages but never ship with them:
 
 - **ApiMark** — Markdown API reference generation tool
 - **BuildMark** — build-notes documentation tool
 - **CanvasNet** — diagram and picture rendering tool
-- **FileAssert** — document assertion tool
+- **FileAssert** — document and package assertion tool
 - **LintMark** — Markdown lint and auto-fix tool
 - **PrintMark** — Markdown-to-PDF document compilation tool
 - **ReqStream** — requirements traceability tool
@@ -49,8 +66,7 @@ document the library but never ship with it (the library has no runtime OTS item
 
 This verification documentation covers the same software items as the design documentation.
 
-Version applicability: This verification design applies to all versions of the Template DotNet
-Library.
+Version applicability: This verification design applies to all versions of Fonts.
 
 The following topics are explicitly excluded from this verification documentation:
 
@@ -65,8 +81,15 @@ trees. In-house items have artifacts in these parallel locations:
 - Requirements: `docs/reqstream/{system}/.../{item}.yaml` (kebab-case)
 - Design docs: `docs/design/{system}/.../{item}.md` (kebab-case)
 - Verification design: `docs/verification/{system}/.../{item}.md` (kebab-case)
-- Source code: `src/{System}/.../{Item}.cs` (PascalCase for C#)
-- Tests: `test/{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
+- Source code: `src/DemaConsulting.{System}/.../{Item}.cs` (PascalCase for C#)
+- Tests: `test/DemaConsulting.{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
+
+Runtime OTS items (the fonts) have parallel artifacts in:
+
+- Requirements: `docs/reqstream/ots/{ots-name}.yaml` (kebab-case)
+- Verification: `docs/verification/ots/{ots-name}.md` (kebab-case)
+- Tests: `test/OtsSoftwareTests/{OtsName}Tests.cs` (PascalCase for C#)
+- SysML2 model: `docs/sysml2/model/ots.sysml` (one `part` for each item)
 
 OTS tools have parallel artifacts in:
 
@@ -78,6 +101,6 @@ Review-sets: defined in `.reviewmark.yaml`
 
 ## References
 
-- Template DotNet Library User Guide — the compiled User Guide document for this repository.
-- Template DotNet Library Repository — the TemplateDotNetLibrary source repository hosted on
-  GitHub.
+- SIL Open Font License 1.1 — the license of the fonts (<https://openfontlicense.org>).
+- OpenType Specification — the font file format that the minimal TrueType reader of the tests implements
+  (<https://learn.microsoft.com/typography/opentype/spec/>).

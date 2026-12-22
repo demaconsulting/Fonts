@@ -1,0 +1,75 @@
+namespace DemaConsulting.Fonts;
+
+/// <summary>
+///     Core API of the DEMA Consulting font packages: <c>FontFace</c> describes one embedded font face and gives
+///     read-only access to its bytes, and <c>FontCollection</c> groups faces, finds one by family and style, and
+///     carries the license text and the provenance document of the fonts. This package contains no font data; the
+///     font packages (<c>DemaConsulting.Fonts.Liberation</c>, <c>DemaConsulting.Fonts.NotoSymbols</c>,
+///     <c>DemaConsulting.Fonts.NotoMath</c>, <c>DemaConsulting.Fonts.NotoSans</c>, and
+///     <c>DemaConsulting.Fonts.NotoEmoji</c>) depend on it and provide the fonts.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Key rules: a font is always the unmodified upstream file; <c>FontFace.Open</c> returns a new read-only
+///         stream on every call; <c>FontFace.Sha256</c> is the checksum that the provenance document records;
+///         <c>FontCollection.Find</c> matches family (ignoring case) and style exactly and never synthesizes a face,
+///         returning <see langword="null"/> for a missing style. All types are immutable and thread-safe.
+///     </para>
+///     <para>
+///         Fallback (which font to use for a character a font lacks) and shaping are not part of this library;
+///         consumers compose their own chain from the collections that the font packages expose.
+///     </para>
+///     <para>
+///         Licenses: this core package is MIT (the license of the repository code) and contains no font data. The font
+///         packages declare the license of their fonts: <c>OFL-1.1-RFN</c> for Liberation and <c>OFL-1.1-no-RFN</c> for
+///         the four Noto packages, both the SIL Open Font License 1.1. Get the license text from code with
+///         <c>FontCollection.LicenseText</c>, the provenance document with <c>FontCollection.Provenance</c>, and the
+///         SPDX identifier of one font with <c>FontFace.License</c>; the core package has no license text accessor of
+///         its own (its MIT license is declared in the package metadata and in the LICENSE file of the repository).
+///     </para>
+///     <para>
+///         Target frameworks: this package targets .NET Standard 2.0 and .NET 8 to 11. The font packages target
+///         .NET Standard 2.0 only, on purpose: they embed the fonts in their assembly, so every additional target
+///         framework would embed another copy and multiply the package size (the Liberation package is about 2.5 MB
+///         and would be about 12 MB with five target frameworks), and one .NET Standard 2.0 assembly loads on
+///         .NET Framework and on .NET 8 to 11.
+///     </para>
+/// </remarks>
+/// <example>
+///     Use the Liberation fonts from the <c>DemaConsulting.Fonts.Liberation</c> package: find a face, read its
+///     metadata, and open its font file.
+///     <code language="csharp">
+/// using System;
+/// using System.IO;
+/// using DemaConsulting.Fonts;
+/// using DemaConsulting.Fonts.Liberation;
+///
+/// FontCollection fonts = LiberationFonts.Collection;
+/// FontFace? face = fonts.Find("Liberation Sans", bold: true, italic: false);
+/// if (face is not null)
+/// {
+///     using Stream stream = face.Open();
+///     Console.WriteLine($"{face.FileName}: {face.Length} bytes, {face.License}, SHA-256 {face.Sha256}");
+/// }
+///
+/// Console.WriteLine(fonts.LicenseText);
+/// </code>
+/// </example>
+/// <example>
+///     Embed a face in a PDF: a PDF library takes the font file as bytes (or as a stream), and the face supplies the
+///     metadata for the font name, the style, and your own notices.
+///     <code language="csharp">
+/// using System;
+/// using DemaConsulting.Fonts;
+/// using DemaConsulting.Fonts.Liberation;
+///
+/// FontFace face = LiberationFonts.SansBold;
+/// byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+/// string name = $"{face.Family}{(face.IsBold ? " Bold" : "")}{(face.IsItalic ? " Italic" : "")}";
+/// Console.WriteLine($"Embed {face.FileName} as {name}: {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+/// // pdf.AddTrueTypeFont(fontBytes, name);  // the call of your PDF library
+/// </code>
+/// </example>
+internal static class NamespaceDoc
+{
+}

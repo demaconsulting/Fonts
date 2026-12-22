@@ -7,6 +7,7 @@
 # Processed in order; prefix a pattern with '!' to exclude.
 needs-review:
   - "README.md"                   # Root README file
+  - "src/*/README.md"             # Package README files (shown on nuget.org)
   - "requirements.yaml"           # Root requirements file
   - "**/*.cs"                     # All C# source and test files
   - "docs/reqstream/**/*.yaml"    # Requirements files
@@ -25,7 +26,7 @@ needs-review:
 # and an index.json before enforcement (--enforce flag) can be enabled in the pipeline.
 evidence-source:
   type: url
-  location: https://raw.githubusercontent.com/demaconsulting/TemplateDotNetLibrary/reviews/index.json
+  location: https://raw.githubusercontent.com/demaconsulting/Fonts/reviews/index.json
 
 # Global context shown to every reviewer for orientation (not fingerprinted).
 context:
@@ -41,11 +42,12 @@ reviews:
       - "!docs/design/introduction.md"                              # exclude design intro from user-facing review
     paths:
       - "README.md"                                                 # project readme
+      - "src/*/README.md"                                           # package readmes
       - "docs/user_guide/**/*.md"                                   # user guide
 
   # Decomposition Review (only one per repository)
   - id: Decomposition
-    title: Review that TemplateDotNetLibrary Decomposition Addresses the Stated Purpose
+    title: Review that Fonts Decomposition Addresses the Stated Purpose
     context:
       - "README.md"
       - "docs/user_guide/**/*.md"
@@ -55,66 +57,440 @@ reviews:
       - "docs/design/introduction.md"                               # design introduction
       - "docs/sysml2/**/*.sysml"                                    # SysML2 model (authoritative structure)
 
-  # TemplateDotNetLibrary-Architecture Review (one per system)
-  - id: TemplateDotNetLibrary-Architecture
-    title: Review that TemplateDotNetLibrary Architecture Satisfies Requirements
+  # Fonts-Architecture Review (one per system): the core library
+  - id: Fonts-Architecture
+    title: Review that Fonts Architecture Satisfies Requirements
     context:
       - "README.md"
       - "docs/user_guide/**/*.md"
     paths:
-      - "docs/reqstream/template-dot-net-library.yaml"                      # system requirements
-      - "docs/design/introduction.md"                                           # design introduction
-      - "docs/design/template-dot-net-library.md"                               # system design
-      - "docs/verification/introduction.md"                                    # verification introduction
-      - "docs/verification/template-dot-net-library.md"                        # system verification
-      - "test/DemaConsulting.TemplateDotNetLibrary.Tests/TemplateDotNetLibraryTests.cs"  # integration tests
-
-  # TemplateDotNetLibrary-Design Review (one per system)
-  - id: TemplateDotNetLibrary-Design
-    title: Review that TemplateDotNetLibrary Design is Consistent and Complete
-    context:
-      - "docs/reqstream/template-dot-net-library.yaml"
-    paths:
-      - "docs/reqstream/template-dot-net-library/platform-requirements.yaml"  # platform requirements
+      - "docs/reqstream/fonts.yaml"                                         # system requirements
       - "docs/design/introduction.md"                                       # design introduction
-      - "docs/design/template-dot-net-library.md"                           # system design
-      - "docs/design/template-dot-net-library/**/*.md"                      # all system design documents
+      - "docs/design/fonts.md"                                              # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts.md"                                        # system verification
+      - "test/DemaConsulting.Fonts.Tests/FontsTests.cs"                     # integration tests
+
+  # Fonts-Design Review (one per system)
+  - id: Fonts-Design
+    title: Review that Fonts Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/platform-requirements.yaml"                   # platform requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts.md"                                              # system design
+      - "docs/design/fonts/**/*.md"                                         # all system design documents
       - "docs/design/ots.md"                                                # OTS overview
 
-  # TemplateDotNetLibrary-Verification Review (one per system)
-  - id: TemplateDotNetLibrary-Verification
-    title: Review that TemplateDotNetLibrary Verification is Consistent and Complete
+  # Fonts-Verification Review (one per system)
+  - id: Fonts-Verification
+    title: Review that Fonts Verification is Consistent and Complete
     context:
-      - "docs/reqstream/template-dot-net-library.yaml"
+      - "docs/reqstream/fonts.yaml"
     paths:
       - "docs/verification/introduction.md"                                 # verification introduction
-      - "docs/verification/template-dot-net-library.md"                     # system verification
-      - "docs/verification/template-dot-net-library/**/*.md"               # all verification documents
+      - "docs/verification/fonts.md"                                        # system verification
+      - "docs/verification/fonts/**/*.md"                                   # all verification documents
       - "docs/verification/ots.md"                                          # OTS overview
 
-  # TemplateDotNetLibrary-AllRequirements Review (one per system)
-  - id: TemplateDotNetLibrary-AllRequirements
-    title: Review that All TemplateDotNetLibrary Requirements are Complete
+  # Fonts-AllRequirements Review (one per system)
+  - id: Fonts-AllRequirements
+    title: Review that All Fonts Requirements are Complete
     context:
-      - "docs/design/template-dot-net-library.md"
-      - "docs/reqstream/template-dot-net-library.yaml"
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
     paths:
-      - "requirements.yaml"                                                 # root requirements file
-      - "docs/reqstream/**/*.yaml"                                          # all requirements files
+      - "docs/reqstream/fonts/**/*.yaml"                                    # unit and platform requirements
 
-  # TemplateDotNetLibrary-Demo Review (one per unit)
-  - id: TemplateDotNetLibrary-Demo
-    title: Review that TemplateDotNetLibrary Demo Implementation is Correct
+  # Fonts-FontFace Review (one per unit)
+  - id: Fonts-FontFace
+    title: Review that Fonts FontFace Implementation is Correct
     context:
-      - "docs/design/template-dot-net-library.md"
-      - "docs/reqstream/template-dot-net-library.yaml"
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
     paths:
-      - "docs/reqstream/template-dot-net-library/demo.yaml"                 # unit requirements
-      - "docs/design/template-dot-net-library/demo.md"                     # unit design
-      - "docs/verification/template-dot-net-library/demo.md"               # unit verification
-      - "src/DemaConsulting.TemplateDotNetLibrary/Demo.cs"                  # unit source
-      - "src/DemaConsulting.TemplateDotNetLibrary/NamespaceDoc.cs"          # namespace documentation (ApiMark)
-      - "test/DemaConsulting.TemplateDotNetLibrary.Tests/DemoTests.cs"      # unit tests
+      - "docs/reqstream/fonts/font-face.yaml"                               # unit requirements
+      - "docs/design/fonts/font-face.md"                                    # unit design
+      - "docs/verification/fonts/font-face.md"                              # unit verification
+      - "src/DemaConsulting.Fonts/FontFace.cs"                              # unit source
+      - "src/DemaConsulting.Fonts/NamespaceDoc.cs"                          # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/SampleFonts.cs"                    # sample data helper of the core tests
+
+  # Fonts-FontCollection Review (one per unit)
+  - id: Fonts-FontCollection
+    title: Review that Fonts FontCollection Implementation is Correct
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/font-collection.yaml"                         # unit requirements
+      - "docs/design/fonts/font-collection.md"                              # unit design
+      - "docs/verification/fonts/font-collection.md"                        # unit verification
+      - "src/DemaConsulting.Fonts/FontCollection.cs"                        # unit source
+      - "test/DemaConsulting.Fonts.Tests/FontCollectionTests.cs"            # unit tests
+
+  # FontsLiberation-Architecture Review (one per system): the Liberation font package
+  - id: FontsLiberation-Architecture
+    title: Review that FontsLiberation Architecture Satisfies Requirements
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-liberation.yaml"                              # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-liberation.md"                                   # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-liberation.md"                             # system verification
+      - "test/DemaConsulting.Fonts.Liberation.Tests/FontsLiberationTests.cs"  # integration tests
+
+  # FontsLiberation-Design Review (one per system)
+  - id: FontsLiberation-Design
+    title: Review that FontsLiberation Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-liberation.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-liberation.md"                                   # system design
+      - "docs/design/fonts-liberation/**/*.md"                              # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsLiberation-Verification Review (one per system)
+  - id: FontsLiberation-Verification
+    title: Review that FontsLiberation Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-liberation.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-liberation.md"                             # system verification
+      - "docs/verification/fonts-liberation/**/*.md"                        # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsLiberation-AllRequirements Review (one per system)
+  - id: FontsLiberation-AllRequirements
+    title: Review that All FontsLiberation Requirements are Complete
+    context:
+      - "docs/design/fonts-liberation.md"
+      - "docs/reqstream/fonts-liberation.yaml"
+    paths:
+      - "docs/reqstream/fonts-liberation/**/*.yaml"                         # unit requirements
+
+  # FontsLiberation-LiberationFonts Review (one per unit)
+  - id: FontsLiberation-LiberationFonts
+    title: Review that FontsLiberation LiberationFonts Implementation is Correct
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "docs/design/fonts-liberation.md"
+      - "docs/reqstream/fonts-liberation.yaml"
+    paths:
+      - "docs/reqstream/fonts-liberation/liberation-fonts.yaml"             # unit requirements
+      - "docs/design/fonts-liberation/liberation-fonts.md"                  # unit design
+      - "docs/verification/fonts-liberation/liberation-fonts.md"            # unit verification
+      - "src/DemaConsulting.Fonts.Liberation/LiberationFonts.cs"            # unit source
+      - "src/DemaConsulting.Fonts.Liberation/NamespaceDoc.cs"               # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.Liberation.Tests/LiberationFontsTests.cs"  # unit tests
+
+  # FontsNotoEmoji-Architecture Review (one per system): the Noto Emoji font package
+  - id: FontsNotoEmoji-Architecture
+    title: Review that FontsNotoEmoji Architecture Satisfies Requirements
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-noto-emoji.yaml"                              # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-emoji.md"                                   # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-emoji.md"                             # system verification
+      - "test/DemaConsulting.Fonts.NotoEmoji.Tests/FontsNotoEmojiTests.cs"  # integration tests
+
+  # FontsNotoEmoji-Design Review (one per system)
+  - id: FontsNotoEmoji-Design
+    title: Review that FontsNotoEmoji Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-emoji.md"                                   # system design
+      - "docs/design/fonts-noto-emoji/**/*.md"                              # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsNotoEmoji-Verification Review (one per system)
+  - id: FontsNotoEmoji-Verification
+    title: Review that FontsNotoEmoji Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-emoji.md"                             # system verification
+      - "docs/verification/fonts-noto-emoji/**/*.md"                        # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsNotoEmoji-AllRequirements Review (one per system)
+  - id: FontsNotoEmoji-AllRequirements
+    title: Review that All FontsNotoEmoji Requirements are Complete
+    context:
+      - "docs/design/fonts-noto-emoji.md"
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-emoji/**/*.yaml"                         # unit requirements
+
+  # FontsNotoEmoji-NotoEmojiFonts Review (one per unit)
+  - id: FontsNotoEmoji-NotoEmojiFonts
+    title: Review that FontsNotoEmoji NotoEmojiFonts Implementation is Correct
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "docs/design/fonts-noto-emoji.md"
+      - "docs/reqstream/fonts-noto-emoji.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-emoji/noto-emoji-fonts.yaml"             # unit requirements
+      - "docs/design/fonts-noto-emoji/noto-emoji-fonts.md"                  # unit design
+      - "docs/verification/fonts-noto-emoji/noto-emoji-fonts.md"            # unit verification
+      - "src/DemaConsulting.Fonts.NotoEmoji/NotoEmojiFonts.cs"              # unit source
+      - "src/DemaConsulting.Fonts.NotoEmoji/NamespaceDoc.cs"                # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.NotoEmoji.Tests/NotoEmojiFontsTests.cs"  # unit tests
+
+  # FontsNotoMath-Architecture Review (one per system): the Noto Math font package
+  - id: FontsNotoMath-Architecture
+    title: Review that FontsNotoMath Architecture Satisfies Requirements
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-noto-math.yaml"                               # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-math.md"                                    # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-math.md"                              # system verification
+      - "test/DemaConsulting.Fonts.NotoMath.Tests/FontsNotoMathTests.cs"    # integration tests
+
+  # FontsNotoMath-Design Review (one per system)
+  - id: FontsNotoMath-Design
+    title: Review that FontsNotoMath Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-math.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-math.md"                                    # system design
+      - "docs/design/fonts-noto-math/**/*.md"                               # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsNotoMath-Verification Review (one per system)
+  - id: FontsNotoMath-Verification
+    title: Review that FontsNotoMath Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-math.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-math.md"                              # system verification
+      - "docs/verification/fonts-noto-math/**/*.md"                         # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsNotoMath-AllRequirements Review (one per system)
+  - id: FontsNotoMath-AllRequirements
+    title: Review that All FontsNotoMath Requirements are Complete
+    context:
+      - "docs/design/fonts-noto-math.md"
+      - "docs/reqstream/fonts-noto-math.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-math/**/*.yaml"                          # unit requirements
+
+  # FontsNotoMath-NotoMathFonts Review (one per unit)
+  - id: FontsNotoMath-NotoMathFonts
+    title: Review that FontsNotoMath NotoMathFonts Implementation is Correct
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "docs/design/fonts-noto-math.md"
+      - "docs/reqstream/fonts-noto-math.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-math/noto-math-fonts.yaml"               # unit requirements
+      - "docs/design/fonts-noto-math/noto-math-fonts.md"                    # unit design
+      - "docs/verification/fonts-noto-math/noto-math-fonts.md"              # unit verification
+      - "src/DemaConsulting.Fonts.NotoMath/NotoMathFonts.cs"                # unit source
+      - "src/DemaConsulting.Fonts.NotoMath/NamespaceDoc.cs"                 # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.NotoMath.Tests/NotoMathFontsTests.cs"    # unit tests
+
+  # FontsNotoSans-Architecture Review (one per system): the Noto Sans font package
+  - id: FontsNotoSans-Architecture
+    title: Review that FontsNotoSans Architecture Satisfies Requirements
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-noto-sans.yaml"                               # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-sans.md"                                    # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-sans.md"                              # system verification
+      - "test/DemaConsulting.Fonts.NotoSans.Tests/FontsNotoSansTests.cs"    # integration tests
+
+  # FontsNotoSans-Design Review (one per system)
+  - id: FontsNotoSans-Design
+    title: Review that FontsNotoSans Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-sans.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-sans.md"                                    # system design
+      - "docs/design/fonts-noto-sans/**/*.md"                               # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsNotoSans-Verification Review (one per system)
+  - id: FontsNotoSans-Verification
+    title: Review that FontsNotoSans Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-sans.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-sans.md"                              # system verification
+      - "docs/verification/fonts-noto-sans/**/*.md"                         # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsNotoSans-AllRequirements Review (one per system)
+  - id: FontsNotoSans-AllRequirements
+    title: Review that All FontsNotoSans Requirements are Complete
+    context:
+      - "docs/design/fonts-noto-sans.md"
+      - "docs/reqstream/fonts-noto-sans.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-sans/**/*.yaml"                          # unit requirements
+
+  # FontsNotoSans-NotoSansFonts Review (one per unit)
+  - id: FontsNotoSans-NotoSansFonts
+    title: Review that FontsNotoSans NotoSansFonts Implementation is Correct
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "docs/design/fonts-noto-sans.md"
+      - "docs/reqstream/fonts-noto-sans.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-sans/noto-sans-fonts.yaml"               # unit requirements
+      - "docs/design/fonts-noto-sans/noto-sans-fonts.md"                    # unit design
+      - "docs/verification/fonts-noto-sans/noto-sans-fonts.md"              # unit verification
+      - "src/DemaConsulting.Fonts.NotoSans/NotoSansFonts.cs"                # unit source
+      - "src/DemaConsulting.Fonts.NotoSans/NamespaceDoc.cs"                 # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.NotoSans.Tests/NotoSansFontsTests.cs"    # unit tests
+
+  # FontsNotoSymbols-Architecture Review (one per system): the Noto Symbols font package
+  - id: FontsNotoSymbols-Architecture
+    title: Review that FontsNotoSymbols Architecture Satisfies Requirements
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-noto-symbols.yaml"                            # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-symbols.md"                                 # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-symbols.md"                           # system verification
+      - "test/DemaConsulting.Fonts.NotoSymbols.Tests/FontsNotoSymbolsTests.cs"  # integration tests
+
+  # FontsNotoSymbols-Design Review (one per system)
+  - id: FontsNotoSymbols-Design
+    title: Review that FontsNotoSymbols Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-noto-symbols.md"                                 # system design
+      - "docs/design/fonts-noto-symbols/**/*.md"                            # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsNotoSymbols-Verification Review (one per system)
+  - id: FontsNotoSymbols-Verification
+    title: Review that FontsNotoSymbols Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-noto-symbols.md"                           # system verification
+      - "docs/verification/fonts-noto-symbols/**/*.md"                      # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsNotoSymbols-AllRequirements Review (one per system)
+  - id: FontsNotoSymbols-AllRequirements
+    title: Review that All FontsNotoSymbols Requirements are Complete
+    context:
+      - "docs/design/fonts-noto-symbols.md"
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-symbols/**/*.yaml"                       # unit requirements
+
+  # FontsNotoSymbols-NotoSymbolsFonts Review (one per unit)
+  - id: FontsNotoSymbols-NotoSymbolsFonts
+    title: Review that FontsNotoSymbols NotoSymbolsFonts Implementation is Correct
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "docs/design/fonts-noto-symbols.md"
+      - "docs/reqstream/fonts-noto-symbols.yaml"
+    paths:
+      - "docs/reqstream/fonts-noto-symbols/noto-symbols-fonts.yaml"         # unit requirements
+      - "docs/design/fonts-noto-symbols/noto-symbols-fonts.md"              # unit design
+      - "docs/verification/fonts-noto-symbols/noto-symbols-fonts.md"        # unit verification
+      - "src/DemaConsulting.Fonts.NotoSymbols/NotoSymbolsFonts.cs"          # unit source
+      - "src/DemaConsulting.Fonts.NotoSymbols/NamespaceDoc.cs"              # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.NotoSymbols.Tests/NotoSymbolsFontsTests.cs"  # unit tests
+
+  # OTS-LiberationFonts Review (one per OTS item): the runtime OTS font files
+  - id: OTS-LiberationFonts
+    title: Review that LiberationFonts Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/liberation-fonts.yaml"                  # OTS requirements
+      - "docs/design/ots/liberation-fonts.md"                       # OTS integration design
+      - "docs/verification/ots/liberation-fonts.md"                 # OTS verification
+      - "test/OtsSoftwareTests/LiberationFontsTests.cs"             # OTS integration tests
+      - "test/TestSupport/TrueTypeReader.cs"                        # minimal TrueType reader (shared test support)
+      - "test/TestSupport/FontTestSupport.cs"                       # provenance parser and reader helper (shared)
+      - "test/TestSupport/FirstAccessProbe.cs"                      # first-access concurrency probe (shared)
+
+  # OTS-NotoEmoji Review (one per OTS item): the runtime OTS font file
+  - id: OTS-NotoEmoji
+    title: Review that NotoEmoji Provides Required Functionality
+    context:
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
+    paths:
+      - "docs/reqstream/ots/noto-emoji.yaml"                        # OTS requirements
+      - "docs/design/ots/noto-emoji.md"                             # OTS integration design
+      - "docs/verification/ots/noto-emoji.md"                       # OTS verification
+      - "test/OtsSoftwareTests/NotoEmojiTests.cs"                   # OTS integration tests
+
+  # OTS-NotoSansMath Review (one per OTS item): the runtime OTS font file
+  - id: OTS-NotoSansMath
+    title: Review that NotoSansMath Provides Required Functionality
+    context:
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
+    paths:
+      - "docs/reqstream/ots/noto-sans-math.yaml"                    # OTS requirements
+      - "docs/design/ots/noto-sans-math.md"                         # OTS integration design
+      - "docs/verification/ots/noto-sans-math.md"                   # OTS verification
+      - "test/OtsSoftwareTests/NotoSansMathTests.cs"                # OTS integration tests
+
+  # OTS-NotoSans Review (one per OTS item): the runtime OTS font file
+  - id: OTS-NotoSans
+    title: Review that NotoSans Provides Required Functionality
+    context:
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
+    paths:
+      - "docs/reqstream/ots/noto-sans.yaml"                         # OTS requirements
+      - "docs/design/ots/noto-sans.md"                              # OTS integration design
+      - "docs/verification/ots/noto-sans.md"                        # OTS verification
+      - "test/OtsSoftwareTests/NotoSansTests.cs"                    # OTS integration tests
+
+  # OTS-NotoSansSymbols Review (one per OTS item): the runtime OTS font files
+  - id: OTS-NotoSansSymbols
+    title: Review that NotoSansSymbols Provides Required Functionality
+    context:
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
+    paths:
+      - "docs/reqstream/ots/noto-sans-symbols.yaml"                 # OTS requirements
+      - "docs/design/ots/noto-sans-symbols.md"                      # OTS integration design
+      - "docs/verification/ots/noto-sans-symbols.md"                # OTS verification
+      - "test/OtsSoftwareTests/NotoSansSymbolsTests.cs"             # OTS integration tests
 
   # OTS-ApiMark Review (one per OTS item)
   - id: OTS-ApiMark
