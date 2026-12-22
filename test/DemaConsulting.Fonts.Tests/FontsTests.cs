@@ -377,4 +377,87 @@ public class FontsTests
             () => Assert.Equal((ushort)2, restrictedFace.FsType),
             () => Assert.True(openFace.IsEmbeddable));
     }
+
+    /// <summary>
+    ///     Validates that the fonts of a folder tree are discovered as faces, in a deterministic order, and that a file
+    ///     that is not a font does not stop the discovery.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_FontDiscovery_Folder_DescribesEveryFontDeterministically()
+    {
+        // Arrange: a brand font folder with a font in a sub folder, a collection, and a damaged file
+        var directory = Path.Combine(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(directory, "extra"));
+        var regular = SyntheticFontBuilder.BuildFace(family: "Brand", subfamily: "Regular", codePoints: new[] { 0x41 });
+        var bold = SyntheticFontBuilder.BuildFace(family: "Brand", subfamily: "Bold", weightClass: 700, fsSelection: 0x20);
+        File.WriteAllBytes(Path.Combine(directory, "Brand-Regular.ttf"), regular);
+        File.WriteAllBytes(Path.Combine(directory, "Damaged.ttf"), new byte[] { 1, 2, 3 });
+        File.WriteAllBytes(Path.Combine(directory, "extra", "Brand-Bold.otf"), bold);
+        File.WriteAllBytes(Path.Combine(directory, "extra", "Pair.ttc"), SyntheticFontBuilder.Ttc(new[] { regular, bold }));
+        try
+        {
+            // Act: scan twice
+            var first = FontDirectoryScanner.Scan(new[] { directory }, cancellationToken: TestContext.Current.CancellationToken);
+            var second = FontDirectoryScanner.Scan(new[] { directory }, cancellationToken: TestContext.Current.CancellationToken);
+
+            // Assert: every readable face, in the traversal order (a folder's files, then its sub folders), described
+            // like any other face, and the same on the second scan
+            Assert.Multiple(
+                () => Assert.Equal(4, first.Count),
+                () => Assert.Equal(
+                    new[] { "Brand-Regular.ttf", "Brand-Bold.otf", "Pair.ttc", "Pair.ttc" },
+                    first.Select(face => face.FileName).ToArray()),
+                () => Assert.Equal(new[] { 0, 0, 0, 1 }, first.Select(face => face.FaceIndex).ToArray()),
+                () => Assert.All(first, face => Assert.Equal("Brand", face.Family)),
+                () => Assert.Equal(new[] { false, true, false, true }, first.Select(face => face.IsBold).ToArray()),
+                () => Assert.True(first[0].Covers(0x41)),
+                () => Assert.Equal(first.Select(face => face.FilePath).ToArray(), second.Select(face => face.FilePath).ToArray()));
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    /// <summary>
+    ///     Validates that system fonts are found by family and style through the opt-in catalog, that a face whose
+    ///     license forbids embedding can be left out, and that asking for the system fonts never fails.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_SystemFonts_FoundByFamilyAndRespectEmbedding()
+    {
+        // Arrange: faces as the system catalog would list them (a bold face that forbids embedding, and a regular one)
+        var directory = Path.Combine(Path.GetTempPath(), "FontsSystem-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var restricted = SyntheticFontBuilder.MinimalValid()
+            .AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "Installed"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 2, "Bold"),
+            }))
+            .AddTable("OS/2", SyntheticFontBuilder.Os2(700, 0x20, fsType: 0x0002))
+            .Build();
+        var open = SyntheticFontBuilder.BuildFace(family: "Installed", subfamily: "Regular");
+        File.WriteAllBytes(Path.Combine(directory, "Installed-Bold.ttf"), restricted);
+        File.WriteAllBytes(Path.Combine(directory, "Installed-Regular.ttf"), open);
+        try
+        {
+            // Act
+            var faces = FontDirectoryScanner.Scan(new[] { directory }, cancellationToken: TestContext.Current.CancellationToken);
+            var exact = SystemFontCatalog.FindInFamily(faces, "installed", bold: true, italic: false);
+            var embeddable = SystemFontCatalog.FindInFamily(faces, "installed", bold: true, italic: false, embeddableOnly: true);
+            var system = SystemFontCatalog.Faces;
+
+            // Assert: the exact style is found; with the option, the closest embeddable face; the system catalog exists
+            Assert.Multiple(
+                () => Assert.Equal("Installed-Bold.ttf", exact?.FileName),
+                () => Assert.False(exact?.IsEmbeddable),
+                () => Assert.Equal("Installed-Regular.ttf", embeddable?.FileName),
+                () => Assert.NotNull(system));
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
 }
