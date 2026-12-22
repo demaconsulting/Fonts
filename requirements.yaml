@@ -16,10 +16,13 @@ includes:
   - docs/reqstream/fonts-liberation/liberation-fonts.yaml
   - docs/reqstream/fonts-noto-math.yaml
   - docs/reqstream/fonts-noto-math/noto-math-fonts.yaml
+  - docs/reqstream/fonts-noto-sans.yaml
+  - docs/reqstream/fonts-noto-sans/noto-sans-fonts.yaml
   - docs/reqstream/fonts-noto-symbols.yaml
   - docs/reqstream/fonts-noto-symbols/noto-symbols-fonts.yaml
   - docs/reqstream/ots/liberation-fonts.yaml
   - docs/reqstream/ots/noto-sans-math.yaml
+  - docs/reqstream/ots/noto-sans.yaml
   - docs/reqstream/ots/noto-sans-symbols.yaml
   - docs/reqstream/ots/tools/xunit.yaml
   - docs/reqstream/ots/tools/reqstream.yaml

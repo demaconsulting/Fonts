@@ -21,11 +21,14 @@ parts:
       - fonts-liberation/liberation-fonts.md
       - fonts-noto-math.md
       - fonts-noto-math/noto-math-fonts.md
+      - fonts-noto-sans.md
+      - fonts-noto-sans/noto-sans-fonts.md
       - fonts-noto-symbols.md
       - fonts-noto-symbols/noto-symbols-fonts.md
       - ots.md
       - ots/liberation-fonts.md
       - ots/noto-sans-math.md
+      - ots/noto-sans.md
       - ots/noto-sans-symbols.md
       - ots/tools/apimark.md
       - ots/tools/buildmark.md

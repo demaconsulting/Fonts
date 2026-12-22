@@ -52,10 +52,14 @@ words:
   - DEMA
   - demaconsulting
   - distinguishability
+  - fvar
   - glyf
   - gmock
+  - gvar
   - hhea
   - hmtx
+  - HVAR
+  - instancer
   - lintmark
   - loca
   - maxp
@@ -82,8 +86,10 @@ words:
   - unidirectionality
   - venv
   - Visio
+  - wdth
   - Werror
   - Wextra
+  - wght
   - yamlfix
 
 # Exclude common build artifacts, dependencies, and vendored third-party code

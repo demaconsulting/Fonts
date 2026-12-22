@@ -74,6 +74,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts.Liberation\DemaConsulting.Fonts.Liberation.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoMath\DemaConsulting.Fonts.NotoMath.csproj" />
+    <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSans\DemaConsulting.Fonts.NotoSans.csproj" />
     <ProjectReference Include="..\..\src\DemaConsulting.Fonts.NotoSymbols\DemaConsulting.Fonts.NotoSymbols.csproj" />
   </ItemGroup>
 

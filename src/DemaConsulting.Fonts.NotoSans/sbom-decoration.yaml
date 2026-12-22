@@ -1,0 +1,48 @@
+---
+schema: sbommark-decoration/1
+# The third-party font that the assembly embeds as a resource (thirdparty/NotoSans-Regular.ttf; see
+# thirdparty/PROVENANCE.md for its provenance). The restore graph cannot show it: the file is compiled into the
+# assembly, so it has no package of its own. The license and attribution that OFL.txt and PROVENANCE.md give are the
+# evidence; this file only records them in the SBOM, so that every consumer of the package inherits them through the
+# embedded SBOM. The font has the kind "data". The license text also ships as licenses/thirdparty/OFL.txt in the
+# package.
+#
+# The font file is derived: a static instance (weight 400, width 100) cut from the upstream variable font with the
+# fontTools instancer, otherwise unmodified. The license is the SIL Open Font License 1.1 (SPDX OFL-1.1); the font
+# states no Reserved Font Name.
+components:
+  - id: noto-sans
+    name: "Noto Sans"
+    version: "2.015"
+    kind: data
+    purl: "pkg:generic/noto-sans@2.015"
+    supplier: {organization: "The Noto Project Authors", url: "https://github.com/notofonts/latin-greek-cyrillic"}
+    manufacturer:
+      organization: "The Noto Project Authors"
+      url: "https://github.com/notofonts/latin-greek-cyrillic"
+    homepage: "https://github.com/notofonts/latin-greek-cyrillic"
+    source: "https://github.com/google/fonts/tree/2984c575fdce412ee02b2baaba67672b9a9434d8/ofl/notosans"
+    copyright: "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"
+    description: >-
+      The Noto Sans Regular TrueType font (NotoSans-Regular.ttf), a static instance (weight 400, width 100) that was
+      cut with the fontTools instancer from the upstream Noto Sans 2.015 variable font and is otherwise unmodified,
+      embedded as a resource. The font states no Reserved Font Name.
+    license: "OFL-1.1"
+    concluded-license: "OFL-1.1"
+    dependencies-complete: true
+overrides:
+  # The package: its declared license is the OFL-1.1 expression of its nuspec. The reviewed concluded license is the AND
+  # of the MIT license of the wrapper code (the repository LICENSE) and the SIL Open Font License of the font that the
+  # assembly embeds.
+  - match: {name: "DemaConsulting.Fonts.NotoSans"}
+    concluded-license: "MIT AND OFL-1.1"
+  # The core library that this package depends on is a first-party package of the same release with the license of its
+  # own nuspec (MIT), not the license of this package.
+  - match: {name: "DemaConsulting.Fonts"}
+    license: "MIT"
+    concluded-license: "MIT"
+relationships:
+  - from: subject
+    type: contains
+    to: noto-sans
+    comment: "Embedded as the resource Fonts.NotoSans-Regular.ttf"

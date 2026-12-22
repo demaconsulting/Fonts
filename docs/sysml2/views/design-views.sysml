@@ -7,6 +7,7 @@ package FontsDesignViews {
     private import Fonts::*;
     private import FontsLiberation::*;
     private import FontsNotoMath::*;
+    private import FontsNotoSans::*;
     private import FontsNotoSymbols::*;
 
     // Every system of the repository as a frame with its direct units and runtime OTS items
@@ -14,6 +15,7 @@ package FontsDesignViews {
         expose Fonts::FontsSystem;
         expose FontsLiberation::FontsLiberationSystem;
         expose FontsNotoMath::FontsNotoMathSystem;
+        expose FontsNotoSans::FontsNotoSansSystem;
         expose FontsNotoSymbols::FontsNotoSymbolsSystem;
         filter not (@SysML::Documentation);
     }
@@ -28,6 +30,10 @@ package FontsDesignViews {
 
     view FontsNotoMathView {
         expose FontsNotoMathSystem;
+    }
+
+    view FontsNotoSansView {
+        expose FontsNotoSansSystem;
     }
 
     view FontsNotoSymbolsView {

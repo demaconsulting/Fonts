@@ -1,0 +1,98 @@
+---
+# Software Unit Requirements for NotoSansFonts
+#
+# These requirements describe the design-level behavior of the NotoSansFonts unit. The runtime OTS requirements of the
+# Noto Sans font (docs/reqstream/ots/noto-sans.yaml) are children of the requirements below, because this unit is the
+# item that embeds and uses the font file.
+
+sections:
+  - title: FontsNotoSans Requirements
+    sections:
+      - title: NotoSansFonts Requirements
+        requirements:
+          - id: Fonts-NotoSansFonts-Faces
+            title: >-
+              The NotoSansFonts class shall provide a collection of one face, Noto Sans, whose family, bold flag, italic
+              flag, file name, and license identifier (OFL-1.1) are those of the font file that the face names.
+            justification: |
+              The table that maps the embedded font file to its family and style is the heart of the package; a wrong
+              row would hand out the wrong font.
+            children:
+              - Fonts-OTS-NotoSans-Faces
+              - Fonts-OTS-NotoSans-Style
+            tests:
+              - NotoSansFonts_Collection_Faces_IsTheOneFace
+              - NotoSansFonts_NamedFace_FamilyAndStyleFlags_MatchItsName
+              - NotoSansFonts_NamedFace_FileNameAndLicense_AreDocumentedValues
+
+          - id: Fonts-NotoSansFonts-NamedFaces
+            title: >-
+              The NotoSansFonts class shall expose the face as a static property and the family name as a constant, and
+              Find on the collection shall return the property for that family.
+            justification: |
+              A named property gives compile-time access and the constant avoids a misspelled family name in Find calls.
+            tests:
+              - NotoSansFonts_Collection_Find_Family_ReturnsNamedFace
+              - NotoSansFonts_Collection_Find_OtherFamilyOrStyle_ReturnsNull
+
+          - id: Fonts-NotoSansFonts-Coverage
+            title: >-
+              The face of the NotoSansFonts class shall embed a font file that maps each printable ASCII character
+              (U+0020 to U+007E) to a glyph.
+            justification: |
+              The package promises a usable text font; coverage of printable ASCII is the minimum that consumers rely
+              on.
+            children:
+              - Fonts-OTS-NotoSans-Coverage
+
+          - id: Fonts-NotoSansFonts-Checksum
+            title: >-
+              The face of the NotoSansFonts class shall embed a font file whose SHA-256 checksum equals the checksum
+              that the provenance document records.
+            justification: |
+              The recorded checksum identifies the exact file that ships, which cannot be reproduced bit for bit.
+            children:
+              - Fonts-OTS-NotoSans-Checksum
+
+          - id: Fonts-NotoSansFonts-Derivation
+            title: >-
+              The provenance document of the NotoSansFonts collection shall state that the font file is a static
+              instance cut from the upstream variable font, with the exact command, the source variable font, and the
+              statement that the file cannot be reproduced bit for bit.
+            justification: |
+              The font is derived and not an unmodified upstream file; the provenance must say so truthfully and
+              verifiably.
+            children:
+              - Fonts-OTS-NotoSans-Derivation
+            tests:
+              - NotoSansFonts_Collection_Provenance_ContainsVersionDerivationAndTheFontFile
+
+          - id: Fonts-NotoSansFonts-Collection
+            title: >-
+              The collection of the NotoSansFonts class shall return the SIL Open Font License text with the copyright
+              notice and the provenance document, which names the version and records one checksum line for the font
+              file.
+            justification: |
+              The license text must accompany redistributed fonts and the provenance makes their source auditable.
+            children:
+              - Fonts-OTS-NotoSans-License
+            tests:
+              - NotoSansFonts_Collection_LicenseText_ContainsOpenFontLicenseAndCopyright
+
+          - id: Fonts-NotoSansFonts-Embedded
+            title: >-
+              The face of the NotoSansFonts class shall open an embedded font resource that exists in the package
+              assembly, as a non-empty read-only stream whose length equals the length of the face.
+            justification: |
+              A face whose resource name does not match an embedded resource would fail only when first used.
+            tests:
+              - NotoSansFonts_Faces_Open_TheFace_ReturnsNonEmptyReadOnlyStream
+
+          - id: Fonts-NotoSansFonts-Initialization
+            title: >-
+              The NotoSansFonts class shall create its face and its collection once, also when several threads access it
+              for the first time at the same moment, and shall return the same instances to all of them.
+            justification: |
+              Callers must not need their own locking, and a half-built table must never be observed.
+            tests:
+              - NotoSansFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread

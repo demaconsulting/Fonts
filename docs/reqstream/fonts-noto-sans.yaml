@@ -1,0 +1,120 @@
+---
+# Software System Requirements for FontsNotoSans (the Noto Sans font package, DemaConsulting.Fonts.NotoSans)
+#
+# These requirements describe the externally visible behavior of the Noto Sans font package from the perspective of its
+# consumers, without specifying implementation details.
+
+sections:
+  - title: FontsNotoSans Requirements
+    requirements:
+      - id: Fonts-NotoSans-Faces
+        title: The package shall provide the Noto Sans font in the Regular style (one face) in one collection.
+        tags: [system]
+        justification: |
+          Consumers such as PrintMark and CanvasNet select a face by family and style; the face is the contract that
+          lets them use the package as their only source of the Noto Sans font.
+        children:
+          - Fonts-NotoSansFonts-Faces
+        tests:
+          - FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace
+
+      - id: Fonts-NotoSans-NamedFaces
+        title: >-
+          The package shall expose the face as a named static member and shall find the same face in the collection by
+          family and style.
+        tags: [system]
+        justification: |
+          A named face gives consumers compile-time access without resource names, and the collection lookup lets them
+          choose a face by family at run time; both must return the same object.
+        children:
+          - Fonts-NotoSansFonts-NamedFaces
+        tests:
+          - FontsNotoSans_SystemIntegration_NamedFace_IsFaceOfTheCollection
+          - FontsNotoSans_SystemIntegration_Find_ReturnsMatchingFace
+
+      - id: Fonts-NotoSans-FontData
+        title: >-
+          The package shall provide the font file as a valid TrueType font that is embedded in the package assembly and
+          is readable through the face of the font.
+        tags: [system]
+        justification: |
+          Consumers parse, measure, subset, and embed the font file; a face whose file were missing or not a TrueType
+          font would fail only when it is first drawn.
+        children:
+          - Fonts-NotoSansFonts-Embedded
+        tests:
+          - FontsNotoSans_SystemIntegration_OpenFace_StreamsTrueTypeFontFile
+
+      - id: Fonts-NotoSans-Coverage
+        title: The package shall provide a glyph for each printable ASCII character (U+0020 to U+007E).
+        tags: [system]
+        justification: |
+          Ordinary text must print without missing glyphs; the printable ASCII range is the minimum that consumers rely
+          on from a text font.
+        children:
+          - Fonts-NotoSansFonts-Coverage
+
+      - id: Fonts-NotoSans-Checksum
+        title: >-
+          The package shall provide the font file that the provenance document records: the SHA-256 checksum of the
+          embedded font file shall equal the checksum recorded in the provenance document.
+        tags: [system]
+        justification: |
+          The font file is a derived instance that cannot be reproduced bit for bit, so consumers can only prove which
+          file they redistribute through the recorded checksum.
+        children:
+          - Fonts-NotoSansFonts-Checksum
+        tests:
+          - FontsNotoSans_SystemIntegration_Provenance_ListsEveryFontFile
+
+      - id: Fonts-NotoSans-Derivation
+        title: >-
+          The package shall disclose in the provenance document that the font file is a static instance that was cut
+          from the upstream variable font, with the exact command, the source variable font, and the statement that the
+          file cannot be reproduced bit for bit.
+        tags: [system]
+        justification: |
+          The font is not an unmodified upstream file; the license and the consumers' audits need a truthful and
+          verifiable statement of how it was made.
+        children:
+          - Fonts-NotoSansFonts-Derivation
+
+      - id: Fonts-NotoSans-License
+        title: >-
+          The package shall provide the license text of the font (the SIL Open Font License 1.1 with the copyright
+          notice) and the provenance document, from the collection and as files in the package.
+        tags: [system]
+        justification: |
+          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts; the
+          provenance document makes the source of the font auditable.
+        children:
+          - Fonts-NotoSansFonts-Collection
+        tests:
+          - FontsNotoSans_SystemIntegration_LicenseText_IsOpenFontLicense
+          - FontsNotoSansPackage_NuGetPackageContents
+
+      - id: Fonts-NotoSans-ThreadSafe
+        title: >-
+          The package shall be safe to use from several threads at once, creating its face and its collection once and
+          returning the same instances to every thread.
+        tags: [system]
+        justification: |
+          Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
+          locking.
+        children:
+          - Fonts-NotoSansFonts-Initialization
+        tests:
+          - FontsNotoSans_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults
+
+      - id: Fonts-NotoSans-Package
+        title: >-
+          The package shall embed the font in its single netstandard2.0 assembly, contain no loose font file, ship the
+          license and provenance as files under licenses/, declare the license expression OFL-1.1, and depend on the
+          core library of the same version.
+        tags: [system]
+        justification: |
+          Embedding the font once keeps the package small and independent of the target framework; the shipped license
+          files and the declared license satisfy the license conditions, and the dependency on the core library of the
+          same release keeps the font packages and the core API compatible.
+        tests:
+          - FontsNotoSansPackage_NuGetPackageContents

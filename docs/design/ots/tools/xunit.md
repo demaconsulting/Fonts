@@ -11,7 +11,7 @@ by downstream tooling.
 
 - Test discovery and execution of `[Fact]`-annotated test methods in the test projects
   (`DemaConsulting.Fonts.Tests`, `DemaConsulting.Fonts.Liberation.Tests`, `DemaConsulting.Fonts.NotoMath.Tests`,
-  `DemaConsulting.Fonts.NotoSymbols.Tests`, and `OtsSoftwareTests`)
+  `DemaConsulting.Fonts.NotoSans.Tests`, `DemaConsulting.Fonts.NotoSymbols.Tests`, and `OtsSoftwareTests`)
 - TRX result-file generation, consumed by ReqStream for requirements-to-test traceability
 
 ### Integration Pattern

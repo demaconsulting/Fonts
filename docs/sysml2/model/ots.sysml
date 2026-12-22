@@ -32,4 +32,14 @@ package OtsDependencies {
             requirementFiles = ("docs/reqstream/ots/noto-sans-math.yaml");
         }
     }
+
+    part def NotoSansData {
+        doc /* Runtime OTS item: the Noto Sans 2.015 Regular font (1 TrueType face, a static instance of the upstream variable font, SIL Open Font License 1.1), embedded in DemaConsulting.Fonts.NotoSans. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/noto-sans.md");
+            verificationFiles = ("docs/verification/ots/noto-sans.md");
+            requirementFiles = ("docs/reqstream/ots/noto-sans.yaml");
+        }
+    }
 }
