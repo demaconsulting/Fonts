@@ -139,3 +139,18 @@ sections:
           own fonts; keeping the font data out of it keeps it small and keeps the font licenses with the font packages.
         tests:
           - FontsPackage_NuGetPackageContents
+
+      - id: Fonts-Core-MalformedFontData
+        title: >-
+          The library shall report font data whose structure is malformed (an unknown format, a truncated header, a
+          table or collection entry that lies outside the data) as invalid data, without reading outside the data,
+          without sizing any allocation from an untrusted value, and without failing in any other way.
+        tags: [system]
+        justification: |
+          Font files come from users, from system folders, and from the network, and a font reader is a parser of
+          untrusted binary data; a malformed file must be a clear, catchable "this is not a usable font" and never a
+          crash, a hang, or an unbounded allocation in the application that only wanted to list or choose a font.
+        children:
+          - Fonts-SfntReading-Structure
+        tests:
+          - Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData

@@ -28,6 +28,9 @@ system is delivered as one NuGet package:
   no font data
   - **FontFace (Unit)** — One embedded font face with read-only access to its font file, length, and SHA-256 checksum
   - **FontCollection (Unit)** — A set of faces with exact family and style lookup, the license text, and the provenance
+  - **SfntReading (Subsystem)** — The internal reader of font files (TrueType and OpenType, with collections)
+    - **SfntContainer (Unit)** — The table directory, the TrueType Collection header, and the big-endian primitive
+      readers
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
@@ -91,9 +94,10 @@ units and its runtime OTS items. The OTS tools listed in Scope never ship, so th
 
 ![Software Structure](SoftwareStructureView.svg)
 
-Each system has no subsystems; its units sit directly under the system level. The font systems depend on the core
-system: every font package references `DemaConsulting.Fonts` of the same version and uses its `FontFace` and
-`FontCollection` types to describe the embedded fonts.
+Only the core system has a subsystem: `SfntReading`, the internal reader of font files, which lives inside the Fonts
+system and is reached through the public face API. Every other system has no subsystems; its units sit directly under
+the system level. The font systems depend on the core system: every font package references `DemaConsulting.Fonts` of
+the same version and uses its `FontFace` and `FontCollection` types to describe the embedded fonts.
 
 The diagram below complements the structure view by showing the packages in their run-time context: how a consuming
 application uses the core types and the font packages, and where the font files, the license text, and the provenance
@@ -127,6 +131,8 @@ src/Directory.Build.props                       — Settings shared by every pac
 src/DemaConsulting.Fonts/
 ├── FontFace.cs                                 — One embedded font face with read-only access to its font file
 ├── FontCollection.cs                           — A set of faces with exact lookup, license text, and provenance
+├── SfntReading/                                — The internal reader of font files (subsystem)
+│   └── SfntContainer.cs                        — Table directory, TrueType Collection header, big-endian readers
 ├── NamespaceDoc.cs                             — Namespace documentation that ApiMark turns into the API reference landing page
 ├── README.md                                   — Package README
 └── sbom-decoration.yaml                        — SBOM credits for the source-only Polyfill package

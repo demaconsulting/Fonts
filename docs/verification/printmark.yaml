@@ -16,6 +16,8 @@ parts:
       - fonts.md
       - fonts/font-face.md
       - fonts/font-collection.md
+      - fonts/sfnt-reading.md
+      - fonts/sfnt-reading/sfnt-container.md
       - fonts-liberation.md
       - fonts-liberation/liberation-fonts.md
       - fonts-noto-emoji.md

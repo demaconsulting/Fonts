@@ -101,6 +101,16 @@ Asserts that the `FontFace` constructor, the `FontCollection` constructor, and `
 Asserts that empty string arguments of both constructors, an empty list of faces, a list that contains a null face, two
 faces of the same family and style, and an empty family passed to `Find` are rejected with `ArgumentException`.
 
+### Integration: Malformed Font Data
+
+**Test**: `Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData`
+
+Builds a valid synthetic font with the shared test support, reads it, and then reads every truncation of its offset
+table and table directory; asserts that the valid font has its tables and that every truncated copy fails with
+`InvalidDataException` and with no other exception type. The font readers are internal until the public face API exposes
+them, so this test drives the internal table directory reader through the internal visibility of the library to the test
+assembly.
+
 ### Package: No Font Data
 
 **Test**: `FontsPackage_NuGetPackageContents` (FileAssert)

@@ -9,15 +9,20 @@ This document provides the system-level design for Fonts, the core library of th
 
 The core library describes embedded font faces and collections of them. It contains no font data: the font packages (see
 *Fonts Liberation System Design* and the other font systems) embed the fonts in their own assemblies and use this
-library to describe and expose them. The system consists of two units:
+library to describe and expose them. The system consists of two units and one subsystem:
 
 - **FontFace Unit**: one embedded font face: family, bold and italic flags, file name, SPDX license identifier, and
   read-only access to the font file with its length and SHA-256 checksum
 - **FontCollection Unit**: a named, immutable set of faces that finds a face by family and style and carries the license
   text and the provenance document
+- **SfntReading Subsystem** (internal): the reader of font files. It finds the tables of a TrueType or OpenType file and
+  of every face of a TrueType Collection and reads the descriptive metadata and the character coverage of a face from
+  them. It is the only code that knows the binary layout of a font file, and it treats every file as untrusted input:
+  malformed data is reported as `InvalidDataException` and nothing else
 
-There are no subsystems. `FontCollection` uses `FontFace` (it holds faces and reads its own text resources through the
-same resource-opening code); `FontFace` depends on no other unit.
+`FontCollection` uses `FontFace` (it holds faces and reads its own text resources through the same resource-opening
+code); `FontFace` depends on no other unit of the public API. The SfntReading subsystem depends only on the .NET base
+class library. See *SfntReading Design* for the subsystem.
 
 ## External Interfaces
 
@@ -88,11 +93,16 @@ measures (IEC 62304 §5.3.3).
 **Find path:** `Find` compares the family (ignoring case) and both style flags with each face and returns the match or
 `null`; it never synthesizes or substitutes a face.
 
+**Font file reading path (internal):** font bytes (or a stream) enter the SfntReading subsystem, which validates the
+table directory against the length of the data, then reads only the tables that it needs (names, style, coverage); the
+results are plain values. A malformed file stops the path with `InvalidDataException`.
+
 ## Design Constraints
 
-- **Small API**: only face description, data access, and lookup; fallback chains and text shaping stay in the consuming
-  libraries
+- **Small API**: only face description, data access, and lookup; text shaping stays in the consuming libraries
 - **Unmodified data**: the library never changes font bytes; every request returns the embedded bytes exactly
+- **Untrusted input**: font files are parsed as untrusted binary data; every offset and count read from a file is
+  checked against the length of the data before it is used, and a malformed file is reported as `InvalidDataException`
 - **Immutability and thread safety**: all types are immutable after construction; lazily computed values are computed
   once, also under concurrent first access
 - **Compliance**: All functionality must be traceable to requirements

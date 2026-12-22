@@ -1,0 +1,87 @@
+---
+# Software Unit Requirements for SfntContainer
+#
+# These requirements describe the design-level behavior of the SfntContainer unit (internal): the table directory of a
+# TrueType or OpenType file, the header of a TrueType Collection, and the big-endian primitive readers.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: SfntReading Requirements
+        sections:
+          - title: SfntContainer Requirements
+            requirements:
+              - id: Fonts-SfntContainer-Directory
+                title: >-
+                  The SfntContainer unit shall report the offset and length of every table that the table directory of a
+                  font with TrueType outlines (version 0x00010000 or the Macintosh tag true) or with CFF outlines (tag
+                  OTTO, with a CFF table) declares, looked up by the four-character tag.
+                justification: |
+                  The tables are where all font information lives; a lookup by tag is what every table reader needs,
+                  and a font that declares no tables is still a well-formed (if useless) container.
+                tests:
+                  - SfntContainer_Parse_WellFormedFont_ExposesTables
+                  - SfntContainer_Parse_NoTables_ReturnsContainerWithoutTables
+                  - SfntContainer_Parse_TableEndsAtDataEnd_Succeeds
+                  - SfntContainer_Parse_OttoVersionWithCffTable_Succeeds
+                  - SfntContainer_Parse_MacTrueVersion_Succeeds
+                  - SfntContainer_Parse_DuplicateTag_LastEntryWins
+                  - SfntContainer_IsRecognizedVersion_Value_MatchesKnownVersions
+
+              - id: Fonts-SfntContainer-Validation
+                title: >-
+                  The SfntContainer unit shall throw InvalidDataException when the data is too short for the offset
+                  table or the declared table directory, when the version is not recognized, when the version is OTTO
+                  but there is no CFF table, or when any table lies partly or wholly outside the data (also when its
+                  offset and length would overflow 32-bit arithmetic), and ArgumentNullException when the data is null.
+                justification: |
+                  The directory is the first thing read from an untrusted file; every later read trusts the ranges
+                  that it reports, so a range that is not inside the data must be refused here, with one catchable
+                  exception type instead of an index error or a read of the wrong bytes.
+                tests:
+                  - SfntContainer_Parse_NullData_ThrowsArgumentNullException
+                  - SfntContainer_Parse_TruncatedOffsetTable_ThrowsInvalidDataException
+                  - SfntContainer_Parse_NegativeOffsetTableStart_ThrowsInvalidDataException
+                  - SfntContainer_Parse_OffsetTableStartBeyondData_ThrowsInvalidDataException
+                  - SfntContainer_Parse_TruncatedTableDirectory_ThrowsInvalidDataException
+                  - SfntContainer_Parse_OttoVersion_ThrowsInvalidDataException
+                  - SfntContainer_Parse_UnrecognizedVersion_ThrowsInvalidDataException
+                  - SfntContainer_Parse_TableDirectoryEntryOverflowsUint_ThrowsInvalidDataException
+                  - SfntContainer_Parse_TableDirectoryEntryOutOfBounds_ThrowsInvalidDataException
+                  - SfntContainer_Parse_TableOneByteBeyondData_ThrowsInvalidDataException
+
+              - id: Fonts-SfntContainer-Collections
+                title: >-
+                  The SfntContainer unit shall report the position of the offset table of every face of a TrueType
+                  Collection, shall let each face be parsed on its own with table offsets that are absolute from the
+                  start of the file, shall report false for data that is not a collection, and shall throw
+                  InvalidDataException for a collection header that is truncated, declares no face, declares more faces
+                  than the data can hold, or points outside the data.
+                justification: |
+                  A collection file holds several faces; a reader must be able to address each one, and a collection
+                  header is untrusted input whose face count must never size an allocation before it is checked against
+                  the data.
+                tests:
+                  - SfntContainer_TryReadTtcHeader_WellFormedContainer_ReturnsFaceOffsets
+                  - SfntContainer_TryReadTtcHeader_NonTtcFont_ReturnsFalse
+                  - SfntContainer_TryReadTtcHeader_FewerThanFourBytes_ReturnsFalse
+                  - SfntContainer_TryReadTtcHeader_NullData_ThrowsArgumentNullException
+                  - SfntContainer_TryReadTtcHeader_EachFaceIndependentlyParsable
+                  - SfntContainer_TryReadTtcHeader_TruncatedHeader_ThrowsInvalidDataException
+                  - SfntContainer_TryReadTtcHeader_ZeroFonts_ThrowsInvalidDataException
+                  - SfntContainer_TryReadTtcHeader_TruncatedFaceOffsetTable_ThrowsInvalidDataException
+                  - SfntContainer_TryReadTtcHeader_FaceCountFarBeyondData_ThrowsInvalidDataException
+                  - SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_ThrowsInvalidDataException
+
+              - id: Fonts-SfntContainer-BigEndian
+                title: >-
+                  The SfntContainer unit shall read 16-bit and 32-bit signed and unsigned integers as big-endian values
+                  independent of the host byte order.
+                justification: |
+                  Every multi-byte field of a font file is big-endian; the same bytes must give the same value on every
+                  platform and target framework.
+                tests:
+                  - SfntContainer_ReadUInt16_BigEndianRegardlessOfHostEndianness_ReturnsExpectedValue
+                  - SfntContainer_ReadInt16_BigEndianRegardlessOfHostEndianness_ReturnsExpectedValue
+                  - SfntContainer_ReadUInt32_BigEndianRegardlessOfHostEndianness_ReturnsExpectedValue
+                  - SfntContainer_ReadInt32_BigEndianRegardlessOfHostEndianness_ReturnsExpectedValue

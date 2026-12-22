@@ -1,4 +1,5 @@
 using System.Text;
+using DemaConsulting.Fonts.TestSupport;
 
 namespace DemaConsulting.Fonts.Tests;
 
@@ -198,5 +199,34 @@ public class FontsTests
             () => Assert.Throws<ArgumentException>(
                 () => new FontCollection("n", new[] { regular, duplicate }, SampleFonts.Assembly, "l", "p")),
             () => Assert.Throws<ArgumentException>(() => collection.Find(string.Empty, false, false)));
+    }
+
+    /// <summary>
+    ///     Validates that font data with a malformed structure is reported as invalid data and never as another failure.
+    /// </summary>
+    /// <remarks>
+    ///     The font readers are internal until the public face API exposes them, so this system test drives the
+    ///     internal table directory reader (through the internal visibility of the library to this test assembly) with
+    ///     a synthetic font: the well-formed font is accepted, and every truncation of its offset table and table
+    ///     directory throws InvalidDataException.
+    /// </remarks>
+    [Fact]
+    public void Fonts_SystemIntegration_MalformedFontData_IsReportedAsInvalidData()
+    {
+        // Arrange: a valid synthetic font, and every truncation of its header and table directory
+        var font = SyntheticFontBuilder.MinimalValid().Build();
+        var directoryEnd = 12 + (6 * 16);
+
+        // Act: the valid font is read, and so is every shortened copy of the directory
+        var container = SfntContainer.Parse(font);
+        var failures = new List<Exception?>();
+        for (var length = 0; length < directoryEnd; length++)
+        {
+            failures.Add(Record.Exception(() => SfntContainer.Parse(font.Take(length).ToArray())));
+        }
+
+        // Assert: the valid font has its tables, and every truncated copy fails with InvalidDataException only
+        Assert.True(container.TryGetTable("head", out _));
+        Assert.Multiple(failures.Select<Exception?, Action>(failure => () => Assert.IsType<InvalidDataException>(failure)).ToArray());
     }
 }

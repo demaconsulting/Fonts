@@ -1,6 +1,7 @@
 package Fonts {
     public import Fonts_FontFace::*;
     public import Fonts_FontCollection::*;
+    public import Fonts_SfntReadingSubsystem::*;
     private import SoftwareItemMetadata::*;
 
     doc
@@ -11,7 +12,7 @@ package Fonts {
      */
 
     part def FontsSystem {
-        doc /* The core font library as a whole: FontFace and FontCollection, with no font data. */
+        doc /* The core font library as a whole: FontFace and FontCollection, with no font data, and the internal SfntReading subsystem that reads font files. */
 
         metadata info : SoftwareInfo {
             testFiles = ("test/DemaConsulting.Fonts.Tests/FontsTests.cs");
@@ -22,5 +23,6 @@ package Fonts {
 
         part fontFace : FontFace;
         part fontCollection : FontCollection;
+        part sfntReading : SfntReadingSubsystem;
     }
 }

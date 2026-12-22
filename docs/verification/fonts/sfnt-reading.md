@@ -1,0 +1,48 @@
+## SfntReading Subsystem Verification Design
+
+This document describes the subsystem-level verification strategy for the SfntReading subsystem, the internal reader of
+font files of the Fonts system.
+
+### Verification Approach
+
+The subsystem is verified by integration tests that let its units work together on synthetic fonts. The fonts are built
+in memory by the shared test support (`test/TestSupport/SyntheticFontBuilder.cs`), so no third-party font file is needed
+and the tests state exactly which bytes are valid or damaged. Nothing is mocked: the units are small, stateless parsers
+with no collaborators outside the subsystem. The subsystem is `internal`, so the tests use it through the internal
+visibility of the library to the test assembly; the public face API (verified in its own unit and in the system tests)
+reaches the same code.
+
+The subsystem tests reside in `SfntReadingTests.cs` within the `DemaConsulting.Fonts.Tests` project, in the folder
+`SfntReading/` next to the unit tests of the subsystem.
+
+### Test Environment
+
+- **Framework**: xUnit v3 running under the .NET SDK
+- **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on .NET Framework 4.8.1 (Windows) and .NET 8
+  to 11
+- **Dependencies**: none beyond the test assembly; the data is generated in memory
+- **Isolation**: each test builds its own font; there is no shared state
+
+### Acceptance Criteria
+
+A subsystem test run passes when all scenarios below pass without an unexpected exception: in particular, every
+malformed input must fail with `InvalidDataException` and with no other exception type.
+
+### Test Scenarios
+
+#### Fonts-SfntReading-Structure: Collection Faces Are Located Independently
+
+**Test**: `SfntReading_Structure_CollectionFaces_AreLocatedIndependently`
+
+Wraps three synthetic faces (one with a `name` table, one with CFF outlines) in a collection, reads the collection
+header, parses every face through its own offset, and asserts that each face reports its own tables and that every table
+range lies inside the file.
+
+#### Fonts-SfntReading-Structure: Malformed Structure Is Reported As Invalid Data
+
+**Test**: `SfntReading_Structure_MalformedStructure_IsReportedAsInvalidData`
+
+Takes a valid font and a collection and damages them in ten ways (empty data, truncation inside the offset table, inside
+the directory, and inside the last table, a truncated collection header and offset table, an unknown version, a table
+offset near `uint.MaxValue`, a huge face count, and a face offset beyond the file) and asserts that each variant fails
+with `InvalidDataException`.

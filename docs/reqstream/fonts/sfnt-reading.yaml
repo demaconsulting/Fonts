@@ -1,0 +1,31 @@
+---
+# Software Subsystem Requirements for SfntReading
+#
+# The SfntReading subsystem is the internal reader of font files of the Fonts system: it finds the tables of a TrueType
+# or OpenType file and reads the descriptive metadata and the character coverage from them. These requirements
+# decompose the system requirements Fonts-Core-MalformedFontData (and, as the subsystem grows, Fonts-Core-FontIdentity
+# and Fonts-Core-FontCoverage) into what this subsystem is responsible for. The subsystem is internal: it is tested
+# through its own tests and through the system tests.
+
+sections:
+  - title: Fonts Requirements
+    sections:
+      - title: SfntReading Requirements
+        requirements:
+          - id: Fonts-SfntReading-Structure
+            title: >-
+              The SfntReading subsystem shall locate the tables of every face of a TrueType or OpenType font file,
+              including each face of a TrueType Collection, and shall report a font file whose structure is malformed as
+              invalid data.
+            justification: |
+              Every other piece of information about a font (names, style, coverage) is read from a table, so finding
+              the tables reliably, and refusing a file whose directory cannot be trusted, is the foundation of reading a
+              font that may come from an untrusted source.
+            children:
+              - Fonts-SfntContainer-Directory
+              - Fonts-SfntContainer-Validation
+              - Fonts-SfntContainer-Collections
+              - Fonts-SfntContainer-BigEndian
+            tests:
+              - SfntReading_Structure_CollectionFaces_AreLocatedIndependently
+              - SfntReading_Structure_MalformedStructure_IsReportedAsInvalidData

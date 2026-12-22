@@ -1,0 +1,108 @@
+### SfntContainer
+
+![SfntReading Structure](SfntReadingView.svg)
+
+The `SfntContainer` class parses the table directory of a TrueType or OpenType font file and the header of a TrueType
+Collection, and hosts the big-endian primitive readers. It is a software unit of the SfntReading subsystem and is
+`internal`.
+
+#### Purpose
+
+`SfntContainer` turns "the bytes of a font file" into "the byte range of every table, validated to lie inside the file",
+which is what every table reader needs and none should have to re-derive. Its single responsibility is the container
+level of the format: the offset table (version and table count), the table directory, and the `ttcf` collection header.
+It also provides the few primitives (`ReadUInt16`, `ReadInt16`, `ReadUInt32`, `ReadInt32`) and format constants that the
+other units of the subsystem share, so that the byte-order logic exists once.
+
+#### Data Model
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `_tables` | `Dictionary<string, (int, int)>` | Offset and length of every table, keyed by the tag |
+| `TrueTypeVersion` | `uint` constant | The accepted `sfntVersion` `0x00010000` |
+| `MacTrueVersion` | `uint` constant | The accepted `sfntVersion` `'true'` |
+| `OttoVersion` | `uint` constant | The accepted `sfntVersion` `'OTTO'` (CFF outlines) |
+| `TtcTag` | `uint` constant | The collection tag `'ttcf'` |
+| `OffsetTableSize` | `int` constant | 12, the size of the offset table |
+| `TableDirectoryEntrySize` | `int` constant | 16, the size of one directory entry |
+| `TtcHeaderPrefixSize` | `int` constant | 12, the fixed part of the collection header |
+
+Invariants: an instance exists only for a directory that passed validation; every range in `_tables` lies inside the
+data that was parsed (so `Offset + Length` never exceeds the data length, and both fit in an `int`); the instance never
+changes after construction. If a tag occurs twice, the later directory entry wins.
+
+#### Key Methods
+
+##### Parse(byte[] data, int offsetTableStart)
+
+Parses the 12-byte offset table at `offsetTableStart` and the table directory that follows it.
+
+1. Rejects a negative start, or a start that leaves fewer than 12 bytes, with `InvalidDataException`.
+2. Reads the version; anything but `0x00010000`, `'true'`, or `'OTTO'` is rejected (the check is shared with the stream
+   reader through `IsRecognizedVersion`).
+3. Reads the table count and checks, in `long` arithmetic, that the declared directory fits in the data.
+4. For each entry, reads the tag, offset, and length and checks `offset + length <= data.Length` in `long` arithmetic,
+   so that a huge offset cannot wrap around the check.
+5. For `'OTTO'`, requires a `CFF ` table.
+
+`Parse(byte[])` is the same with a start of 0. The `data` of a collection is the whole file: table offsets in a `ttcf`
+file are absolute, so only the start of the offset table selects the face. Preconditions: `data` is not null
+(`ArgumentNullException` otherwise). Postcondition: every returned range is inside `data`.
+
+##### TryReadTtcHeader(byte[] data, out IReadOnlyList\<int\> faceOffsets)
+
+Returns false (with an empty list) unless the data starts with `'ttcf'`. For a collection it reads the face count,
+requires at least one face and that the whole face offset table fits in the data (checked in `long` arithmetic
+**before** the array for the offsets is allocated, so a header that declares four billion faces cannot allocate
+anything), and returns the offset of each face after checking that it lies inside the data. It does not parse any face.
+
+##### TryGetTable(string tag, out (int Offset, int Length) range)
+
+Looks the tag up in the directory; returns false when the face has no such table.
+
+##### IsRecognizedVersion(uint version)
+
+True for the three accepted `sfntVersion` values. Exists so that the in-memory parser and the stream reader accept
+exactly the same versions.
+
+##### ReadUInt16, ReadInt16, ReadUInt32, ReadInt32, ReadTag
+
+Compose the value from single bytes, big-endian, so that the result is independent of the host byte order and no
+`BinaryPrimitives` (absent on .NET Framework and .NET Standard 2.0) is needed. The caller guarantees that the bytes
+exist: these are the lowest layer, called only after a range has been validated. `ReadTag` builds the four-character tag
+from four bytes, one character per byte.
+
+#### Error Handling
+
+Malformed font data is detected by the explicit checks above and reported as `InvalidDataException` with a message that
+names what is wrong (the table tag and the declared range, or the unrecognized version in hexadecimal). A null argument
+is a programming error and throws `ArgumentNullException`. No other exception can escape for any input: every value read
+from the file is compared against the data length before it indexes or sizes anything, in `long` arithmetic, and the
+`checked` conversions to `int` follow a bound that makes them safe. Nothing is caught inside the unit and nothing is
+retried.
+
+#### Dependencies
+
+N/A - `SfntContainer` has no dependencies beyond the .NET base class library (`System.Collections.Generic`,
+`System.IO.InvalidDataException`).
+
+#### Callers
+
+The other units of the SfntReading subsystem (the table readers use the primitive readers; the stream reader shares the
+constants and `IsRecognizedVersion`), and `FontFace` of the Fonts system, which parses font data in memory.
+
+#### Origin and Intentional Differences
+
+The unit is a port of the table directory reader of the font code of the CanvasNet library. The behavior of `Parse` and
+`TryReadTtcHeader` is unchanged. The differences are:
+
+- Members that serve rendering or PDF embedding and have no caller in this library are not ported: `LooksLikeSfnt`,
+  `RequireTable`, and `ReadF2Dot14`.
+- The format constants are `internal` members of this class and are shared with the stream reader, instead of being
+  declared twice, and `IsRecognizedVersion` is new for the same reason.
+- `Parse` and `TryReadTtcHeader` now throw `ArgumentNullException` for a null array (the source threw
+  `NullReferenceException`), so that a null is a documented programming error.
+- `ReadTag` builds the tag with a character array because `string.Create` does not exist on .NET Standard 2.0, and the
+  empty face offset list is `Array.Empty<int>()` because collection expressions for `IReadOnlyList<T>` are not used in
+  the library.
+- The documentation no longer refers to renderer types.

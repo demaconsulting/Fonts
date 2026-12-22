@@ -132,7 +132,34 @@ reviews:
       - "src/DemaConsulting.Fonts/FontCollection.cs"                        # unit source
       - "test/DemaConsulting.Fonts.Tests/FontCollectionTests.cs"            # unit tests
 
-  # FontsLiberation-Architecture Review (one per system): the Liberation font package
+  # Fonts-SfntReading Review (one per subsystem): the internal reader of font files
+  - id: Fonts-SfntReading
+    title: Review that Fonts SfntReading Satisfies Subsystem Requirements
+    context:
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading.yaml"                            # subsystem requirements
+      - "docs/design/fonts/sfnt-reading.md"                                 # subsystem design
+      - "docs/verification/fonts/sfnt-reading.md"                           # subsystem verification
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntReadingTests.cs"   # subsystem tests
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+
+  # Fonts-SfntReading-SfntContainer Review (one per unit)
+  - id: Fonts-SfntReading-SfntContainer
+    title: Review that Fonts SfntReading SfntContainer Implementation is Correct
+    context:
+      - "test/TestSupport/SyntheticFontBuilder.cs"                          # synthetic font builder (shared support)
+      - "docs/design/fonts.md"
+      - "docs/reqstream/fonts.yaml"
+      - "docs/design/fonts/sfnt-reading.md"
+      - "docs/reqstream/fonts/sfnt-reading.yaml"
+    paths:
+      - "docs/reqstream/fonts/sfnt-reading/sfnt-container.yaml"             # unit requirements
+      - "docs/design/fonts/sfnt-reading/sfnt-container.md"                  # unit design
+      - "docs/verification/fonts/sfnt-reading/sfnt-container.md"            # unit verification
+      - "src/DemaConsulting.Fonts/SfntReading/SfntContainer.cs"             # unit source
+      - "test/DemaConsulting.Fonts.Tests/SfntReading/SfntContainerTests.cs"  # unit tests
   - id: FontsLiberation-Architecture
     title: Review that FontsLiberation Architecture Satisfies Requirements
     context:

@@ -11,6 +11,8 @@ includes:
   - docs/reqstream/fonts.yaml
   - docs/reqstream/fonts/font-face.yaml
   - docs/reqstream/fonts/font-collection.yaml
+  - docs/reqstream/fonts/sfnt-reading.yaml
+  - docs/reqstream/fonts/sfnt-reading/sfnt-container.yaml
   - docs/reqstream/fonts/platform-requirements.yaml
   - docs/reqstream/fonts-liberation.yaml
   - docs/reqstream/fonts-liberation/liberation-fonts.yaml
