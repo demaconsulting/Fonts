@@ -40,8 +40,13 @@ internal readonly record struct SfntFaceInfo(
 ///     metrics data. The structural checks match <see cref="SfntContainer.Parse(byte[], int)"/> (every table directory
 ///     entry lies inside the file, and an <c>OTTO</c> font has a <c>CFF </c> table), plus presence-only checks for the
 ///     tables that a font needs to be usable (<c>head</c>, <c>maxp</c>, <c>hhea</c>, <c>hmtx</c>, and <c>loca</c> with
-///     <c>glyf</c> or <c>CFF </c>), a non-zero <c>head.unitsPerEm</c>, a valid <c>head.indexToLocFormat</c> for a face with
-///     TrueType outlines, and a <c>maxp</c> version that matches the outline flavor. The outline data itself is not
+///     <c>glyf</c> unless the font is <c>OTTO</c>), a non-zero <c>head.unitsPerEm</c>, a valid
+///     <c>head.indexToLocFormat</c> for a face with TrueType outlines, and a <c>maxp</c> version that matches the
+///     outline flavor. The outline flavor is declared by <c>sfntVersion</c>: <c>'OTTO'</c> means CFF outlines, and
+///     <c>0x00010000</c> or <c>'true'</c> means TrueType outlines, so a TrueType face needs <c>glyf</c> and
+///     <c>loca</c> and a version 1.0 <c>maxp</c> whether or not it also carries a (then ignored) <c>CFF </c> table,
+///     while an <c>OTTO</c> face needs its <c>CFF </c> table and a version 0.5 <c>maxp</c> whether or not it also
+///     carries <c>glyf</c> and <c>loca</c>. The outline data itself is not
 ///     validated, so a face whose headers are well formed but whose glyph data is corrupt is accepted here.
 ///     </para>
 ///     <para>
@@ -150,10 +155,12 @@ internal static class SfntHeaderReader
     /// </exception>
     public static SfntFaceInfo ReadFace(Stream stream, int faceIndex)
     {
-        var tables = ReadTables(stream, faceIndex);
+        var (version, tables) = ReadTables(stream, faceIndex);
 
-        // The face must be usable: required tables present, and consistent headers
-        var isCff = tables.ContainsKey("CFF ");
+        // The outline flavor is what the sfntVersion declares ('OTTO' is CFF, anything else is TrueType); the presence
+        // of a 'CFF ' table does not decide it (a TrueType font with a stray 'CFF ' table is still a TrueType font
+        // and needs its glyf and loca tables), and an 'OTTO' font without one was already rejected with the directory
+        var isCff = version == SfntContainer.OttoVersion;
         ValidateRequiredTables(tables, isCff);
         var macStyle = ValidateHeadAndMaxp(stream, tables, isCff);
 
@@ -208,7 +215,7 @@ internal static class SfntHeaderReader
     /// </exception>
     public static CmapTable ReadCmapTable(Stream stream, int faceIndex)
     {
-        var tables = ReadTables(stream, faceIndex);
+        var (_, tables) = ReadTables(stream, faceIndex);
         if (!tables.TryGetValue("cmap", out var range) || range.Length > MaxCmapTableBytes)
         {
             return CmapTable.Empty;
@@ -236,8 +243,10 @@ internal static class SfntHeaderReader
     /// </summary>
     /// <param name="stream">The stream. Must not be null.</param>
     /// <param name="faceIndex">The zero-based face index.</param>
-    /// <returns>The offset and length of every table of the face, keyed by tag.</returns>
-    private static Dictionary<string, (long Offset, long Length)> ReadTables(Stream stream, int faceIndex)
+    /// <returns>
+    ///     The <c>sfntVersion</c> of the face and the offset and length of every table of the face, keyed by tag.
+    /// </returns>
+    private static (uint Version, Dictionary<string, (long Offset, long Length)> Tables) ReadTables(Stream stream, int faceIndex)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -274,8 +283,8 @@ internal static class SfntHeaderReader
     /// <param name="stream">The stream.</param>
     /// <param name="offsetTableStart">The offset of the offset table.</param>
     /// <param name="length">The length of the stream.</param>
-    /// <returns>The offset and length of every table, keyed by tag.</returns>
-    private static Dictionary<string, (long Offset, long Length)> ReadTableDirectory(
+    /// <returns>The <c>sfntVersion</c> and the offset and length of every table, keyed by tag.</returns>
+    private static (uint Version, Dictionary<string, (long Offset, long Length)> Tables) ReadTableDirectory(
         Stream stream, long offsetTableStart, long length)
     {
         if (offsetTableStart + SfntContainer.OffsetTableSize > length)
@@ -320,14 +329,14 @@ internal static class SfntHeaderReader
             throw new InvalidDataException("Font uses CFF/OpenType ('OTTO') outlines but has no 'CFF ' table.");
         }
 
-        return tables;
+        return (version, tables);
     }
 
     /// <summary>
     ///     Checks that the tables that every usable face needs are present.
     /// </summary>
     /// <param name="tables">The table directory.</param>
-    /// <param name="isCff">Whether the face has a <c>CFF </c> table.</param>
+    /// <param name="isCff">Whether the face has CFF outlines (<c>sfntVersion</c> <c>'OTTO'</c>).</param>
     /// <exception cref="InvalidDataException">Thrown when a required table is missing.</exception>
     private static void ValidateRequiredTables(Dictionary<string, (long Offset, long Length)> tables, bool isCff)
     {
@@ -348,7 +357,7 @@ internal static class SfntHeaderReader
     /// </summary>
     /// <param name="stream">The stream.</param>
     /// <param name="tables">The table directory.</param>
-    /// <param name="isCff">Whether the face has a <c>CFF </c> table.</param>
+    /// <param name="isCff">Whether the face has CFF outlines (<c>sfntVersion</c> <c>'OTTO'</c>).</param>
     /// <returns>The <c>head.macStyle</c> field.</returns>
     /// <exception cref="InvalidDataException">Thrown when either table is too short or inconsistent.</exception>
     private static ushort ValidateHeadAndMaxp(Stream stream, Dictionary<string, (long Offset, long Length)> tables, bool isCff)
@@ -399,7 +408,10 @@ internal static class SfntHeaderReader
     ///     Reads and validates the version and the face count that a <c>ttcf</c> header declares, without reading the
     ///     face offset table: the version must be 1.0 or 2.0, the count must be non-zero, and the declared header (the
     ///     face offset table and, for version 2.0, the digital-signature fields) must fit in the file, so a header that
-    ///     cannot be true is rejected before anything is sized or read from it.
+    ///     cannot be true is rejected before anything is sized or read from it. Nothing is allocated from the count (a
+    ///     face offset is read one at a time, only when a face is asked for), so a count above
+    ///     <see cref="FontFace.MaxFacesPerFile"/> that does fit in the file is reported as it is, and the callers that
+    ///     return faces (<c>FontFace.ReadFaces</c>) cap the work themselves.
     /// </summary>
     /// <param name="stream">The stream.</param>
     /// <param name="length">The length of the stream.</param>

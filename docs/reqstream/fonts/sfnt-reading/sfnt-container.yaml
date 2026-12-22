@@ -56,12 +56,14 @@ sections:
                   Collection, shall let each face be parsed on its own with table offsets that are absolute from the
                   start of the file, shall report false for data that is not a collection, shall throw
                   InvalidDataException for a collection header that is truncated, declares no face, or declares more
-                  faces than the data can hold, and shall reject a face whose offset lies outside the data when that
-                  face is parsed, without affecting the other faces.
+                  faces than the data can hold, shall report at most the first 1,024 face offsets of a collection that
+                  declares more (never allocating from the declared count), and shall reject a face whose offset lies
+                  outside the data when that face is parsed, without affecting the other faces.
                 justification: |
                   A collection file holds several faces; a reader must be able to address each one, and a collection
                   header is untrusted input whose face count must never size an allocation before it is checked against
-                  the data. One damaged face must not make the other faces of the collection unusable.
+                  the data, nor beyond the 1,024 faces that the library reads per file. One damaged face must not make
+                  the other faces of the collection unusable.
                 tests:
                   - SfntContainer_TryReadTtcHeader_WellFormedContainer_ReturnsFaceOffsets
                   - SfntContainer_TryReadTtcHeader_NonTtcFont_ReturnsFalse
@@ -73,6 +75,9 @@ sections:
                   - SfntContainer_TryReadTtcHeader_TruncatedFaceOffsetTable_ThrowsInvalidDataException
                   - SfntContainer_TryReadTtcHeader_FaceCountFarBeyondData_ThrowsInvalidDataException
                   - SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_RejectedWhenThatFaceIsParsed
+                  - TtcFaceCount_HugeDeclaredCountInTinyFile_IsRejectedWithoutLargeAllocation
+                  - TtcFaceCount_DeclaredCountAboveCapThatFitsInData_IsCappedWithoutLargeAllocation
+                  - TtcFaceCount_CollectionAboveCap_ReportsFirstCapOffsetsInOrder
 
               - id: Fonts-SfntContainer-CollectionVersion
                 title: >-

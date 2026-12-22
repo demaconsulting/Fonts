@@ -57,6 +57,9 @@ result twice.
 
 **Tests**: `SfntHeaderReader_ReadFace_MissingRequiredTable_ThrowsInvalidDataException`,
 `SfntHeaderReader_ReadFace_OttoWithoutCffTable_ThrowsInvalidDataException`,
+`SfntHeaderReader_ReadFace_TrueTypeVersionWithCffTableButNoGlyf_ThrowsInvalidDataException`,
+`SfntHeaderReader_ReadFace_TrueTypeWithStrayCffTable_IsReadAsTrueType`,
+`SfntHeaderReader_ReadFace_OttoWithCffTable_IsReadAsCff`,
 `SfntHeaderReader_ReadFace_ZeroUnitsPerEm_ThrowsInvalidDataException`,
 `SfntHeaderReader_ReadFace_ShortHeadTable_ThrowsInvalidDataException`,
 `SfntHeaderReader_ReadFace_InvalidIndexToLocFormat_RejectedForTrueTypeOnly`,
@@ -66,7 +69,12 @@ result twice.
 Each of `head`, `maxp`, `hhea`, `hmtx`, `loca`, and `glyf` removed in turn (a theory); `OTTO` without `CFF `; a zero
 `unitsPerEm`; a 53-byte `head`; a loca format of 2 (rejected with TrueType outlines and accepted for CFF); a `maxp` of
 31 bytes, a TrueType face with the CFF `maxp` version, a CFF face with the TrueType version, and a 4-byte `maxp`; a
-collection whose second face lacks `head` (rejected) while the first is still read.
+collection whose second face lacks `head` (rejected) while the first is still read. The outline flavor is the
+`sfntVersion`, not the presence of a `CFF ` table: a `0x00010000` or `true` face with a `CFF ` table and no `glyf` (and,
+in a second face, no `loca` and the CFF `maxp`) is rejected; a TrueType face with `glyf`, `loca`, and a stray `CFF `
+table is read as TrueType (accepted, while the CFF `maxp` version or a loca format of 2 rejects it); an `OTTO` face with
+a `CFF ` table is read as CFF with or without `glyf` and `loca` (accepted, a TrueType `maxp` rejects it, and a loca
+format of 2 is ignored).
 
 ##### Fonts-SfntHeaderReader-Coverage: cmap Table
 
@@ -101,14 +109,21 @@ read with its own name. The unsupported versions of `SfntContainer` (see there) 
 `SfntHeaderReader_ReadFace_NameTableAtAndBeyondBound_AcceptedAndRejected`,
 `SfntHeaderReader_ReadFace_StreamEndsBeforeItsLength_ThrowsInvalidDataException`,
 `SfntHeaderReader_ReadCmapTable_MalformedDirectory_ThrowsInvalidDataException`,
-`SfntHeaderReader_NullStream_ThrowsArgumentNullException`
+`SfntHeaderReader_NullStream_ThrowsArgumentNullException`,
+`TtcFaceCount_HugeDeclaredCountInTinyFile_IsRejectedWithoutLargeAllocation`,
+`TtcFaceCount_DeclaredCountAboveCapThatFitsInData_IsCappedWithoutLargeAllocation`
 
 A header that is only the tag, one that declares no face, two faces without an offset table, and `uint.MaxValue` faces;
 a face offset beyond the file; an empty stream, truncations inside the offset table and the directory, an unknown
 version, and a table offset of `0xFFFFFFFF`; face 1 and -1 of a plain font and faces 2, -1, and `int.MaxValue` of a
 two-face collection; a name table of exactly 1 MiB (read) and one byte more (rejected before it is read); a stream that
 reports 20 bytes more than it holds (reported as `InvalidDataException`, not `EndOfStreamException`); the same malformed
-directory for `ReadCmapTable`; a null stream for the three entry points.
+directory for `ReadCmapTable`; a null stream for the three entry points. A 64-byte collection that declares `0xFFFFFFFF`
+or `0x7FFFFFFF` faces is rejected by `GetFaceCount`, `ReadFace`, and `ReadCmapTable` (and by the `SfntContainer` and
+`FontFace` entry points, from bytes and from a file) with less than 256 KiB allocated in all; a four-megabyte collection
+that declares a million faces is counted as a million by `GetFaceCount` (nothing is allocated from the count, a face
+offset is read one at a time) and its last face is rejected on its own offset, again with less than 256 KiB allocated
+(the allocation is measured on .NET only).
 
 ##### Intentional Differences From The Source
 

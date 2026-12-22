@@ -44,16 +44,22 @@ sections:
               - id: Fonts-SfntHeaderReader-Usability
                 title: >-
                   The SfntHeaderReader unit shall throw InvalidDataException for a face that lacks one of the tables
-                  that a usable font needs (head, maxp, hhea, hmtx, and loca with glyf for TrueType outlines), that has
-                  an OTTO version without a CFF table, that has a head table that is too short or has no design units
-                  per em, that has an invalid loca format with TrueType outlines, or that has a maxp table that does not
-                  match its outline flavor.
+                  that a usable font needs (head, maxp, hhea, hmtx, and loca with glyf unless the sfntVersion is OTTO),
+                  that has an OTTO version without a CFF table, that has a head table that is too short or has no design
+                  units per em, that has an invalid loca format with TrueType outlines, or that has a maxp table that
+                  does not match the outline flavor that its sfntVersion declares (OTTO is CFF outlines, 0x00010000 and
+                  true are TrueType outlines, whether or not the font also has a CFF table).
                 justification: |
                   A file that parses as a container but lacks the core tables is not a font that can be used; refusing
-                  it when it is listed keeps broken files out of the choices that a user is offered.
+                  it when it is listed keeps broken files out of the choices that a user is offered. The outline flavor
+                  is what the sfntVersion declares, so a stray CFF table cannot turn a TrueType font into one that is
+                  accepted without its glyf and loca tables.
                 tests:
                   - SfntHeaderReader_ReadFace_MissingRequiredTable_ThrowsInvalidDataException
                   - SfntHeaderReader_ReadFace_OttoWithoutCffTable_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_TrueTypeVersionWithCffTableButNoGlyf_ThrowsInvalidDataException
+                  - SfntHeaderReader_ReadFace_TrueTypeWithStrayCffTable_IsReadAsTrueType
+                  - SfntHeaderReader_ReadFace_OttoWithCffTable_IsReadAsCff
                   - SfntHeaderReader_ReadFace_ZeroUnitsPerEm_ThrowsInvalidDataException
                   - SfntHeaderReader_ReadFace_ShortHeadTable_ThrowsInvalidDataException
                   - SfntHeaderReader_ReadFace_InvalidIndexToLocFormat_RejectedForTrueTypeOnly
@@ -95,13 +101,16 @@ sections:
                   value, for a stream whose offset table, table directory, or collection header is truncated or
                   inconsistent, whose version is unknown, whose table lies outside the file, whose face index or face
                   offset is outside the file, whose name table is longer than 1 MiB, or that ends before data that its
-                  own headers declare, and ArgumentNullException for a null stream.
+                  own headers declare, and ArgumentNullException for a null stream, and shall allocate nothing in
+                  proportion to a declared collection face count.
                 justification: |
                   The stream is untrusted input; a declared count, offset, or length must never decide how much memory
                   is allocated, and a file that is cut off must be reported as a damaged font and not as an
                   end-of-stream error that a caller cannot tell from a bug.
                 tests:
                   - SfntHeaderReader_GetFaceCount_MalformedCollectionHeader_ThrowsInvalidDataException
+                  - TtcFaceCount_HugeDeclaredCountInTinyFile_IsRejectedWithoutLargeAllocation
+                  - TtcFaceCount_DeclaredCountAboveCapThatFitsInData_IsCappedWithoutLargeAllocation
                   - SfntHeaderReader_ReadFace_FaceOffsetBeyondFile_ThrowsInvalidDataException
                   - SfntHeaderReader_ReadFace_MalformedDirectory_ThrowsInvalidDataException
                   - SfntHeaderReader_ReadFace_NonZeroFaceIndexForPlainFont_ThrowsInvalidDataException

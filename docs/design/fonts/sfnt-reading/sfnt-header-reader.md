@@ -38,15 +38,21 @@ bytes that are read of `head` (54), `maxp` (6), `OS/2` (64), and `post` (16), an
 Returns 1 unless the stream starts with `'ttcf'`; for a collection, validates the header (at least 12 bytes, a version
 of 1.0 or 2.0 by the rule of `SfntContainer.TtcHeaderLength`, a non-zero count, and a header, including the signature
 fields of version 2.0, that fits the stream) and returns the count. `ReadFace` and `ReadCmapTable` apply the same
-validation before they read a face offset, so an unsupported collection version is rejected on the stream path too.
+validation before they read a face offset, so an unsupported collection version is rejected on the stream path too. The
+count is not capped here and nothing is allocated from it (only the one face offset that is asked for is read); the
+callers that return faces cap their own work (`FontFace.ReadFaces` at `MaxFacesPerFile`).
 
 ##### ReadFace(Stream stream, int faceIndex)
 
 1. Resolves the face: for a collection reads only the offset of that face (after checking the index against the count),
    otherwise the index must be 0.
 2. Reads the offset table and the table directory (at most 65535 entries of 16 bytes) and validates every entry against
-   the stream length in `long` arithmetic; rejects an unknown version, and `'OTTO'` without a `CFF ` table.
-3. Requires `head`, `maxp`, `hhea`, `hmtx`, and (for TrueType outlines) `loca` and `glyf`, a `head` of at least 54 bytes
+   the stream length in `long` arithmetic; rejects an unknown version, and `'OTTO'` without a `CFF ` table. The
+   directory reader returns the `sfntVersion` with the table directory.
+3. Decides the outline flavor from that version: `'OTTO'` is CFF, `0x00010000` and `'true'` are TrueType. A `CFF `
+   table does not make a face CFF: a TrueType face with a stray `CFF ` table is read as TrueType (and needs `glyf`,
+   `loca`, and the version 1.0 `maxp`), and an `'OTTO'` face with `glyf` and `loca` as well as `CFF ` is read as CFF.
+   Requires `head`, `maxp`, `hhea`, `hmtx`, and (for TrueType outlines) `loca` and `glyf`, a `head` of at least 54 bytes
    with a non-zero `unitsPerEm` and (for TrueType outlines) an `indexToLocFormat` of 0 or 1, and a `maxp` that matches
    the outline flavor (version 0.5 for CFF; version 1.0 and at least 32 bytes otherwise). The outline data is not looked
    at.

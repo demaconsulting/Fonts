@@ -58,7 +58,10 @@ and accepts only 1.0 and 2.0 (see `TtcHeaderLength`), reads the face count,
 requires at least one face and that the whole header (the face offset table and, for version 2.0, the three signature
 fields) fits in the data (checked in `long` arithmetic
 **before** the array for the offsets is allocated, so a header that declares four billion faces cannot allocate
-anything), and returns the offset of each face. An offset is not checked against the data here: an offset that lies
+anything), and returns the offset of each face, at most the first `FontFace.MaxFacesPerFile` (1024): a collection that
+declares more faces and holds them is not rejected (the cap is the one that `FontFace.ReadFaces` applies to the members
+it returns), and the array is sized from the smaller of the declared count and the cap, so the declared count never
+decides the allocation. An offset is not checked against the data here: an offset that lies
 outside the data is reported as it is (clamped to `int.MaxValue` when it does not fit an `int`) and is rejected by
 `Parse` when that face is parsed, so that one damaged face does not make the other faces of the collection unusable. It
 does not parse any face.

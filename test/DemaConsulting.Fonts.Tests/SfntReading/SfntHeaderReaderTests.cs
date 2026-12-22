@@ -181,6 +181,75 @@ public class SfntHeaderReaderTests
     }
 
     /// <summary>
+    ///     Proves that the outline flavor is declared by the sfntVersion and not inferred from a CFF table: a TrueType face
+    ///     with a CFF table but without glyf is invalid, and so is one with a CFF table, no glyf and loca, and the CFF maxp.
+    /// </summary>
+    /// <param name="version">The sfntVersion: TrueType or the Macintosh <c>'true'</c> tag.</param>
+    [Theory]
+    [InlineData(0x00010000u)]
+    [InlineData(0x74727565u)]
+    public void SfntHeaderReader_ReadFace_TrueTypeVersionWithCffTableButNoGlyf_ThrowsInvalidDataException(uint version)
+    {
+        // Arrange: a TrueType-versioned face whose outline tables are a CFF table only (glyf removed; and, in the second
+        // face, loca too and the CFF maxp version, which is what an OTTO face would have)
+        var noGlyf = ValidFace().WithSfntVersion(version).AddTable("CFF ", new byte[] { 1, 0, 4, 4 }).RemoveTable("glyf").Build();
+        var cffShaped = ValidFace().WithSfntVersion(version)
+            .AddTable("CFF ", new byte[] { 1, 0, 4, 4 })
+            .AddTable("maxp", SyntheticFontBuilder.Maxp(1, 0x00005000).Take(6).ToArray())
+            .RemoveTable("glyf")
+            .RemoveTable("loca")
+            .Build();
+
+        // Act / Assert: both are rejected, as they would be without the CFF table
+        Assert.Throws<InvalidDataException>(() => ReadFace(noGlyf));
+        Assert.Throws<InvalidDataException>(() => ReadFace(cffShaped));
+    }
+
+    /// <summary>
+    ///     Proves that a TrueType face that has glyf and loca and also a stray CFF table is read as a TrueType face: its
+    ///     maxp must be the TrueType version and its head.indexToLocFormat is validated.
+    /// </summary>
+    [Fact]
+    public void SfntHeaderReader_ReadFace_TrueTypeWithStrayCffTable_IsReadAsTrueType()
+    {
+        // Arrange: a TrueType face with glyf, loca, and a stray CFF table; the same with the CFF maxp version; and the same
+        // with an invalid loca format
+        var stray = ValidFace().AddTable("CFF ", new byte[] { 1, 0, 4, 4 }).Build();
+        var strayCffMaxp = ValidFace().AddTable("CFF ", new byte[] { 1, 0, 4, 4 })
+            .AddTable("maxp", SyntheticFontBuilder.Maxp(1, 0x00005000).Take(6).ToArray()).Build();
+        var strayBadLoca = ValidFace().AddTable("CFF ", new byte[] { 1, 0, 4, 4 })
+            .AddTable("head", SyntheticFontBuilder.Head(1000, 2)).Build();
+
+        // Act / Assert: the first is accepted with its names, and the TrueType rules reject the others
+        Assert.Equal("Header Serif", ReadFace(stray).FamilyName);
+        Assert.Throws<InvalidDataException>(() => ReadFace(strayCffMaxp));
+        Assert.Throws<InvalidDataException>(() => ReadFace(strayBadLoca));
+    }
+
+    /// <summary>
+    ///     Proves that an OTTO face is read as a CFF face, whether or not it also has glyf and loca tables, and that the
+    ///     CFF rules apply to it (the CFF maxp version; no loca format check).
+    /// </summary>
+    [Fact]
+    public void SfntHeaderReader_ReadFace_OttoWithCffTable_IsReadAsCff()
+    {
+        // Arrange: an OTTO face with a CFF table; one that also has glyf and loca; one with the TrueType maxp; and one
+        // that has an invalid loca format, which CFF outlines do not use
+        var cff = ValidFace().WithSfntVersion(SyntheticFontBuilder.OttoVersion).AddTable("CFF ", new byte[] { 1, 0, 4, 4 })
+            .AddTable("maxp", SyntheticFontBuilder.Maxp(1, 0x00005000).Take(6).ToArray());
+        var withGlyf = cff.Build();
+        var withoutGlyf = cff.RemoveTable("glyf").RemoveTable("loca").Build();
+        var trueTypeMaxp = ValidFace().WithSfntVersion(SyntheticFontBuilder.OttoVersion).AddTable("CFF ", new byte[] { 1, 0, 4, 4 }).Build();
+        var badLoca = cff.AddTable("head", SyntheticFontBuilder.Head(1000, 2)).Build();
+
+        // Act / Assert: the first, second, and last are accepted; the TrueType maxp does not match CFF outlines
+        Assert.Equal("Header Serif", ReadFace(withGlyf).FamilyName);
+        Assert.Equal("Header Serif", ReadFace(withoutGlyf).FamilyName);
+        Assert.Throws<InvalidDataException>(() => ReadFace(trueTypeMaxp));
+        Assert.Equal("Header Serif", ReadFace(badLoca).FamilyName);
+    }
+
+    /// <summary>
     ///     Proves that a head table with a zero unitsPerEm is invalid.
     /// </summary>
     [Fact]

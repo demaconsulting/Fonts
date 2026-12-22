@@ -232,11 +232,16 @@ internal sealed class SfntContainer
     ///     when that face is parsed), so that one damaged face does not make the other faces of the collection unreadable,
     ///     which is also how a stream reader that reads one face offset at a time behaves. An offset that does not fit an
     ///     <see cref="int"/> is reported as <see cref="int.MaxValue"/>, which <see cref="Parse(byte[], int)"/> rejects.
+    ///     A collection that declares more than <see cref="FontFace.MaxFacesPerFile"/> faces is not rejected: its
+    ///     declared header must still fit in the data (so a count that cannot be true is malformed and is rejected before
+    ///     anything is allocated), but only the first <see cref="FontFace.MaxFacesPerFile"/> offsets are reported, the same
+    ///     cap that <see cref="FontFace.ReadFaces(byte[], string)"/> applies to the members it returns; the allocation
+    ///     therefore never depends on the declared count.
     /// </remarks>
     /// <param name="data">The complete font file. Must not be null.</param>
     /// <param name="faceOffsets">
-    ///     Receives the offset table position of every face, in declaration order, when this is a collection;
-    ///     otherwise an empty list.
+    ///     Receives the offset table position of every face, in declaration order, when this is a collection (at most the
+    ///     first <see cref="FontFace.MaxFacesPerFile"/>); otherwise an empty list.
     /// </param>
     /// <returns>
     ///     <see langword="true"/> when <paramref name="data"/> begins with the <c>ttcf</c> tag; otherwise
@@ -279,7 +284,9 @@ internal sealed class SfntContainer
             throw new InvalidDataException("Font data is too short to contain its declared 'ttcf' header.");
         }
 
-        var offsets = new int[numFonts];
+        // Only the first MaxFacesPerFile offsets are reported, so that what the header declares (which can be as many as
+        // the data has room for) does not decide how much is allocated
+        var offsets = new int[(int)Math.Min(numFonts, FontFace.MaxFacesPerFile)];
         for (var index = 0; index < offsets.Length; index++)
         {
             offsets[index] = (int)Math.Min(ReadUInt32(data, TtcHeaderPrefixSize + (index * 4)), int.MaxValue);

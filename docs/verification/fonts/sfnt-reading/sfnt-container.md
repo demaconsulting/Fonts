@@ -69,13 +69,20 @@ data, and a table that is exactly one byte too long.
 `SfntContainer_TryReadTtcHeader_ZeroFonts_ThrowsInvalidDataException`,
 `SfntContainer_TryReadTtcHeader_TruncatedFaceOffsetTable_ThrowsInvalidDataException`,
 `SfntContainer_TryReadTtcHeader_FaceCountFarBeyondData_ThrowsInvalidDataException`,
-`SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_RejectedWhenThatFaceIsParsed`
+`SfntContainer_TryReadTtcHeader_FaceOffsetBeyondData_RejectedWhenThatFaceIsParsed`,
+`TtcFaceCount_HugeDeclaredCountInTinyFile_IsRejectedWithoutLargeAllocation`,
+`TtcFaceCount_DeclaredCountAboveCapThatFitsInData_IsCappedWithoutLargeAllocation`,
+`TtcFaceCount_CollectionAboveCap_ReportsFirstCapOffsetsInOrder`
 
 A two-face collection reports two increasing offsets and each face parses on its own with its own tables (offsets
 absolute in the file); an ordinary font and data shorter than the tag report false; a header that is only the tag, that
 declares zero faces, that declares two faces without an offset table, and that declares `uint.MaxValue` faces (rejected
 before any allocation) throw `InvalidDataException`; a face offset beyond the data (and one that does not fit an `int`)
 is reported by the header, the first face still parses, and parsing the damaged face throws `InvalidDataException`.
+A collection that declares more than 1,024 faces and holds them (2,000 real faces, and a four-megabyte header that
+declares a million) is not rejected: `TryReadTtcHeader` reports the first 1,024 offsets, in order, allocating less than
+256 KiB, as `FontFace.ReadFaces` returns at most 1,024 members; `0xFFFFFFFF` and `0x7FFFFFFF` faces in a 64-byte file
+are rejected because the header could never fit.
 
 ##### Fonts-SfntContainer-CollectionVersion: Collection Header Version
 
