@@ -78,7 +78,7 @@ public class LiberationFontsTests
     }
 
     /// <summary>
-    ///     Validates that the file names are the upstream file names and the license identifier is OFL-1.1.
+    ///     Validates that the file names are the upstream file names and the license identifier is OFL-1.1-RFN.
     /// </summary>
     [Fact]
     public void LiberationFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames()
@@ -89,7 +89,7 @@ public class LiberationFontsTests
         // Act / Assert
         Assert.Multiple(
             () => Assert.Equal(ExpectedFaces.Select(face => face.FileName), faces.Select(face => face.FileName)),
-            () => Assert.All(faces, face => Assert.Equal("OFL-1.1", face.License)),
+            () => Assert.All(faces, face => Assert.Equal("OFL-1.1-RFN", face.License)),
             () => Assert.Equal("Liberation Sans", LiberationFonts.SansFamily),
             () => Assert.Equal("Liberation Serif", LiberationFonts.SerifFamily),
             () => Assert.Equal("Liberation Mono", LiberationFonts.MonoFamily));

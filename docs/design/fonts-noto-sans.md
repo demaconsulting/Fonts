@@ -74,7 +74,8 @@ N/A - the package is passive data with no safety-critical functionality requirin
   SHA-256 checksum of the file; the checksum is the contract and is verified by tests. This is the only font of the
   repository that is not an unmodified upstream file
 - **License compliance**: the SIL Open Font License 1.1 requires the license text to accompany redistributed fonts; the
-  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1`; the font states no
+  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1-no-RFN`; the font states
+  no
   Reserved Font Name, so the instanced file may keep the name "Noto Sans"
 - **Single embedding**: the package targets `netstandard2.0` only, so that the 0.6 MB font is embedded once and not once
   per target framework; it runs on every runtime that supports .NET Standard 2.0

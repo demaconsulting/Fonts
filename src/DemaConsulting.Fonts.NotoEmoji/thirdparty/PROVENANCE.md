@@ -34,16 +34,16 @@ repository skip the vendored files.
   would be a derived file that cannot be reproduced bit for bit.
 - **Retrieved**: 2026-12-21 (downloaded from the URL above; the SHA-256 was computed on the downloaded bytes)
 - **Modification**: none; the file is the unmodified static file
-- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1`. Copyright 2013 Google LLC
-  (the font's `name` table says "Copyright 2013-2026 Google LLC"); the font states no Reserved Font Name.
+- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1-no-RFN`. Copyright 2013 Google
+  LLC (the font's `name` table says "Copyright 2013-2026 Google LLC"); the font states no Reserved Font Name.
 
 ## License text
 
 `OFL.txt` is the `OFL.txt` of the same Google Fonts "Download family" archive (the manifest
 `https://fonts.google.com/download/list?family=Noto%20Emoji`, 4423 bytes with CRLF line endings, SHA-256
-`AB2DCC4DE7EDCCB08A7E453BB88DD21BD3035FD5E8C9A2E977368B0BA3992281`). The only change is that the line endings were
-converted from CRLF to LF, as the repository stores all text files with LF; the shipped file has 4330 bytes and the
-SHA-256 `041EF83A3C8EDB985EFB5EA73A0018141F076FF411F80ED8180C5DAC70C37FBA`. The `google/fonts` copy of the same file
+`AB2DCC4DE7EDCCB08A7E453BB88DD21BD3035FD5E8C9A2E977368B0BA3992281`), shipped unmodified: the file in the package is the
+exact upstream bytes, including the CRLF line endings (the repository marks it `-text` in `.gitattributes`, so Git never
+normalizes it). The `google/fonts` copy of the same file
 (`ofl/notoemoji/OFL.txt`) differs only in the address of the FAQ (`https://scripts.sil.org/OFL` instead of
 `https://openfontlicense.org`). The license allows bundling, embedding, and redistributing the font with software,
 provided that the copyright notice and the license text accompany it and that the font is not sold by itself. This

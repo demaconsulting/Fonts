@@ -86,7 +86,7 @@ Asserts on the `DemaConsulting.Fonts.Liberation` `.nupkg` archive that the `nets
 large as the twelve fonts together (they are embedded), that it is the only assembly, that the archive contains no
 `.ttf` or `.otf` file, that `licenses/` holds exactly the license, the author list, and the provenance document with the
 expected content, that the top-level files are the nuspec, the content types, the icon, and the README, and that the
-nuspec declares the license expression `OFL-1.1` and the dependency on `DemaConsulting.Fonts`.
+nuspec declares the license expression `OFL-1.1-RFN` and the dependency on `DemaConsulting.Fonts`.
 
 ## Acceptance Criteria
 

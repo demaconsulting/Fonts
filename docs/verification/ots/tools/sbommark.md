@@ -35,7 +35,7 @@ packages. No network access or external services are required.
 - Each `.nupkg` archive contains `_manifest/cyclonedx_1.6/manifest.cdx.json` (exactly one match) that is a CycloneDX
   document with the package URL `pkg:nuget/DemaConsulting.Fonts@` (core library) or
   `pkg:nuget/DemaConsulting.Fonts.Liberation@` (Liberation package, whose document also names `Liberation Fonts` and
-  the license `OFL-1.1`).
+  the license `OFL-1.1-RFN`).
 - Each `.nupkg` archive contains `_manifest/spdx_2.3/manifest.spdx.json` (exactly one match) that is an `SPDX-2.3`
   document naming the package.
 - The requirement `Fonts-OTS-SbomMark` is linked to the named test identifier in the ReqStream trace matrix.

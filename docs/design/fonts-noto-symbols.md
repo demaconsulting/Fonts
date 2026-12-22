@@ -76,7 +76,8 @@ N/A - the package is passive data with no safety-critical functionality requirin
   the package promises; Noto Sans Symbols has none of them. The coverage promise is therefore made, and tested, for the
   collection as a whole and a consumer looks a character up across the faces
 - **License compliance**: the SIL Open Font License 1.1 requires the license text to accompany redistributed fonts; the
-  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1`; the fonts state no
+  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1-no-RFN`; the fonts state
+  no
   Reserved Font Name
 - **Single embedding**: the package targets `netstandard2.0` only, so that the 1.4 MB of fonts are embedded once and not
   once per target framework; it runs on every runtime that supports .NET Standard 2.0

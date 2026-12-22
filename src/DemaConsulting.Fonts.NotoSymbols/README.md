@@ -43,7 +43,7 @@ face in turn). Noto Sans Symbols 2 has the check marks (✓ U+2713, ✔ U+2714, 
 
 - **Versions**: Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008 (unmodified; byte-identical to the upstream
   release files)
-- **License**: SIL Open Font License 1.1 (`OFL-1.1`), without a Reserved Font Name. The package contains
+- **License**: SIL Open Font License 1.1 (`OFL-1.1-no-RFN`), without a Reserved Font Name. The package contains
   `licenses/thirdparty/OFL.txt` and `licenses/thirdparty/PROVENANCE.md` (source, version, and SHA-256 of every file);
   redistribution requires the license text.
 

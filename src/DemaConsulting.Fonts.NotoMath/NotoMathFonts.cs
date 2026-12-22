@@ -15,8 +15,9 @@ namespace DemaConsulting.Fonts.NotoMath;
 ///     <para>
 ///         The font covers the mathematical operators and symbols, for example the summation sign (U+2211), the
 ///         integral (U+222B), and the comparisons (U+2264 and U+2265), and has an OpenType MATH table. It is licensed
-///         under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1</c>), which requires the license text to accompany
-///         redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c> folder of the package.
+///         under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1-no-RFN</c>), which requires the license text to
+///         accompany redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c> folder of the
+///         package.
 ///     </para>
 /// </remarks>
 public static class NotoMathFonts
@@ -29,7 +30,7 @@ public static class NotoMathFonts
     /// <summary>
     ///     The SPDX license identifier of the font.
     /// </summary>
-    private const string LicenseId = "OFL-1.1";
+    private const string LicenseId = "OFL-1.1-no-RFN";
 
     /// <summary>
     ///     The manifest resource name prefix of the embedded font files.

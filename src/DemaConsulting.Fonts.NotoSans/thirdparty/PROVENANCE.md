@@ -34,9 +34,9 @@ repository skip the vendored files.
   verify the content can rerun the command and compare every table except `head`.
 - **Retrieved**: 2026-12-21 (the file is byte-identical to the copy that CanvasNet 0.3.0 bundles)
 - **Modification**: the instancing described above (weight 400, width 100, name table updated); no other change
-- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1`. Copyright 2022 The Noto
-  Project Authors (<https://github.com/notofonts/latin-greek-cyrillic>); the font states no Reserved Font Name, so the
-  instanced file may keep the name "Noto Sans".
+- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1-no-RFN`. Copyright 2022 The
+  Noto Project Authors (<https://github.com/notofonts/latin-greek-cyrillic>); the font states no Reserved Font Name,
+  so the instanced file may keep the name "Noto Sans".
 
 ## License text
 

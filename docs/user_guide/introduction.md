@@ -52,11 +52,11 @@ font package installs the core library too. Install only the fonts that you need
 | Package | Contents | License |
 | --- | --- | --- |
 | `DemaConsulting.Fonts` | Core API (`FontFace`, `FontCollection`); contains no font data | MIT |
-| `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1 |
-| `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Noto Sans Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1 |
-| `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1 |
-| `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (2.015, instanced from the variable font) | OFL-1.1 |
-| `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (3.006) | OFL-1.1 |
+| `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1-RFN |
+| `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1-no-RFN |
+| `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1-no-RFN |
+| `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
+| `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (3.006) | OFL-1.1-no-RFN |
 
 The font packages are pure data with a minimal API: font files, their license text, and their provenance. Choosing a
 fallback font for a missing character, shaping text, and reading the font tables stay in the consuming library.
@@ -107,7 +107,7 @@ Nothing reads font data until a face is opened, and all members are immutable an
 | `IsBold` | `bool` | Whether the face is a bold face |
 | `IsItalic` | `bool` | Whether the face is an italic (or oblique) face |
 | `FileName` | `string` | The original file name, for example "LiberationSans-Bold.ttf" |
-| `License` | `string` | The SPDX license identifier, for example "OFL-1.1" |
+| `License` | `string` | The SPDX license identifier, for example "OFL-1.1-no-RFN" |
 | `Length` | `long` | The length of the font file in bytes (computed once) |
 | `Sha256` | `string` | The SHA-256 checksum as 64 lowercase hexadecimal characters (computed once) |
 
@@ -255,12 +255,13 @@ Console.WriteLine(collection.LicenseText);
 
 # Licensing and Attribution
 
-The code of the packages is licensed under the MIT License. The fonts are licensed under the SIL Open Font License 1.1
-(SPDX `OFL-1.1`), which allows you to use, embed, and redistribute the fonts with your software provided that the
-copyright notices and the license text accompany them and that you do not sell the fonts by themselves. The fonts are
-embedded as the upstream files (Noto Sans is a static instance that was cut from the upstream variable font, as its
-provenance document states), so the Reserved Font Names that some of them declare (for example Liberation) do not
-restrict you.
+The code of the packages is licensed under the MIT License. The fonts are licensed under the SIL Open Font License 1.1,
+which allows you to use, embed, and redistribute the fonts with your software provided that the copyright notices and
+the license text accompany them and that you do not sell the fonts by themselves. The SPDX expression of the Liberation
+package is `OFL-1.1-RFN` (the license reserves the font names Liberation, Arimo, Tinos, and Cousine), and that of the
+four Noto packages is `OFL-1.1-no-RFN` (their license texts reserve no font name). The fonts are embedded as the
+upstream files (Noto Sans is a static instance that was cut from the upstream variable font, as its provenance
+document states), so the Reserved Font Names of Liberation do not restrict you.
 
 - Every font package returns the license text from `Collection.LicenseText` and contains it as a file under `licenses/`
   in the package, together with a `PROVENANCE.md` that records the upstream source, the version, and the SHA-256

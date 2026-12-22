@@ -45,7 +45,8 @@ are independent. Throws `InvalidOperationException` when the resource does not e
 #### ReadAllBytes()
 
 Opens the resource, copies it into a `MemoryStream`, and returns a new array, so that a caller can change the array
-without affecting later callers.
+without affecting later callers. The array has exactly the bytes of `Open()`, so its length equals `Length` and its
+SHA-256 equals `Sha256`. It exists because PDF embedding and font parsers need the font as a byte array.
 
 #### Length
 

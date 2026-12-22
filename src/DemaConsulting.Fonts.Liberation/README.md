@@ -37,7 +37,7 @@ Console.WriteLine(LiberationFonts.Collection.LicenseText);
 
 - **Version**: Liberation Fonts 2.1.5 (unmodified; byte-identical to the upstream release archive)
 - **Metric-compatible with**: Arial (Sans), Times New Roman (Serif), Courier New (Mono)
-- **License**: SIL Open Font License 1.1 (`OFL-1.1`). The package contains
+- **License**: SIL Open Font License 1.1 with Reserved Font Names (`OFL-1.1-RFN`). The package contains
   `licenses/thirdparty/liberation-fonts-2.1.5/LICENSE`, `licenses/thirdparty/liberation-fonts-2.1.5/AUTHORS`, and
   `licenses/thirdparty/PROVENANCE.md` (source, version, and SHA-256 of every file); redistribution requires the license
   text.

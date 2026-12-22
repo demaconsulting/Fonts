@@ -45,7 +45,7 @@ and Cyrillic characters.
   unmodified. The instancer output cannot be reproduced bit for bit (the `head` table carries a timestamp), so this
   package keeps the exact file and `licenses/thirdparty/PROVENANCE.md` records the command, the source variable font,
   and the SHA-256 checksum of the file.
-- **License**: SIL Open Font License 1.1 (`OFL-1.1`), without a Reserved Font Name. The package contains
+- **License**: SIL Open Font License 1.1 (`OFL-1.1-no-RFN`), without a Reserved Font Name. The package contains
   `licenses/thirdparty/OFL.txt` and `licenses/thirdparty/PROVENANCE.md`; redistribution requires the license text.
 
 [link-repo]: https://github.com/demaconsulting/Fonts

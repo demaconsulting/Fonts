@@ -14,7 +14,7 @@ sections:
             title: >-
               The LiberationFonts class shall provide a collection of twelve faces, in the order Sans, Serif, Mono (each
               Regular, Bold, Italic, Bold Italic), whose family, bold flag, italic flag, file name, and license
-              identifier (OFL-1.1) are those of the font file that the face names.
+              identifier (OFL-1.1-RFN) are those of the font file that the face names.
             justification: |
               The table that maps each embedded font file to its family and style is the heart of the package; a wrong
               row would hand out the wrong font for a style.

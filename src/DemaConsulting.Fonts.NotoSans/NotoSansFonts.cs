@@ -17,7 +17,7 @@ namespace DemaConsulting.Fonts.NotoSans;
 ///         The font file is derived: Noto Sans is published upstream as a variable font, and this file was cut from it
 ///         with the fontTools instancer. The instancer output cannot be reproduced bit for bit (the <c>head</c> table
 ///         carries a timestamp), so the file is kept as it is and the provenance document records the exact command and
-///         the checksum. The font is licensed under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1</c>), which
+///         the checksum. The font is licensed under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1-no-RFN</c>), which
 ///         requires the license text to accompany redistributed fonts: use <c>Collection.LicenseText</c> or the
 ///         <c>licenses/</c> folder of the package.
 ///     </para>
@@ -32,7 +32,7 @@ public static class NotoSansFonts
     /// <summary>
     ///     The SPDX license identifier of the font.
     /// </summary>
-    private const string LicenseId = "OFL-1.1";
+    private const string LicenseId = "OFL-1.1-no-RFN";
 
     /// <summary>
     ///     The manifest resource name prefix of the embedded font files.

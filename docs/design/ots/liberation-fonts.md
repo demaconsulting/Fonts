@@ -28,7 +28,7 @@ checksum of every file). The project file embeds the twelve fonts, the license, 
 with fixed names, so loading never touches the file system or the installed fonts, and packs the license, the authors,
 and the provenance as plain files under `licenses/`. The `LiberationFonts` unit wraps each font in a `FontFace` and all
 of them in a `FontCollection`; a face is immutable and shared. The embedded SBOM records the fonts as data components
-with the license `OFL-1.1` (`sbom-decoration.yaml`). Updating the fonts means replacing the files in a new versioned
+with the license `OFL-1.1-RFN` (`sbom-decoration.yaml`). Updating the fonts means replacing the files in a new versioned
 folder, updating the provenance document, the project file entries, and the font table in `LiberationFonts.cs`, and
 re-running the verification tests (`test/OtsSoftwareTests/LiberationFontsTests.cs`), which read the very files that
 ship.

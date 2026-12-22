@@ -19,7 +19,7 @@ need to know resource names.
 | `Collection` | `FontCollection` (static) | The face; named "Noto Sans Fonts" |
 | `Family` | `const string` | The family name |
 | `FontResourcePrefix` | `const string` (private) | `DemaConsulting.Fonts.NotoSans.Fonts.` |
-| `LicenseId` | `const string` (private) | `OFL-1.1` |
+| `LicenseId` | `const string` (private) | `OFL-1.1-no-RFN` |
 
 Resource names: the font is `DemaConsulting.Fonts.NotoSans.Fonts.<file name>`; the license text is
 `DemaConsulting.Fonts.NotoSans.License.txt` and the provenance document is

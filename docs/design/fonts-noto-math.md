@@ -71,7 +71,8 @@ N/A - the package is passive data with no safety-critical functionality requirin
 - **Unmodified font**: the embedded file is byte-identical to the upstream file published in Google Fonts; its SHA-256
   checksum is in the provenance document and is verified by tests
 - **License compliance**: the SIL Open Font License 1.1 requires the license text to accompany redistributed fonts; the
-  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1`; the font states no
+  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1-no-RFN`; the font states
+  no
   Reserved Font Name
 - **Single embedding**: the package targets `netstandard2.0` only, so that the 1 MB font is embedded once and not once
   per target framework; it runs on every runtime that supports .NET Standard 2.0

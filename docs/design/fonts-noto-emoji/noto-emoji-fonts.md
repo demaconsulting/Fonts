@@ -19,7 +19,7 @@ need to know resource names.
 | `Collection` | `FontCollection` (static) | The face; named "Noto Emoji Fonts" |
 | `Family` | `const string` | The family name |
 | `FontResourcePrefix` | `const string` (private) | `DemaConsulting.Fonts.NotoEmoji.Fonts.` |
-| `LicenseId` | `const string` (private) | `OFL-1.1` |
+| `LicenseId` | `const string` (private) | `OFL-1.1-no-RFN` |
 
 Resource names: the font is `DemaConsulting.Fonts.NotoEmoji.Fonts.<file name>`; the license text is
 `DemaConsulting.Fonts.NotoEmoji.License.txt` and the provenance document is

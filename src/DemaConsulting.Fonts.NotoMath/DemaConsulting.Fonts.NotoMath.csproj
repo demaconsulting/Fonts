@@ -9,7 +9,7 @@
     <PackageId>DemaConsulting.Fonts.NotoMath</PackageId>
     <Title>Fonts: Noto Math</Title>
     <Description>The Noto Sans Math Regular font (version 3.000) as an unmodified embedded TrueType resource, with the license text and a provenance document. It covers mathematical operators, symbols, and alphanumerics and has an OpenType MATH table.</Description>
-    <PackageLicenseExpression>OFL-1.1</PackageLicenseExpression>
+    <PackageLicenseExpression>OFL-1.1-no-RFN</PackageLicenseExpression>
     <PackageTags>fonts;font;noto;math;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
 
     <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->

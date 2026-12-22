@@ -38,8 +38,8 @@ Asserts for each named face that the family and the bold and italic flags equal 
 
 **Test**: `LiberationFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames`
 
-Asserts that the file names are the upstream file names, that every license identifier is `OFL-1.1`, and that the family
-constants have the documented values.
+Asserts that the file names are the upstream file names, that every license identifier is `OFL-1.1-RFN`, and that the
+family constants have the documented values.
 
 #### Fonts-LiberationFonts-NamedFaces: Find Returns the Named Face
 

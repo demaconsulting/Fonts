@@ -35,6 +35,6 @@ reachable, so the provenance document records the exact source, the version, and
 license, and the provenance as manifest resources with fixed names, so loading never touches the file system or the
 installed fonts, and packs the license and the provenance as plain files under `licenses/`. The `NotoEmojiFonts` unit
 wraps the font in a `FontFace` and a `FontCollection`; a face is immutable and shared. The embedded SBOM records the
-font as a data component with the license `OFL-1.1` (`sbom-decoration.yaml`). Updating the font means replacing the
-file, updating the provenance document and the font table in `NotoEmojiFonts.cs`, and re-running the verification tests
-(`test/OtsSoftwareTests/NotoEmojiTests.cs`), which read the very file that ships.
+font as a data component with the license `OFL-1.1-no-RFN` (`sbom-decoration.yaml`). Updating the font means replacing
+the file, updating the provenance document and the font table in `NotoEmojiFonts.cs`, and re-running the verification
+tests (`test/OtsSoftwareTests/NotoEmojiTests.cs`), which read the very file that ships.

@@ -9,7 +9,7 @@
     <PackageId>DemaConsulting.Fonts.NotoSymbols</PackageId>
     <Title>Fonts: Noto Symbols</Title>
     <Description>The Noto Sans Symbols (version 2.003) and Noto Sans Symbols 2 (version 2.008) Regular fonts as unmodified embedded TrueType resources, with the license text and a provenance document. Together they cover check marks, ballot boxes, warning signs, and many other symbols.</Description>
-    <PackageLicenseExpression>OFL-1.1</PackageLicenseExpression>
+    <PackageLicenseExpression>OFL-1.1-no-RFN</PackageLicenseExpression>
     <PackageTags>fonts;font;noto;symbols;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
 
     <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->

@@ -40,7 +40,7 @@ together with the printable ASCII characters and many more mathematical symbols;
 ## Fonts and License
 
 - **Version**: Noto Sans Math 3.000 (unmodified; byte-identical to the file published in Google Fonts)
-- **License**: SIL Open Font License 1.1 (`OFL-1.1`), without a Reserved Font Name. The package contains
+- **License**: SIL Open Font License 1.1 (`OFL-1.1-no-RFN`), without a Reserved Font Name. The package contains
   `licenses/thirdparty/OFL.txt` and `licenses/thirdparty/PROVENANCE.md` (source, version, and SHA-256 of the file);
   redistribution requires the license text.
 

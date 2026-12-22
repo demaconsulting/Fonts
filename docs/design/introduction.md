@@ -101,6 +101,22 @@ document live.
 
 ![Fonts architecture: an application uses the core library and the font packages, which embed the font files, the license text, and the provenance document](architecture.svg)
 
+## Target Frameworks
+
+The core package `DemaConsulting.Fonts` targets `netstandard2.0`, `net8.0`, `net9.0`, `net10.0`, and `net11.0`. The five
+font packages target `netstandard2.0` only. The reason is size: a font is embedded as a resource in the assembly of
+every target framework, so a font package with five target frameworks would contain each font five times (the
+Liberation package would grow from about 2.5 MB to about 12 MB). Every framework that the repository supports (.NET
+Framework 4.8.1 and .NET 8 to 11) can use a `netstandard2.0` assembly, so embedding once serves all consumers.
+
+## Bundled License Files
+
+The license files under `thirdparty/` (`LICENSE`, `AUTHORS`, and `OFL.txt`) are the exact upstream bytes, including the
+line endings that the upstream projects use. `.gitattributes` marks them `-text` so that Git never normalizes them, and
+the provenance documents record their SHA-256 checksums. The package licenses are the SPDX expressions `OFL-1.1-RFN` for
+Liberation (its license reserves the font names Liberation, Arimo, Tinos, and Cousine) and `OFL-1.1-no-RFN` for the four
+Noto packages (their license texts reserve no font name).
+
 ## Folder Layout
 
 The source code folder structure mirrors the software structure organization, with file paths and descriptions as

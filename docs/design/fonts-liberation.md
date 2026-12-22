@@ -75,10 +75,12 @@ N/A - the package is passive data with no safety-critical functionality requirin
 - **Unmodified fonts**: the embedded files are byte-identical to the upstream release; their SHA-256 checksums are in
   the provenance document and are verified by tests
 - **License compliance**: the SIL Open Font License 1.1 requires the license text to accompany redistributed fonts; the
-  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1`; the fonts state the
-  Reserved Font Names Liberation, Arimo, Tinos, and Cousine, which do not restrict unmodified redistribution
+  collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1-RFN`, because the license
+  reserves font names: the fonts state the Reserved Font Names Liberation, Arimo, Tinos, and Cousine, which do not
+  restrict unmodified redistribution
 - **Single embedding**: the package targets `netstandard2.0` only, so that the 4.4 MB of fonts are embedded once and not
-  once per target framework; it runs on every runtime that supports .NET Standard 2.0
+  once per target framework (five target frameworks would multiply the package from about 2.5 MB to about 12 MB); it
+  runs on every runtime that supports .NET Standard 2.0
 - **No loose fonts**: the fonts exist only inside the assembly; the package contains no `.ttf` file
 - **Compliance**: All functionality must be traceable to requirements
 - **Quality**: Zero warnings, full test coverage, complete documentation

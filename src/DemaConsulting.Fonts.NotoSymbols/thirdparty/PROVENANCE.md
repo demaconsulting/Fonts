@@ -18,8 +18,8 @@ repository skip the vendored files.
 - **Retrieved**: 2026-12-21 (the file is byte-identical to the archive entry and to the copy that CanvasNet 0.3.0
   bundles)
 - **Modification**: none; the file is the unmodified upstream file
-- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1`. Copyright 2022 The Noto
-  Project Authors (<https://github.com/notofonts/symbols>); the font states no Reserved Font Name.
+- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1-no-RFN`. Copyright 2022 The
+  Noto Project Authors (<https://github.com/notofonts/symbols>); the font states no Reserved Font Name.
 
 ## Noto Sans Symbols 2 Regular 2.008
 
@@ -36,8 +36,8 @@ repository skip the vendored files.
 - **Retrieved**: 2026-12-21 (the file is byte-identical to the archive entry and to the copy that CanvasNet 0.3.0
   bundles)
 - **Modification**: none; the file is the unmodified upstream file
-- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1`. Copyright 2022 The Noto
-  Project Authors (<https://github.com/notofonts/symbols>); the font states no Reserved Font Name.
+- **License**: SIL Open Font License, Version 1.1 (`OFL.txt`), SPDX identifier `OFL-1.1-no-RFN`. Copyright 2022 The
+  Noto Project Authors (<https://github.com/notofonts/symbols>); the font states no Reserved Font Name.
 
 ## License text
 

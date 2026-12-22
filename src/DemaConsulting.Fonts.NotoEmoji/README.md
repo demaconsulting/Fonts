@@ -42,7 +42,7 @@ map the Latin alphabet, and it does not map the plain check marks and crosses U+
 ## Fonts and License
 
 - **Version**: Noto Emoji 3.006, monochrome (unmodified; the static file that Google Fonts publishes for the family)
-- **License**: SIL Open Font License 1.1 (`OFL-1.1`), without a Reserved Font Name. The package contains
+- **License**: SIL Open Font License 1.1 (`OFL-1.1-no-RFN`), without a Reserved Font Name. The package contains
   `licenses/thirdparty/OFL.txt` and `licenses/thirdparty/PROVENANCE.md` (source, version, and SHA-256 of the file);
   redistribution requires the license text.
 

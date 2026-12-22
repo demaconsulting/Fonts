@@ -172,6 +172,32 @@ public class FontFaceTests
     }
 
     /// <summary>
+    ///     Validates that ReadAllBytes returns exactly the bytes of Open, with the length of Length and the digest of Sha256.
+    /// </summary>
+    [Fact]
+    public void FontFace_ReadAllBytes_ValidResource_MatchesOpenLengthAndSha256()
+    {
+        // Arrange
+        var face = SampleFonts.CreateRegular();
+
+        // Act: read the bytes, the stream content, and hash the bytes
+        var bytes = face.ReadAllBytes();
+        using var stream = face.Open();
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var digest = string.Concat(sha256.ComputeHash(bytes)
+            .Select(value => value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)));
+
+        // Assert: same content as Open, the reported length, and the reported checksum; two reads are distinct arrays
+        Assert.Multiple(
+            () => Assert.Equal(buffer.ToArray(), bytes),
+            () => Assert.Equal(face.Length, bytes.LongLength),
+            () => Assert.Equal(face.Sha256, digest),
+            () => Assert.NotSame(bytes, face.ReadAllBytes()));
+    }
+
+    /// <summary>
     ///     Validates that concurrent first access to the cached values yields the same results on every thread.
     /// </summary>
     [Fact]

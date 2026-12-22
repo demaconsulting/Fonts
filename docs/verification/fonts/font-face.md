@@ -79,6 +79,13 @@ lowercase form.
 
 Reads the bytes twice, corrupts the first array, and asserts that the second equals the embedded content.
 
+#### Fonts-FontFace-ReadAllBytes: Matches Open, Length, And Digest
+
+**Test**: `FontFace_ReadAllBytes_ValidResource_MatchesOpenLengthAndSha256`
+
+Reads the bytes and the content of an `Open` stream and asserts that they are equal, that the array length equals
+`Length`, that the SHA-256 of the array equals `Sha256`, and that a second call returns a different array object.
+
 #### Fonts-FontFace-ThreadSafe: Concurrent Access
 
 **Test**: `FontFace_Sha256_ConcurrentAccess_ReturnsSameValueOnEveryThread`
@@ -88,5 +95,5 @@ values.
 
 ### Acceptance Criteria
 
-A unit test run passes when all ten scenarios above pass without error or unexpected exception; any unexpected exception
-type or wrong return value constitutes a failure.
+A unit test run passes when all eleven scenarios above pass without error or unexpected exception; any unexpected
+exception type or wrong return value constitutes a failure.

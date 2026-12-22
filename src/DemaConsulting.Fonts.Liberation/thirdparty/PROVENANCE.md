@@ -18,7 +18,7 @@ skip the vendored files.
 - **Retrieved**: 2026-12-21 (the files are byte-identical to the archive content and to the copies that PrintMark and
   CanvasNet 0.3.0 bundle)
 - **Modification**: none; the files are the unmodified upstream files
-- **License**: SIL Open Font License, Version 1.1 (`liberation-fonts-2.1.5/LICENSE`), SPDX identifier `OFL-1.1`.
+- **License**: SIL Open Font License, Version 1.1 (`liberation-fonts-2.1.5/LICENSE`), SPDX identifier `OFL-1.1-RFN`.
   Digitized data copyright (c) 2010 Google Corporation with Reserved Font Names Arimo, Tinos and Cousine; copyright
   (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation. Because the fonts are not modified, the restriction on
   the use of the Reserved Font Names by modified versions does not apply.

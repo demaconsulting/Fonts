@@ -6,7 +6,8 @@ schema: sbommark-decoration/1
 # them in the SBOM, so that every consumer of the package inherits them through the embedded SBOM. The fonts have the
 # kind "data". The license text also ships as licenses/thirdparty/OFL.txt in the package.
 #
-# The license is the SIL Open Font License 1.1 (SPDX OFL-1.1); the fonts state no Reserved Font Name.
+# The license is the SIL Open Font License 1.1 without a Reserved Font Name (SPDX OFL-1.1-no-RFN); the fonts state no
+# Reserved Font Name.
 components:
   - id: noto-sans-symbols
     name: "Noto Sans Symbols"
@@ -23,8 +24,8 @@ components:
     description: >-
       The Noto Sans Symbols Regular TrueType font (NotoSansSymbols-Regular.ttf), unmodified from the
       NotoSansSymbols-v2.003 release, embedded as a resource. The font states no Reserved Font Name.
-    concluded-license: "OFL-1.1"
-    license: "OFL-1.1"
+    concluded-license: "OFL-1.1-no-RFN"
+    license: "OFL-1.1-no-RFN"
     dependencies-complete: true
   - id: noto-sans-symbols-2
     name: "Noto Sans Symbols 2"
@@ -41,15 +42,15 @@ components:
     description: >-
       The Noto Sans Symbols 2 Regular TrueType font (NotoSansSymbols2-Regular.ttf), unmodified from the
       NotoSansSymbols2-v2.008 release, embedded as a resource. The font states no Reserved Font Name.
-    concluded-license: "OFL-1.1"
-    license: "OFL-1.1"
+    concluded-license: "OFL-1.1-no-RFN"
+    license: "OFL-1.1-no-RFN"
     dependencies-complete: true
 overrides:
-  # The package: its declared license is the OFL-1.1 expression of its nuspec. The reviewed concluded license is the AND
-  # of the MIT license of the wrapper code (the repository LICENSE) and the SIL Open Font License of the fonts that the
-  # assembly embeds.
+  # The package: its declared license is the OFL-1.1-no-RFN expression of its nuspec. The reviewed concluded license
+  # is the AND of the MIT license of the wrapper code (the repository LICENSE) and the SIL Open Font License of the
+  # fonts that the assembly embeds.
   - match: {name: "DemaConsulting.Fonts.NotoSymbols"}
-    concluded-license: "MIT AND OFL-1.1"
+    concluded-license: "MIT AND OFL-1.1-no-RFN"
   # The core library that this package depends on is a first-party package of the same release with the license of its
   # own nuspec (MIT), not the license of this package.
   - match: {name: "DemaConsulting.Fonts"}

@@ -63,7 +63,7 @@ public class NotoSymbolsFontsTests
     }
 
     /// <summary>
-    ///     Validates that the file names are the upstream file names and the license identifier is OFL-1.1.
+    ///     Validates that the file names are the upstream file names and the license identifier is OFL-1.1-no-RFN.
     /// </summary>
     [Fact]
     public void NotoSymbolsFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames()
@@ -74,7 +74,7 @@ public class NotoSymbolsFontsTests
         // Act / Assert
         Assert.Multiple(
             () => Assert.Equal(ExpectedFaces.Select(face => face.FileName), faces.Select(face => face.FileName)),
-            () => Assert.All(faces, face => Assert.Equal("OFL-1.1", face.License)),
+            () => Assert.All(faces, face => Assert.Equal("OFL-1.1-no-RFN", face.License)),
             () => Assert.Equal("Noto Sans Symbols", NotoSymbolsFonts.SymbolsFamily),
             () => Assert.Equal("Noto Sans Symbols 2", NotoSymbolsFonts.Symbols2Family));
     }

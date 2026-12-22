@@ -31,6 +31,6 @@ release archive checksum, and the checksum of every file). The project file embe
 provenance as manifest resources with fixed names, so loading never touches the file system or the installed fonts, and
 packs the license and the provenance as plain files under `licenses/`. The `NotoSymbolsFonts` unit wraps each font in a
 `FontFace` and both of them in a `FontCollection`; a face is immutable and shared. The embedded SBOM records the fonts
-as data components with the license `OFL-1.1` (`sbom-decoration.yaml`). Updating the fonts means replacing the files,
-updating the provenance document and the font table in `NotoSymbolsFonts.cs`, and re-running the verification tests
-(`test/OtsSoftwareTests/NotoSansSymbolsTests.cs`), which read the very files that ship.
+as data components with the license `OFL-1.1-no-RFN` (`sbom-decoration.yaml`). Updating the fonts means replacing the
+files, updating the provenance document and the font table in `NotoSymbolsFonts.cs`, and re-running the verification
+tests (`test/OtsSoftwareTests/NotoSansSymbolsTests.cs`), which read the very files that ship.

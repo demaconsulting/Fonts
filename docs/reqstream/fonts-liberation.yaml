@@ -99,8 +99,8 @@ sections:
       - id: Fonts-Liberation-Package
         title: >-
           The package shall embed the fonts in its single netstandard2.0 assembly, contain no loose font file, ship the
-          license, author list, and provenance as files under licenses/, declare the license expression OFL-1.1, and
-          depend on the core library of the same version.
+          license, author list, and provenance as files under licenses/, declare the license expression OFL-1.1-RFN,
+          and depend on the core library of the same version.
         tags: [system]
         justification: |
           Embedding the fonts once keeps the package small and independent of the target framework; the shipped license

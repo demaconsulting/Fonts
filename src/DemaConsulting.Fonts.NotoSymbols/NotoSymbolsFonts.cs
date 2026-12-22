@@ -17,7 +17,7 @@ namespace DemaConsulting.Fonts.NotoSymbols;
 ///         The two fonts cover different symbols, so a character has to be looked up across the collection: Noto Sans
 ///         Symbols 2 has the check marks (U+2713, U+2714, U+2717, U+2718), the warning sign (U+26A0), and the ballot
 ///         boxes (U+2610, U+2611, U+2612); Noto Sans Symbols does not have any of them. The fonts are licensed under
-///         the SIL Open Font License 1.1 (SPDX <c>OFL-1.1</c>), which requires the license text to accompany
+///         the SIL Open Font License 1.1 (SPDX <c>OFL-1.1-no-RFN</c>), which requires the license text to accompany
 ///         redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c> folder of the package.
 ///     </para>
 /// </remarks>
@@ -36,7 +36,7 @@ public static class NotoSymbolsFonts
     /// <summary>
     ///     The SPDX license identifier of the fonts.
     /// </summary>
-    private const string LicenseId = "OFL-1.1";
+    private const string LicenseId = "OFL-1.1-no-RFN";
 
     /// <summary>
     ///     The manifest resource name prefix of the embedded font files.

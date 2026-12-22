@@ -42,7 +42,7 @@ public class NotoEmojiFontsTests
     }
 
     /// <summary>
-    ///     Validates that the file name is the upstream file name and the license identifier is OFL-1.1.
+    ///     Validates that the file name is the upstream file name and the license identifier is OFL-1.1-no-RFN.
     /// </summary>
     [Fact]
     public void NotoEmojiFonts_NamedFace_FileNameAndLicense_AreUpstreamValues()
@@ -50,7 +50,7 @@ public class NotoEmojiFontsTests
         // Act / Assert
         Assert.Multiple(
             () => Assert.Equal(ExpectedFileName, NotoEmojiFonts.Regular.FileName),
-            () => Assert.Equal("OFL-1.1", NotoEmojiFonts.Regular.License),
+            () => Assert.Equal("OFL-1.1-no-RFN", NotoEmojiFonts.Regular.License),
             () => Assert.Equal("Noto Emoji", NotoEmojiFonts.Family));
     }
 

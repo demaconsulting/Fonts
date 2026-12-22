@@ -20,7 +20,7 @@ that consumers never need to know resource names.
 | `Collection` | `FontCollection` (static) | Both faces; named "Noto Symbols Fonts" |
 | `SymbolsFamily`, `Symbols2Family` | `const string` | The two family names |
 | `FontResourcePrefix` | `const string` (private) | `DemaConsulting.Fonts.NotoSymbols.Fonts.` |
-| `LicenseId` | `const string` (private) | `OFL-1.1` |
+| `LicenseId` | `const string` (private) | `OFL-1.1-no-RFN` |
 
 Resource names: each font is `DemaConsulting.Fonts.NotoSymbols.Fonts.<file name>`; the license text is
 `DemaConsulting.Fonts.NotoSymbols.License.txt` and the provenance document is

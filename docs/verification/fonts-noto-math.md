@@ -85,7 +85,7 @@ Asserts on the `DemaConsulting.Fonts.NotoMath` `.nupkg` archive that the `netsta
 as the font (it is embedded), that it is the only assembly, that the archive contains no `.ttf` or `.otf` file, that
 `licenses/` holds exactly the license and the provenance document with the expected content, that the top-level files
 are the nuspec, the content types, the icon, and the README, and that the nuspec declares the license expression
-`OFL-1.1` and the dependency on `DemaConsulting.Fonts`.
+`OFL-1.1-no-RFN` and the dependency on `DemaConsulting.Fonts`.
 
 ## Acceptance Criteria
 

@@ -37,8 +37,8 @@ Asserts that the family of the named face equals "Noto Emoji" and that the face 
 
 **Test**: `NotoEmojiFonts_NamedFace_FileNameAndLicense_AreUpstreamValues`
 
-Asserts that the file name is the upstream file name, that the license identifier is `OFL-1.1`, and that the family
-constant has the documented value.
+Asserts that the file name is the upstream file name, that the license identifier is `OFL-1.1-no-RFN`, and that the
+family constant has the documented value.
 
 #### Fonts-NotoEmojiFonts-NamedFaces: Find Returns the Named Face
 

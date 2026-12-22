@@ -13,7 +13,8 @@ sections:
           - id: Fonts-NotoMathFonts-Faces
             title: >-
               The NotoMathFonts class shall provide a collection of one face, Noto Sans Math, whose family, bold flag,
-              italic flag, file name, and license identifier (OFL-1.1) are those of the font file that the face names.
+              italic flag, file name, and license identifier (OFL-1.1-no-RFN) are those of the font file that the face
+              names.
             justification: |
               The table that maps the embedded font file to its family and style is the heart of the package; a wrong
               row would hand out the wrong font.

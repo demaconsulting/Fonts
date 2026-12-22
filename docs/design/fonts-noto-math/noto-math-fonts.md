@@ -19,7 +19,7 @@ need to know resource names.
 | `Collection` | `FontCollection` (static) | The face; named "Noto Math Fonts" |
 | `MathFamily` | `const string` | The family name |
 | `FontResourcePrefix` | `const string` (private) | `DemaConsulting.Fonts.NotoMath.Fonts.` |
-| `LicenseId` | `const string` (private) | `OFL-1.1` |
+| `LicenseId` | `const string` (private) | `OFL-1.1-no-RFN` |
 
 Resource names: the font is `DemaConsulting.Fonts.NotoMath.Fonts.<file name>`; the license text is
 `DemaConsulting.Fonts.NotoMath.License.txt` and the provenance document is

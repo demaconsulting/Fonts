@@ -50,11 +50,11 @@ All packages share one version, so a font package always depends on the core pac
 | Package | Contents | License |
 | --- | --- | --- |
 | [DemaConsulting.Fonts][core] | Core API (`FontFace`, `FontCollection`); no font data | MIT |
-| [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math (Regular; version 3.000) | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular (version 2.015, instanced from variable font) | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji, monochrome (version 3.006) | OFL-1.1 |
+| [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1-RFN |
+| [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math (Regular; version 3.000) | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji, monochrome (version 3.006) | OFL-1.1-no-RFN |
 
 The packages stay pure data with a minimal API: they give you the font files and their license and provenance. Choosing
 a fallback font for a missing character, shaping text, and measuring glyphs stay in the consuming library.
@@ -132,8 +132,9 @@ standards, and the pull request process.
 ## License
 
 Copyright (c) DEMA Consulting. The code of this repository is licensed under the MIT License. See
-[LICENSE][link-license] for details. The fonts are licensed under the SIL Open Font License 1.1 (SPDX `OFL-1.1`); each
-font package ships its license text and a provenance document.
+[LICENSE][link-license] for details. The fonts are licensed under the SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for
+Liberation, which reserves its font names, and `OFL-1.1-no-RFN` for the Noto fonts); each font package ships its
+license text and a provenance document.
 
 By contributing to this project, you agree that your contributions will be licensed under the MIT License.
 

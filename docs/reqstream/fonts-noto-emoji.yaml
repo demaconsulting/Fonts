@@ -109,8 +109,8 @@ sections:
       - id: Fonts-NotoEmoji-Package
         title: >-
           The package shall embed the font in its single netstandard2.0 assembly, contain no loose font file, ship the
-          license and provenance as files under licenses/, declare the license expression OFL-1.1, and depend on the
-          core library of the same version.
+          license and provenance as files under licenses/, declare the license expression OFL-1.1-no-RFN, and depend
+          on the core library of the same version.
         tags: [system]
         justification: |
           Embedding the font once keeps the package small and independent of the target framework; the shipped license

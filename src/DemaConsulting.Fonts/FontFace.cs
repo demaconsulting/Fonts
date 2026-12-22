@@ -161,6 +161,12 @@ public sealed class FontFace
     /// </summary>
     /// <returns>A new array that holds the font file; the caller may modify it freely.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the embedded font resource does not exist.</exception>
+    /// <remarks>
+    ///     The array holds exactly the bytes that <see cref="Open"/> streams, so its length equals
+    ///     <see cref="Length"/> and its SHA-256 checksum equals <see cref="Sha256"/>. Every call reads the resource
+    ///     again and returns a new array, so a caller that changes the array does not affect later callers; the whole
+    ///     font is held in memory, so prefer <see cref="Open"/> to read a large font incrementally.
+    /// </remarks>
     public byte[] ReadAllBytes()
     {
         // Copy through a memory stream so the result does not depend on the stream type of the assembly resource

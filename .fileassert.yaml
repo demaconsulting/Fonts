@@ -216,13 +216,14 @@ tests:
                 - contains: "CycloneDX"
                 - contains: "pkg:nuget/DemaConsulting.Fonts.Liberation@"
                 - contains: "Liberation Fonts"
-                - contains: "OFL-1.1"
+                - contains: "OFL-1.1-RFN"
             - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
               min: 1
               max: 1
               text:
                 - contains: "SPDX-2.3"
                 - contains: "DemaConsulting.Fonts.Liberation"
+                - contains: "MIT AND OFL-1.1-RFN"
       - pattern: "src/DemaConsulting.Fonts.NotoEmoji/bin/Release/DemaConsulting.Fonts.NotoEmoji.*.nupkg"
         count: 1
         zip:
@@ -234,13 +235,14 @@ tests:
                 - contains: "CycloneDX"
                 - contains: "pkg:nuget/DemaConsulting.Fonts.NotoEmoji@"
                 - contains: "Noto Emoji"
-                - contains: "OFL-1.1"
+                - contains: "OFL-1.1-no-RFN"
             - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
               min: 1
               max: 1
               text:
                 - contains: "SPDX-2.3"
                 - contains: "DemaConsulting.Fonts.NotoEmoji"
+                - contains: "MIT AND OFL-1.1-no-RFN"
       - pattern: "src/DemaConsulting.Fonts.NotoMath/bin/Release/DemaConsulting.Fonts.NotoMath.*.nupkg"
         count: 1
         zip:
@@ -252,13 +254,14 @@ tests:
                 - contains: "CycloneDX"
                 - contains: "pkg:nuget/DemaConsulting.Fonts.NotoMath@"
                 - contains: "Noto Sans Math"
-                - contains: "OFL-1.1"
+                - contains: "OFL-1.1-no-RFN"
             - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
               min: 1
               max: 1
               text:
                 - contains: "SPDX-2.3"
                 - contains: "DemaConsulting.Fonts.NotoMath"
+                - contains: "MIT AND OFL-1.1-no-RFN"
       - pattern: "src/DemaConsulting.Fonts.NotoSans/bin/Release/DemaConsulting.Fonts.NotoSans.*.nupkg"
         count: 1
         zip:
@@ -270,13 +273,14 @@ tests:
                 - contains: "CycloneDX"
                 - contains: "pkg:nuget/DemaConsulting.Fonts.NotoSans@"
                 - contains: "Noto Sans"
-                - contains: "OFL-1.1"
+                - contains: "OFL-1.1-no-RFN"
             - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
               min: 1
               max: 1
               text:
                 - contains: "SPDX-2.3"
                 - contains: "DemaConsulting.Fonts.NotoSans"
+                - contains: "MIT AND OFL-1.1-no-RFN"
       - pattern: "src/DemaConsulting.Fonts.NotoSymbols/bin/Release/DemaConsulting.Fonts.NotoSymbols.*.nupkg"
         count: 1
         zip:
@@ -288,13 +292,14 @@ tests:
                 - contains: "CycloneDX"
                 - contains: "pkg:nuget/DemaConsulting.Fonts.NotoSymbols@"
                 - contains: "Noto Sans Symbols"
-                - contains: "OFL-1.1"
+                - contains: "OFL-1.1-no-RFN"
             - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
               min: 1
               max: 1
               text:
                 - contains: "SPDX-2.3"
                 - contains: "DemaConsulting.Fonts.NotoSymbols"
+                - contains: "MIT AND OFL-1.1-no-RFN"
   # --- PACKAGE CONTENTS ---
   # One test per package: what the package must contain and what it must not. The fonts are embedded in the assembly,
   # so the assembly must be as large as the fonts (proof that they are inside) and there must be no loose font file.
@@ -398,7 +403,7 @@ tests:
             - pattern: "DemaConsulting.Fonts.Liberation.nuspec"
               count: 1
               text:
-                - contains: '<license type="expression">OFL-1.1</license>'
+                - contains: '<license type="expression">OFL-1.1-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.Liberation</id>"
                 - contains: '<dependency id="DemaConsulting.Fonts" version='
             - pattern: "README.md"
@@ -437,6 +442,9 @@ tests:
               count: 2
             - pattern: "licenses/thirdparty/OFL.txt"
               count: 1
+              # The upstream bytes with CRLF line endings (4423 bytes); a line-ending conversion would shrink the file
+              min-size: 4423
+              max-size: 4423
               text:
                 - contains: "SIL OPEN FONT LICENSE Version 1.1"
                 - contains: "Copyright 2013 Google LLC"
@@ -453,7 +461,7 @@ tests:
             - pattern: "DemaConsulting.Fonts.NotoEmoji.nuspec"
               count: 1
               text:
-                - contains: '<license type="expression">OFL-1.1</license>'
+                - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoEmoji</id>"
                 - contains: '<dependency id="DemaConsulting.Fonts" version='
             - pattern: "README.md"
@@ -508,7 +516,7 @@ tests:
             - pattern: "DemaConsulting.Fonts.NotoMath.nuspec"
               count: 1
               text:
-                - contains: '<license type="expression">OFL-1.1</license>'
+                - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoMath</id>"
                 - contains: '<dependency id="DemaConsulting.Fonts" version='
             - pattern: "README.md"
@@ -565,7 +573,7 @@ tests:
             - pattern: "DemaConsulting.Fonts.NotoSans.nuspec"
               count: 1
               text:
-                - contains: '<license type="expression">OFL-1.1</license>'
+                - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoSans</id>"
                 - contains: '<dependency id="DemaConsulting.Fonts" version='
             - pattern: "README.md"
@@ -622,7 +630,7 @@ tests:
             - pattern: "DemaConsulting.Fonts.NotoSymbols.nuspec"
               count: 1
               text:
-                - contains: '<license type="expression">OFL-1.1</license>'
+                - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
                 - contains: "<id>DemaConsulting.Fonts.NotoSymbols</id>"
                 - contains: '<dependency id="DemaConsulting.Fonts" version='
             - pattern: "README.md"

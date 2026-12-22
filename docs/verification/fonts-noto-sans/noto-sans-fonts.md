@@ -37,8 +37,8 @@ Asserts that the family of the named face equals "Noto Sans" and that the face i
 
 **Test**: `NotoSansFonts_NamedFace_FileNameAndLicense_AreDocumentedValues`
 
-Asserts that the file name is the documented file name, that the license identifier is `OFL-1.1`, and that the family
-constant has the documented value.
+Asserts that the file name is the documented file name, that the license identifier is `OFL-1.1-no-RFN`, and that the
+family constant has the documented value.
 
 #### Fonts-NotoSansFonts-NamedFaces: Find Returns the Named Face
 

@@ -42,7 +42,7 @@ public class NotoMathFontsTests
     }
 
     /// <summary>
-    ///     Validates that the file name is the upstream file name and the license identifier is OFL-1.1.
+    ///     Validates that the file name is the upstream file name and the license identifier is OFL-1.1-no-RFN.
     /// </summary>
     [Fact]
     public void NotoMathFonts_NamedFace_FileNameAndLicense_AreUpstreamValues()
@@ -50,7 +50,7 @@ public class NotoMathFontsTests
         // Act / Assert
         Assert.Multiple(
             () => Assert.Equal(ExpectedFileName, NotoMathFonts.Math.FileName),
-            () => Assert.Equal("OFL-1.1", NotoMathFonts.Math.License),
+            () => Assert.Equal("OFL-1.1-no-RFN", NotoMathFonts.Math.License),
             () => Assert.Equal("Noto Sans Math", NotoMathFonts.MathFamily));
     }
 

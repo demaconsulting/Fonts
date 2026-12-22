@@ -38,8 +38,8 @@ italic.
 
 **Test**: `NotoSymbolsFonts_NamedFaces_FileNamesAndLicense_AreUpstreamNames`
 
-Asserts that the file names are the upstream file names, that every license identifier is `OFL-1.1`, and that the family
-constants have the documented values.
+Asserts that the file names are the upstream file names, that every license identifier is `OFL-1.1-no-RFN`, and that
+the family constants have the documented values.
 
 #### Fonts-NotoSymbolsFonts-NamedFaces: Find Returns the Named Face
 

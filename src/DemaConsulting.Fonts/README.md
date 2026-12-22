@@ -40,16 +40,17 @@ All packages share one version, so a font package always depends on the core pac
 | Package | Contents | License |
 | --- | --- | --- |
 | [DemaConsulting.Fonts][core] | Core API, no font data | MIT |
-| [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces) | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular | OFL-1.1 |
-| [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji (monochrome) Regular | OFL-1.1 |
+| [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces) | OFL-1.1-RFN |
+| [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji (monochrome) Regular | OFL-1.1-no-RFN |
 
 ## License
 
 The code of this package is licensed under the MIT License. The fonts of the font packages are licensed under the
-SIL Open Font License 1.1; each font package ships the license text and a provenance document.
+SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for Liberation, `OFL-1.1-no-RFN` for the Noto fonts); each font package
+ships the license text and a provenance document.
 
 [link-repo]: https://github.com/demaconsulting/Fonts
 [core]: https://www.nuget.org/packages/DemaConsulting.Fonts

@@ -15,8 +15,8 @@ namespace DemaConsulting.Fonts.NotoEmoji;
 ///     <para>
 ///         The font covers the emoji as single-color outlines (it has no color tables), for example the cross mark
 ///         (U+274C), the check mark button (U+2705), and the grinning face (U+1F600). It does not map the Latin
-///         alphabet. It is licensed under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1</c>), which requires the
-///         license text to accompany redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c>
+///         alphabet. It is licensed under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1-no-RFN</c>), which requires
+///         the license text to accompany redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c>
 ///         folder of the package.
 ///     </para>
 /// </remarks>
@@ -30,7 +30,7 @@ public static class NotoEmojiFonts
     /// <summary>
     ///     The SPDX license identifier of the font.
     /// </summary>
-    private const string LicenseId = "OFL-1.1";
+    private const string LicenseId = "OFL-1.1-no-RFN";
 
     /// <summary>
     ///     The manifest resource name prefix of the embedded font files.

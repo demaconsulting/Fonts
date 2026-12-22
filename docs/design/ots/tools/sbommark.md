@@ -32,7 +32,8 @@ so that a font package keeps the identity and version of the core library that i
 `SbomMarkDecorationFile`, which names the `sbom-decoration.yaml` of each project. The decoration file of the core
 library credits Simon Cropp as the supplier and manufacturer of the source-only Polyfill package, whose nuspec names
 only the package as its author. The decoration file of each font package records the embedded fonts as data
-components (supplier, source, copyright, and the license `OFL-1.1`), because the restore graph cannot show files
+components (supplier, source, copyright, and the license `OFL-1.1-RFN` or `OFL-1.1-no-RFN`), because the restore graph
+cannot show files
 that are compiled into the assembly, and concludes the license of the package. Because the projects build
 with `TreatWarningsAsErrors`, a generation or packaging warning fails the
 pack, and a failed pack deletes its package so that no package without SBOMs can be published. The third-party

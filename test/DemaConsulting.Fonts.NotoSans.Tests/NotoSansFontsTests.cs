@@ -42,7 +42,7 @@ public class NotoSansFontsTests
     }
 
     /// <summary>
-    ///     Validates that the file name is the documented file name and the license identifier is OFL-1.1.
+    ///     Validates that the file name is the documented file name and the license identifier is OFL-1.1-no-RFN.
     /// </summary>
     [Fact]
     public void NotoSansFonts_NamedFace_FileNameAndLicense_AreDocumentedValues()
@@ -50,7 +50,7 @@ public class NotoSansFontsTests
         // Act / Assert
         Assert.Multiple(
             () => Assert.Equal(ExpectedFileName, NotoSansFonts.Regular.FileName),
-            () => Assert.Equal("OFL-1.1", NotoSansFonts.Regular.License),
+            () => Assert.Equal("OFL-1.1-no-RFN", NotoSansFonts.Regular.License),
             () => Assert.Equal("Noto Sans", NotoSansFonts.Family));
     }
 

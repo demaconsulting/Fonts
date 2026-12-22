@@ -13,8 +13,8 @@ sections:
           - id: Fonts-NotoSymbolsFonts-Faces
             title: >-
               The NotoSymbolsFonts class shall provide a collection of two faces, in the order Noto Sans Symbols, Noto
-              Sans Symbols 2, whose family, bold flag, italic flag, file name, and license identifier (OFL-1.1) are
-              those of the font file that the face names.
+              Sans Symbols 2, whose family, bold flag, italic flag, file name, and license identifier (OFL-1.1-no-RFN)
+              are those of the font file that the face names.
             justification: |
               The table that maps each embedded font file to its family and style is the heart of the package; a wrong
               row would hand out the wrong font.

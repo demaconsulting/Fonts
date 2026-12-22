@@ -9,7 +9,7 @@
     <PackageId>DemaConsulting.Fonts.NotoSans</PackageId>
     <Title>Fonts: Noto Sans</Title>
     <Description>The Noto Sans Regular font (version 2.015) as an embedded TrueType resource, with the license text and a provenance document. The file is a static instance of the upstream variable font (weight 400, width 100), otherwise unmodified; the provenance document records the derivation.</Description>
-    <PackageLicenseExpression>OFL-1.1</PackageLicenseExpression>
+    <PackageLicenseExpression>OFL-1.1-no-RFN</PackageLicenseExpression>
     <PackageTags>fonts;font;noto;noto-sans;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
 
     <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->

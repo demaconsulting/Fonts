@@ -38,6 +38,7 @@ sections:
               callers receive.
             tests:
               - FontFace_ReadAllBytes_ValidResource_ReturnsFreshCopyOfResourceBytes
+              - FontFace_ReadAllBytes_ValidResource_MatchesOpenLengthAndSha256
 
           - id: Fonts-FontFace-Length
             title: The FontFace class shall report the length in bytes of the embedded font file.

@@ -102,8 +102,10 @@ measures (IEC 62304 §5.3.3).
 ### Platform Support
 
 The library targets the following frameworks, enabling broad compatibility across modern .NET runtimes and legacy
-environments. The font packages target `netstandard2.0` only, so that each font is embedded once; this library is
-what they all depend on.
+environments. The font packages target `netstandard2.0` only. A font is embedded in the assembly of every target
+framework, so a package with five target frameworks would carry each font five times (the Liberation package would grow
+from about 2.5 MB to about 12 MB). Every supported framework (.NET Framework 4.8.1 and .NET 8 to 11) can use a
+`netstandard2.0` assembly, so one embedding serves all consumers; this library is what they all depend on.
 
 | Target Framework | Runtime / Environment |
 | --- | --- |

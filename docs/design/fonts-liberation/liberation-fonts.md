@@ -21,7 +21,7 @@ that consumers never need to know resource names.
 | `Collection` | `FontCollection` (static) | All 12 faces; named "Liberation Fonts" |
 | `SansFamily`, `SerifFamily`, `MonoFamily` | `const string` | The three family names |
 | `FontResourcePrefix` | `const string` (private) | `DemaConsulting.Fonts.Liberation.Fonts.` |
-| `LicenseId` | `const string` (private) | `OFL-1.1` |
+| `LicenseId` | `const string` (private) | `OFL-1.1-RFN` |
 
 Resource names: each font is `DemaConsulting.Fonts.Liberation.Fonts.<file name>`; the license text is
 `DemaConsulting.Fonts.Liberation.License.txt` and the provenance document is

@@ -15,9 +15,9 @@ namespace DemaConsulting.Fonts.Liberation;
 ///     </para>
 ///     <para>
 ///         The fonts are metric-compatible with Arial (Sans), Times New Roman (Serif), and Courier New (Mono). They
-///         are licensed under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1</c>), which requires the license text to
-///         accompany redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c> folder of the
-///         package.
+///         are licensed under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1-RFN</c>), which requires the license
+///         text to accompany redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c> folder of
+///         the package.
 ///     </para>
 /// </remarks>
 public static class LiberationFonts
@@ -40,7 +40,7 @@ public static class LiberationFonts
     /// <summary>
     ///     The SPDX license identifier of the fonts.
     /// </summary>
-    private const string LicenseId = "OFL-1.1";
+    private const string LicenseId = "OFL-1.1-RFN";
 
     /// <summary>
     ///     The manifest resource name prefix of the embedded font files.

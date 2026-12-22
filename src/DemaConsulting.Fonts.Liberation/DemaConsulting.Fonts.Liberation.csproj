@@ -9,7 +9,7 @@
     <PackageId>DemaConsulting.Fonts.Liberation</PackageId>
     <Title>Fonts: Liberation</Title>
     <Description>The Liberation Sans, Liberation Serif and Liberation Mono fonts (version 2.1.5; Regular, Bold, Italic and Bold Italic of each, 12 TrueType faces) as unmodified embedded resources, with the license text and a provenance document. Metric-compatible with Arial, Times New Roman and Courier New.</Description>
-    <PackageLicenseExpression>OFL-1.1</PackageLicenseExpression>
+    <PackageLicenseExpression>OFL-1.1-RFN</PackageLicenseExpression>
     <PackageTags>fonts;font;liberation;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
 
     <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
