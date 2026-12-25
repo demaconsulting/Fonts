@@ -12,8 +12,8 @@ dotnet add package DemaConsulting.Fonts.Montserrat
 
 Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 10 and 11) and depends on `DemaConsulting.Fonts`. It
 targets .NET Standard 2.0 only, on purpose: the fonts are embedded in the assembly, so every additional target framework
-would embed another copy and multiply the package size (about 0.8 MB now, about 2.5 MB with the three target frameworks
-of the core package).
+would embed another copy and multiply the package size (the six fonts are 1.7 MB per target framework, so 5.1 MB with
+the three target frameworks of the core package; as a compressed package that is about 0.8 MB now and about 2.5 MB).
 
 ## Getting Started
 

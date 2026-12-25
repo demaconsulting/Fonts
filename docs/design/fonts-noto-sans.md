@@ -80,8 +80,9 @@ N/A - the package is passive data with no safety-critical functionality requirin
 - **License compliance**: the SIL Open Font License 1.1 requires the license text to accompany redistributed fonts; the
   collection returns it and the package ships it under `licenses/`. SPDX identifier `OFL-1.1-no-RFN`; the fonts state
   no Reserved Font Name
-- **Single embedding**: the package targets `netstandard2.0` only, so that the 3.4 MB of fonts are embedded once and
-  not once per target framework; it runs on every runtime that supports .NET Standard 2.0
+- **Single embedding**: the package targets `netstandard2.0` only, so that the 3.4 MB of fonts (3,362,356 bytes; the
+  compressed package is about 1.7 MB) are embedded once and not once per target framework (three target frameworks
+  would embed 10.1 MB); it runs on every runtime that supports .NET Standard 2.0
 - **No loose fonts**: the fonts exist only inside the assembly; the package contains no `.ttf` file
 - **Compliance**: All functionality must be traceable to requirements
 - **Quality**: Zero warnings, full test coverage, complete documentation
