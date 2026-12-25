@@ -82,9 +82,9 @@ public class FontFaceDifferentialTests
             Directory.Delete(directory, true);
         }
 
-        // Assert: nothing differs, and there were 17 fonts to compare
+        // Assert: nothing differs, and there were 26 fonts to compare
         Assert.True(mismatches.Count == 0, Describe(mismatches));
-        Assert.Equal(17, BundledFontData.Faces.Count);
+        Assert.Equal(26, BundledFontData.Faces.Count);
     }
 
     /// <summary>
@@ -117,7 +117,9 @@ public class FontFaceDifferentialTests
         FontFace declared, TrueTypeReader oracle, string source, FontFace face, List<string> mismatches)
     {
         var name = declared.FileName + " (" + source + ")";
-        Check(mismatches, name, "SubfamilyName", oracle.StyleName ?? string.Empty, face.SubfamilyName);
+        // The library prefers the typographic subfamily (name ID 17) to the legacy one (name ID 2), as Montserrat Light
+        // and ExtraBold need: their name ID 2 is "Regular" and name ID 17 is "Light" and "ExtraBold"
+        Check(mismatches, name, "SubfamilyName", oracle.GetName(17) ?? oracle.StyleName ?? string.Empty, face.SubfamilyName);
         Check(mismatches, name, "WeightClass", oracle.WeightClass, face.WeightClass);
         Check(mismatches, name, "FsType", oracle.EmbeddingFlags, (int)face.FsType);
         Check(mismatches, name, "IsEmbeddable", (oracle.EmbeddingFlags & 0x0200) == 0 && !((oracle.EmbeddingFlags & 0x0002) != 0 && (oracle.EmbeddingFlags & 0x000C) == 0), face.IsEmbeddable);

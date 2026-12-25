@@ -61,7 +61,7 @@ tests:
                 - contains: "[Covers(int codePoint)](FontFace/Covers.md)"
                 - contains: "public sealed class FontFace : IEquatable<FontFace>"
                 - contains: "[WithFamily(string family)](FontFace/WithFamily.md)"
-                - contains: "[WithStyle(bool bold, bool italic)](FontFace/WithStyle.md)"
+                - contains: "[WithStyle (2 overloads)](FontFace/WithStyle.md)"
                 - contains: "[OriginalFamily](FontFace/OriginalFamily.md)"
                 - contains: "[Equals (2 overloads)](FontFace/Equals.md)"
             - pattern: "api/DemaConsulting.Fonts/FontCollection.md"
@@ -177,6 +177,29 @@ tests:
               max: 1
               text:
                 - contains: "public static class LiberationFonts"
+            - pattern: "api/**/*.md"
+              min: 5
+      - pattern: "src/DemaConsulting.Fonts.Montserrat/bin/Release/DemaConsulting.Fonts.Montserrat.*.nupkg"
+        count: 1
+        zip:
+          files:
+            - pattern: "api/api.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "DemaConsulting.Fonts.Montserrat"
+                - contains: "dotnet add package DemaConsulting.Fonts.Montserrat"
+                - contains: "Where to start:"
+            - pattern: "api/DemaConsulting.Fonts.Montserrat.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "[MontserratFonts](DemaConsulting.Fonts.Montserrat/MontserratFonts.md)"
+            - pattern: "api/DemaConsulting.Fonts.Montserrat/MontserratFonts.md"
+              min: 1
+              max: 1
+              text:
+                - contains: "public static class MontserratFonts"
             - pattern: "api/**/*.md"
               min: 5
       - pattern: "src/DemaConsulting.Fonts.NotoEmoji/bin/Release/DemaConsulting.Fonts.NotoEmoji.*.nupkg"
@@ -318,6 +341,26 @@ tests:
                 - contains: "SPDX-2.3"
                 - contains: "DemaConsulting.Fonts.Liberation"
                 - contains: "MIT AND OFL-1.1-RFN"
+      - pattern: "src/DemaConsulting.Fonts.Montserrat/bin/Release/DemaConsulting.Fonts.Montserrat.*.nupkg"
+        count: 1
+        zip:
+          files:
+            - pattern: "_manifest/cyclonedx_1.6/manifest.cdx.json"
+              min: 1
+              max: 1
+              text:
+                - contains: "CycloneDX"
+                - contains: "pkg:nuget/DemaConsulting.Fonts.Montserrat@"
+                - contains: "Montserrat"
+                - contains: "OFL-1.1-no-RFN"
+            - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
+              min: 1
+              max: 1
+              text:
+                - contains: "SPDX-2.3"
+                - contains: "DemaConsulting.Fonts.Montserrat"
+                - contains: "MIT AND OFL-1.1-no-RFN"
+
       - pattern: "src/DemaConsulting.Fonts.NotoEmoji/bin/Release/DemaConsulting.Fonts.NotoEmoji.*.nupkg"
         count: 1
         zip:
@@ -514,6 +557,79 @@ tests:
             - pattern: "_manifest/**"
               count: 2
 
+  - name: FontsMontserratPackage_NuGetPackageContents
+    description: "The DemaConsulting.Fonts.Montserrat package embeds the 6 fonts and ships the license and the
+      provenance"
+    tags: [package]
+    files:
+      - pattern: "src/DemaConsulting.Fonts.Montserrat/bin/Release/DemaConsulting.Fonts.Montserrat.*.nupkg"
+        count: 1
+        zip:
+          files:
+            # The one assembly (netstandard2.0 only) and its XML documentation, and nothing else in lib/
+            - pattern: "lib/**"
+              count: 2
+            # The assembly holds the six fonts (1,697,752 bytes), so it must be at least that large
+            - pattern: "lib/netstandard2.0/DemaConsulting.Fonts.Montserrat.dll"
+              count: 1
+              min-size: 1690000
+            # The fonts are only inside the assembly; there is no loose copy
+            - pattern: "**/*.ttf"
+              count: 0
+            - pattern: "**/*.otf"
+              count: 0
+            # The license and the provenance, and nothing else in licenses/
+            - pattern: "licenses/**"
+              count: 2
+            - pattern: "licenses/thirdparty/OFL.txt"
+              count: 1
+              # The upstream bytes (4392 bytes); any edit of the license changes the size
+              min-size: 4392
+              max-size: 4392
+              text:
+                - contains: "SIL OPEN FONT LICENSE Version 1.1"
+                - contains: "Copyright 2011 The Montserrat Project Authors
+                    (https://github.com/JulietaUla/Montserrat)"
+            - pattern: "licenses/thirdparty/PROVENANCE.md"
+              count: 1
+              text:
+                - contains: "Montserrat 7.222 (unmodified upstream static files)"
+                - contains: "5dae7a4ef9c0bf9fe48dc54fd1076eefaa0a8c7e"
+                - contains: "fonts/ttf"
+                - contains:
+                    "558059a690df85c773135e5f58582897238d595cdec7f86765e6db10df368937  Montserrat-Light.ttf"
+                - contains:
+                    "6eabd0fb8e3066b6155bac338ef5a6c35b9963ab3f39be7c67edc4a99d870699  Montserrat-Regular.ttf"
+                - contains:
+                    "4e6d93bc38122c371acb8dc0dbefbf2649c235191e1be136bb5720546d719808  Montserrat-Bold.ttf"
+                - contains:
+                    "1b364c3400bf7b1cc2c47a25dd0d3edd8331da451412aa5539080f78f8f70b63  Montserrat-ExtraBold.ttf"
+                - contains:
+                    "928e6fc816a1502dc21514f38ae5f9e6d59ca6a857fa96eeb1e63756aa3e6233  Montserrat-Italic.ttf"
+                - contains:
+                    "9a2f1e3179e3a9254cb09c0cb2f7fccab0ad00863ddcb5cb5abf89c036125dda  Montserrat-BoldItalic.ttf"
+            # Top-level files: the nuspec, the content types, the icon, and the README
+            - pattern: "*"
+              count: 4
+            - pattern: "DemaConsulting.Fonts.Montserrat.nuspec"
+              count: 1
+              text:
+                - contains: '<license type="expression">OFL-1.1-no-RFN</license>'
+                - contains: "<id>DemaConsulting.Fonts.Montserrat</id>"
+                # The dependency on the core library is exactly the version of the package itself (the back reference
+                # \1 is the package version)
+                - matches: '(?s)<version>([^<]+)</version>.*<dependency id="DemaConsulting\.Fonts" version="\1"'
+            - pattern: "README.md"
+              count: 1
+              text:
+                - contains: "DemaConsulting.Fonts.Montserrat"
+            - pattern: "Icon.png"
+              count: 1
+            - pattern: "package/**"
+              count: 1
+            - pattern: "_manifest/**"
+              count: 2
+
   - name: FontsNotoEmojiPackage_NuGetPackageContents
     description: "The DemaConsulting.Fonts.NotoEmoji package embeds the font and ships the license and the provenance"
     tags: [package]
@@ -635,7 +751,7 @@ tests:
               count: 2
 
   - name: FontsNotoSansPackage_NuGetPackageContents
-    description: "The DemaConsulting.Fonts.NotoSans package embeds the font and ships the license and the provenance"
+    description: "The DemaConsulting.Fonts.NotoSans package embeds the 4 fonts and ships the license and the provenance"
     tags: [package]
     files:
       - pattern: "src/DemaConsulting.Fonts.NotoSans/bin/Release/DemaConsulting.Fonts.NotoSans.*.nupkg"
@@ -645,11 +761,11 @@ tests:
             # The one assembly (netstandard2.0 only) and its XML documentation, and nothing else in lib/
             - pattern: "lib/**"
               count: 2
-            # The assembly holds the font (646,160 bytes), so it must be at least that large
+            # The assembly holds the four fonts (3,362,356 bytes), so it must be at least that large
             - pattern: "lib/netstandard2.0/DemaConsulting.Fonts.NotoSans.dll"
               count: 1
-              min-size: 640000
-            # The font is only inside the assembly; there is no loose copy
+              min-size: 3360000
+            # The fonts are only inside the assembly; there is no loose copy
             - pattern: "**/*.ttf"
               count: 0
             - pattern: "**/*.otf"
@@ -669,11 +785,18 @@ tests:
             - pattern: "licenses/thirdparty/PROVENANCE.md"
               count: 1
               text:
-                - contains: "Noto Sans Regular 2.015 (a derived static instance)"
-                - contains: "fontTools.varLib.instancer"
-                - contains: "BFB7BB691513F12E734DC346C03A03F784912432D7E3FA8E56EFCF906FE86B3D"
+                - contains: "Noto Sans 2.015 (unmodified upstream static files)"
+                - contains: "NotoSans/full/ttf/"
+                - contains: "NotoSans-v2.015.zip"
+                - contains: "0C34DF072A3FA7EFBB7CBF34950E1F971A4447CFFE365D3A359E2D4089B958F5"
                 - contains:
-                    "a418a363d888a62fdee997e89cd0b237d911ec154be340ee75a5da2ca4e97ef7  NotoSans-Regular.ttf"
+                    "f5f552c8c5edb61fe6efb824baf4d4de47b1a8689ab4925ff43f7bd6a4ebece5  NotoSans-Regular.ttf"
+                - contains:
+                    "3a08a47daa00cade516425c15c57615aef2fd418ec9811a7b9f465088f92cc05  NotoSans-Bold.ttf"
+                - contains:
+                    "126522ae1bb9cd92120287fc47dfc74ef981e73931d93e52c565fb7e09b2d74a  NotoSans-Italic.ttf"
+                - contains:
+                    "2e34b41a4b9c234b1be7dff6d06cba18811ecb694b41350873edf0ec16a0f0fa  NotoSans-BoldItalic.ttf"
             # Top-level files: the nuspec, the content types, the icon, and the README
             - pattern: "*"
               count: 4
@@ -783,6 +906,7 @@ tests:
             - contains: "Polyfill"
             # The dependency report of each font package lists its fonts
             - contains: "Liberation Fonts"
+            - contains: "Montserrat"
             - contains: "Noto Emoji"
             - contains: "Noto Sans Math"
             - contains: "Noto Sans Symbols"
@@ -877,6 +1001,16 @@ tests:
     tags: [design]
     files:
       - pattern: "docs/design/generated/FontsLiberationView.svg"
+        count: 1
+        xml:
+          - query: "//*[local-name()='svg']"
+            count: 1
+
+  - name: SysML2Tools_FontsMontserratViewSvg
+    description: "Fonts Montserrat View diagram was rendered by SysML2Tools"
+    tags: [design]
+    files:
+      - pattern: "docs/design/generated/FontsMontserratView.svg"
         count: 1
         xml:
           - query: "//*[local-name()='svg']"

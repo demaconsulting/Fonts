@@ -183,7 +183,7 @@ internal static class FaceProbe
     }
 
     /// <summary>
-    ///     Checks <see cref="FontFace.WithFamily"/> and <see cref="FontFace.WithStyle"/>: they change only the family and
+    ///     Checks <see cref="FontFace.WithFamily"/> and <see cref="FontFace.WithStyle(bool, bool)"/>: they change only the family and
     ///     the style, in either order with the same result, and keep the data and the description of the font.
     /// </summary>
     /// <param name="face">The face.</param>

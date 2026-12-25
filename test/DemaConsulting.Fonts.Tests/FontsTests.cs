@@ -81,11 +81,16 @@ public class FontsTests
         // Arrange
         var collection = SampleFonts.CreateCollection();
 
-        // Act / Assert: exact style found, family case ignored, no synthesis of a missing style
+        // Act / Assert: exact style found, family case ignored, no synthesis of a missing style, and the same by weight
         Assert.Multiple(
             () => Assert.Same(collection.Faces[1], collection.Find("sample sans", true, false)),
             () => Assert.Null(collection.Find("Sample Sans", false, true)),
-            () => Assert.Null(collection.Find("Unknown", false, false)));
+            () => Assert.Null(collection.Find("Unknown", false, false)),
+            () => Assert.Same(collection.Faces[1], collection.Find("sample sans", 700, false)),
+            () => Assert.Same(collection.Faces[0], collection.Find("Sample Sans", 400, false)),
+            () => Assert.Null(collection.Find("Sample Sans", 300, false)),
+            () => Assert.Same(collection.Faces[2], collection.Find("Sample Sans", 700, true)),
+            () => Assert.Null(collection.Find("Sample Sans", 400, true)));
     }
 
     /// <summary>
@@ -535,5 +540,85 @@ public class FontsTests
             () => Assert.True(face.IsSameData(alias)),
             () => Assert.NotEqual(face, alias),
             () => Assert.Throws<ArgumentException>(() => alias.WithFamily(" ")));
+    }
+
+    /// <summary>
+    ///     Validates the selection by weight end to end: a theme family of four weights (made from the real Liberation Sans
+    ///     files and labeled by weight) is resolved for weights from 1 to 1000, the face that the matching order of CSS
+    ///     Fonts Level 4 gives is chosen, its weight is reported, and a bundled family is matched the same way.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_WeightSelection_ThemeFamily_ResolvesTheNearestWeight()
+    {
+        // Arrange: the theme faces light 300, regular 400, bold 700, and black 900, and a resolver over the bundled chain
+        FontFace Theme(FontFace font, int weight) => font.WithFamily("Theme").WithStyle(weight, false);
+        var faces = new[]
+        {
+            Theme(LiberationFonts.SansRegular, 300),
+            Theme(LiberationFonts.SansRegular, 400),
+            Theme(LiberationFonts.SansBold, 700),
+            Theme(LiberationFonts.SansBold, 900),
+        };
+        var chain = FontFallbackChain.CreateStandard(LiberationFonts.Collection);
+        var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = faces });
+
+        // Act / Assert: the weights between and beyond the faces follow the order of the CSS algorithm
+        foreach (var (requested, expected) in new[]
+        {
+            (1, 300), (200, 300), (300, 300), (399, 300), (400, 400), (500, 400), (600, 700), (700, 700), (800, 900),
+            (900, 900), (1000, 900),
+        })
+        {
+            var resolved = resolver.Resolve("Missing, Theme, serif", requested, false, out var failure);
+            Assert.Equal((expected, "Theme", FontSource.AdditionalFace), (resolved.Weight, resolved.Family, resolved.Source));
+            Assert.Null(failure);
+        }
+
+        // Assert: a bundled family has the weights 400 and 700 only, so 300 and 500 give Regular, 600 and 900 give Bold
+        Assert.Multiple(
+            () => Assert.Same(LiberationFonts.SansRegular, resolver.Resolve("Liberation Sans", 300, false, out _).Face),
+            () => Assert.Same(LiberationFonts.SansRegular, resolver.Resolve("Liberation Sans", 500, false, out _).Face),
+            () => Assert.Same(LiberationFonts.SansBold, resolver.Resolve("Liberation Sans", 600, false, out _).Face),
+            () => Assert.Same(LiberationFonts.SansBold, resolver.Resolve("Liberation Sans", 900, false, out _).Face),
+            () => Assert.Same(LiberationFonts.SerifBoldItalic, resolver.Resolve("serif", 800, true, out _).Face),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => resolver.Resolve("Theme", 0, false, out _)));
+    }
+
+    /// <summary>
+    ///     Validates that the calls that take a bold flag give the faces that the calls with the weights 700 and 400 give,
+    ///     for the twelve real Liberation faces in the collection, the chain, and the resolver: the existing callers keep
+    ///     their results.
+    /// </summary>
+    [Fact]
+    public void Fonts_SystemIntegration_WeightSelection_BoldFlagCalls_EqualTheWeightCalls()
+    {
+        // Arrange
+        var chain = FontFallbackChain.CreateStandard(LiberationFonts.Collection);
+        var resolver = new FontResolver(chain);
+
+        foreach (var face in LiberationFonts.Collection.Faces)
+        {
+            // Act: every face of the collection is found by its flags and by its weight, as the same face
+            var byFlags = LiberationFonts.Collection.Find(face.Family, face.IsBold, face.IsItalic);
+            var byWeight = LiberationFonts.Collection.Find(face.Family, face.IsBold ? 700 : 400, face.IsItalic);
+            var resolvedByFlags = resolver.Resolve(face.Family, face.IsBold, face.IsItalic, out _);
+            var resolvedByWeight = resolver.Resolve(face.Family, face.IsBold ? 700 : 400, face.IsItalic, out _);
+
+            // Assert
+            Assert.Same(face, byFlags);
+            Assert.Same(face, byWeight);
+            Assert.Same(face, resolvedByFlags.Face);
+            Assert.Equal(resolvedByFlags, resolvedByWeight);
+            Assert.Equal(face.IsBold ? 700 : 400, face.Weight);
+        }
+
+        // Assert: the default faces of the chain agree as well
+        foreach (var (serif, fixedPitch, bold, italic) in new[]
+        {
+            (false, false, false, false), (true, false, true, false), (false, true, false, true), (false, false, true, true),
+        })
+        {
+            Assert.Same(chain.FindDefault(serif, fixedPitch, bold, italic), chain.FindDefault(serif, fixedPitch, bold ? 700 : 400, italic));
+        }
     }
 }

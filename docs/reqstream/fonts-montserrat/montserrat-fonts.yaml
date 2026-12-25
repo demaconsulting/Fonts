@@ -1,0 +1,193 @@
+---
+# Software Unit Requirements for MontserratFonts
+#
+# These requirements describe the design-level behavior of the MontserratFonts unit. The runtime OTS requirements of the
+# Montserrat fonts (docs/reqstream/ots/montserrat.yaml) are children of the requirements below, because this unit is
+# the item that embeds and uses the font files. Each requirement states one criterion that a unit test can check on its
+# own.
+
+sections:
+  - title: FontsMontserrat Requirements
+    sections:
+      - title: MontserratFonts Requirements
+        requirements:
+          - id: Fonts-MontserratFonts-Faces
+            title: >-
+              The collection of the MontserratFonts class shall hold the six faces Montserrat Light, Regular, Bold,
+              ExtraBold, Italic, and Bold Italic, in this order, and no other face.
+            justification: |
+              Consumers rely on the complete set of faces; a missing or additional face would hand out the wrong font.
+            children:
+              - Fonts-OTS-Montserrat-Faces
+            tests:
+              - MontserratFonts_Collection_Faces_AreTheSixFacesInOrder
+
+          - id: Fonts-MontserratFonts-Style
+            title: >-
+              The family, the weight, the bold flag, and the italic flag of each face of the MontserratFonts class
+              shall be those of the font file that the face names: 300 for Light, 400 for Regular and Italic, 700 for
+              Bold and Bold Italic, and 800 for ExtraBold; bold for the weights of 600 and more (Bold, ExtraBold, and
+              Bold Italic, but not Light); and italic for Italic and Bold Italic.
+            justification: |
+              The table that maps each embedded font file to its family, weight, and style is the heart of the package;
+              a wrong row would hand out the wrong font for a style, and Light and ExtraBold can only be told apart from
+              Regular and Bold by their weight.
+            children:
+              - Fonts-OTS-Montserrat-Names
+              - Fonts-OTS-Montserrat-Style
+            tests:
+              - MontserratFonts_NamedFaces_FamilyWeightAndStyle_MatchTheirNames
+
+          - id: Fonts-MontserratFonts-FileNames
+            title: >-
+              The file name of each face of the MontserratFonts class shall be the documented file name, and its
+              license identifier shall be OFL-1.1-no-RFN.
+            justification: |
+              The file name ties the face to the checksum line of the provenance document, and the license identifier is
+              what consumers read to see which license applies to the font.
+            tests:
+              - MontserratFonts_NamedFaces_FileNameAndLicense_AreDocumentedValues
+
+          - id: Fonts-MontserratFonts-NamedFaces
+            title: >-
+              The MontserratFonts class shall expose each face as a static property and the family name as a constant.
+            justification: |
+              A named property gives compile-time access and the constant avoids a misspelled family name in Find calls.
+            tests:
+              - MontserratFonts_NamedFaces_FamilyWeightAndStyle_MatchTheirNames
+              - MontserratFonts_NamedFaces_FileNameAndLicense_AreDocumentedValues
+              - MontserratFonts_Collection_Faces_AreTheSixFacesInOrder
+
+          - id: Fonts-MontserratFonts-Find
+            title: >-
+              The Find methods of the collection of the MontserratFonts class shall return the static property of the
+              face for its family and weight and style, shall return Bold and Regular (and the Italic faces, not
+              ExtraBold and Light) for the bold and italic flags, and shall return null for a family or a weight that
+              is not in the package.
+            justification: |
+              The lookups and the properties are ways to reach the faces and must agree; the weight overload must not
+              substitute another weight, and the flag overload must choose the faces of the weights 700 and 400 although
+              ExtraBold is also bold and Light is also not bold.
+            tests:
+              - MontserratFonts_Collection_FindWeight_Family_ReturnsEachNamedFace
+              - MontserratFonts_Collection_FindFlags_Family_ReturnsBoldAndRegularNotExtremes
+              - MontserratFonts_Collection_Find_OtherFamilyOrWeight_ReturnsNull
+
+          - id: Fonts-MontserratFonts-NearestWeight
+            title: >-
+              The faces of the MontserratFonts class shall be chosen by the nearest-weight rule of the core library
+              within the family: for the weights 100 and 200 the face Light, for 500 the face Regular, for 600 the face
+              Bold, and for 900 and 1000 the face ExtraBold, with an italic request choosing among the italic faces.
+            justification: |
+              Documents ask for weights that the family has no file for; the package must give the same faces that the
+              CSS rules give for a family of these four weights.
+            tests:
+              - MontserratFonts_Faces_NearestWeight_FollowsTheCssRules
+
+          - id: Fonts-MontserratFonts-Coverage
+            title: >-
+              Each face of the MontserratFonts class shall embed a font file that maps each printable ASCII character
+              (U+0020 to U+007E) to a glyph.
+            justification: |
+              The package promises usable text fonts; coverage of printable ASCII is the minimum that consumers rely
+              on.
+            children:
+              - Fonts-OTS-Montserrat-Coverage
+            tests:
+              - MontserratFonts_Faces_Coverage_EveryFaceCoversPrintableAscii
+
+          - id: Fonts-MontserratFonts-Scripts
+            title: >-
+              Each face of the MontserratFonts class shall embed a font file that maps each character of Latin-1
+              Supplement, Latin Extended-A, the Vietnamese alphabet, and the basic Cyrillic letters (U+0400 to
+              U+045F), and that maps no Greek letter other than the four symbols U+0394, U+03A9, U+03BC, and U+03C0.
+            justification: |
+              The documentation names these scripts as the reason to choose the package; consumers rely on exactly
+              that set and take Greek letters from another package.
+            children:
+              - Fonts-OTS-Montserrat-Scripts
+            tests:
+              - MontserratFonts_Faces_Coverage_EveryFaceCoversLatinVietnameseAndCyrillic
+
+          - id: Fonts-MontserratFonts-Checksum
+            title: >-
+              Each face of the MontserratFonts class shall embed a font file whose SHA-256 checksum equals the checksum
+              that the provenance document records.
+            justification: |
+              The recorded checksums identify the exact files that ship, which consumers can compare with the upstream
+              repository.
+            children:
+              - Fonts-OTS-Montserrat-Checksum
+            tests:
+              - MontserratFonts_Faces_Checksum_EveryFaceMatchesProvenanceChecksum
+
+          - id: Fonts-MontserratFonts-Static
+            title: >-
+              Each face of the MontserratFonts class shall embed a static font file: none of the variation tables (fvar,
+              gvar, avar, and HVAR) and the weight class and the style bits of the face.
+            justification: |
+              Consumers use each face as a static font of a known weight and style; a variable font or a file of
+              another weight would draw the wrong text.
+            children:
+              - Fonts-OTS-Montserrat-Static
+            tests:
+              - MontserratFonts_Faces_Static_EveryFaceHasNoVariationTables
+
+          - id: Fonts-MontserratFonts-Origin
+            title: >-
+              The provenance document of the MontserratFonts collection shall state that the font files are the
+              unmodified static files of the upstream tag, with the project, the tag, the commit, and the source folder
+              of the files.
+            justification: |
+              The provenance must say truthfully and verifiably where the files come from, so that they can be
+              compared bit for bit.
+            children:
+              - Fonts-OTS-Montserrat-Origin
+            tests:
+              - MontserratFonts_Collection_Provenance_DisclosesUpstreamOrigin
+
+          - id: Fonts-MontserratFonts-LicenseText
+            title: >-
+              The collection of the MontserratFonts class shall return the SIL Open Font License text with the
+              copyright notice, byte for byte as the OFL.txt file of the Montserrat project, and the copyright notice
+              shall be the one in the name table of every font.
+            justification: |
+              The license text must accompany redistributed fonts, and only the unaltered text is the license that the
+              fonts are published under; the copyright notice of the fonts shows that the text applies to them.
+            children:
+              - Fonts-OTS-Montserrat-License
+              - Fonts-OTS-Montserrat-LicenseUnmodified
+            tests:
+              - MontserratFonts_Collection_LicenseText_ContainsOpenFontLicenseAndCopyright
+              - MontserratFonts_Collection_LicenseText_IsUpstreamLicenseFile
+              - MontserratFonts_Faces_Copyright_MatchesTheLicenseTextCopyrightLine
+
+          - id: Fonts-MontserratFonts-Provenance
+            title: >-
+              The collection of the MontserratFonts class shall return the provenance document, which names the
+              version and records one checksum line for each font file.
+            justification: |
+              The provenance makes the source of the fonts auditable and is the reference for their checksums.
+            tests:
+              - MontserratFonts_Collection_Provenance_ContainsVersionAndEveryFontFile
+
+          - id: Fonts-MontserratFonts-Embedded
+            title: >-
+              Each face of the MontserratFonts class shall open an embedded font resource that exists in the package
+              assembly, as a non-empty read-only stream whose length equals the length of the face.
+            justification: |
+              A face whose resource name does not match an embedded resource would fail only when first used.
+            children:
+              - Fonts-OTS-Montserrat-Embedding
+            tests:
+              - MontserratFonts_Faces_Open_EveryFace_ReturnsNonEmptyReadOnlyStream
+
+          - id: Fonts-MontserratFonts-Initialization
+            title: >-
+              The MontserratFonts class shall give every thread the same faces and the same collection, complete, also
+              when several threads access it for the first time at the same moment.
+            justification: |
+              Callers must not need their own locking, and a half-built table must never be observed.
+            tests:
+              - MontserratFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread
+              - MontserratFonts_Collection_FirstAccess_ConcurrentThreadsShareInstances

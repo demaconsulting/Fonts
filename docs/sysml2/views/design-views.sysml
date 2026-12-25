@@ -6,6 +6,7 @@ package FontsDesignViews {
     private import StandardViewDefinitions::*;
     private import Fonts::*;
     private import FontsLiberation::*;
+    private import FontsMontserrat::*;
     private import FontsNotoEmoji::*;
     private import FontsNotoMath::*;
     private import FontsNotoSans::*;
@@ -15,6 +16,7 @@ package FontsDesignViews {
     view SoftwareStructureView : InterconnectionView {
         expose Fonts::FontsSystem;
         expose FontsLiberation::FontsLiberationSystem;
+        expose FontsMontserrat::FontsMontserratSystem;
         expose FontsNotoEmoji::FontsNotoEmojiSystem;
         expose FontsNotoMath::FontsNotoMathSystem;
         expose FontsNotoSans::FontsNotoSansSystem;
@@ -40,6 +42,10 @@ package FontsDesignViews {
 
     view FontsLiberationView {
         expose FontsLiberationSystem;
+    }
+
+    view FontsMontserratView {
+        expose FontsMontserratSystem;
     }
 
     view FontsNotoEmojiView {

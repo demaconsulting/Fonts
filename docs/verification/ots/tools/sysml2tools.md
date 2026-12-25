@@ -22,7 +22,8 @@ model and fails the build on any syntax or reference error. The build-docs job r
 produce one SVG file per declared view under `docs/design/generated/`. FileAssert then directly asserts that each
 declared view's SVG file exists and is well-formed XML with an `<svg>` root element
 (`SysML2Tools_SoftwareStructureViewSvg`, `SysML2Tools_FontsViewSvg`, `SysML2Tools_FontsLiberationViewSvg`,
-`SysML2Tools_FontsNotoEmojiViewSvg`, `SysML2Tools_FontsNotoMathViewSvg`, `SysML2Tools_FontsNotoSansViewSvg`,
+`SysML2Tools_FontsMontserratViewSvg`, `SysML2Tools_FontsNotoEmojiViewSvg`, `SysML2Tools_FontsNotoMathViewSvg`,
+`SysML2Tools_FontsNotoSansViewSvg`,
 `SysML2Tools_FontsNotoSymbolsViewSvg`, `SysML2Tools_ToolchainViewSvg`), before PrintMark compiles `docs/design/*.md`
 (which embed those SVG files by filename)
 to PDF. A missing SVG does not fail the PrintMark build - the compiled PDF shows a placeholder instead of the diagram -
@@ -77,6 +78,17 @@ named `svg`.
 **Scenario**: The build-docs CI job runs `dotnet sysml2tools render` against the real Fonts
 model, then FileAssert checks the resulting file at
 `docs/design/generated/FontsLiberationView.svg`.
+
+**Expected**: Exactly one file exists at that path, and it is well-formed XML with a root element
+named `svg`.
+
+**Requirement coverage**: `Fonts-OTS-SysML2Tools-Render`.
+
+#### SysML2Tools_FontsMontserratViewSvg
+
+**Scenario**: The build-docs CI job runs `dotnet sysml2tools render` against the real Fonts
+model, then FileAssert checks the resulting file at
+`docs/design/generated/FontsMontserratView.svg`.
 
 **Expected**: Exactly one file exists at that path, and it is well-formed XML with a root element
 named `svg`.
@@ -141,7 +153,7 @@ named `svg`.
 ### Requirements Coverage
 
 - **`Fonts-OTS-SysML2Tools-Lint`**: SysML2Tools_LintSelfTest
-- **`Fonts-OTS-SysML2Tools-Render`**: SysML2Tools_RenderSvgSelfTest,
-  SysML2Tools_SoftwareStructureViewSvg, SysML2Tools_FontsViewSvg,
-  SysML2Tools_FontsLiberationViewSvg, SysML2Tools_FontsNotoEmojiViewSvg, SysML2Tools_FontsNotoMathViewSvg,
-  SysML2Tools_FontsNotoSansViewSvg, SysML2Tools_FontsNotoSymbolsViewSvg, SysML2Tools_ToolchainViewSvg
+- **`Fonts-OTS-SysML2Tools-Render`**: SysML2Tools_RenderSvgSelfTest, SysML2Tools_SoftwareStructureViewSvg,
+  SysML2Tools_FontsViewSvg, SysML2Tools_FontsLiberationViewSvg, SysML2Tools_FontsMontserratViewSvg,
+  SysML2Tools_FontsNotoEmojiViewSvg, SysML2Tools_FontsNotoMathViewSvg, SysML2Tools_FontsNotoSansViewSvg,
+  SysML2Tools_FontsNotoSymbolsViewSvg, SysML2Tools_ToolchainViewSvg

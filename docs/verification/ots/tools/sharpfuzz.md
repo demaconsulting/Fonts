@@ -105,7 +105,7 @@ from an empty corpus and no corpus is left without a target.
 
 **Scenario**: Every seed of `fuzz/corpus/face` is read with `FontFace.FromBytes`.
 
-**Expected**: Every one of the 17 bundled faces has an accepted seed with the same family, subfamily, and weight (a
+**Expected**: Every one of the 26 bundled faces has an accepted seed with the same family, subfamily, and weight (a
 stripped copy), and the corpus also holds seeds that are rejected, so that the fuzzer mutates valid and malformed fonts.
 
 **Requirement coverage**: `Fonts-OTS-SharpFuzz-Instrumentation`.

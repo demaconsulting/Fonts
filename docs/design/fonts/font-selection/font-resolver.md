@@ -2,9 +2,9 @@
 
 ![FontSelection Structure](FontSelectionView.svg)
 
-The `FontResolver` sealed class resolves a CSS `font-family` list and the bold and italic flags to a face;
-`FontResolverOptions` configures it, `ResolvedFont` is the result, and `FontSource` says where the face came from. It is
-a software unit of the FontSelection subsystem and is public.
+The `FontResolver` sealed class resolves a CSS `font-family` list and a weight (or the bold flag) and the italic flag to
+a face; `FontResolverOptions` configures it, `ResolvedFont` is the result, and `FontSource` says where the face came
+from. It is a software unit of the FontSelection subsystem and is public.
 
 #### Purpose
 
@@ -23,28 +23,38 @@ the place where the opt-ins (system fonts, embeddable faces only) take effect.
 | `_useSystemFonts`, `_mapAliases`, `_embeddableOnly` | `bool` | The options |
 | `_limits` | `FontScanLimits` | The bounds of the scan of the directories |
 | `_systemFaces` | `Func<IReadOnlyList<FontFace>>` | The installed faces; read only when enabled and needed |
-| `_cache` | `RequestCache?` | The bounded LRU cache of results by list, bold, and italic; null when disabled |
+| `_cache` | `RequestCache?` | The bounded LRU cache of results by list, weight, and italic flag; null when disabled |
 | `_directoryFaces` | `IReadOnlyList<FontFace>?` | The scan of the directories; null until needed |
 
 `ResolvedFont` is a record of a face, its family, its `FontSource` (`Bundled`, `AdditionalDirectory`, `System`,
-`AdditionalFace`), and its bold and italic flags (the style of the face). `FontResolverOptions` is an immutable record:
-`AdditionalFaces` (empty), `AdditionalDirectories`, `UseSystemFonts` (false), `MapCommonAliasesToBundled` (false),
-`ScanLimits` (the defaults), `EmbeddableOnly` (false), `MaxCachedRequests` (1,024).
+`AdditionalFace`), and its bold and italic flags (the style of the face), with the computed property `Weight`
+(`Face.Weight`: the weight that was chosen, which can differ from the weight that was requested). `Weight` is not a
+positional member, so the constructor, `Deconstruct`, and the equality of the record are unchanged.
+`FontResolverOptions` is an immutable record: `AdditionalFaces` (empty), `AdditionalDirectories`, `UseSystemFonts`
+(false), `MapCommonAliasesToBundled` (false), `ScanLimits` (the defaults), `EmbeddableOnly` (false), `MaxCachedRequests`
+(1,024).
 
 #### Key Methods
 
-##### Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)
+##### Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure) and Resolve(string? cssFamilyList, int weight, bool italic, out string? failure)
+
+The flag overload delegates with the weight 700 for `bold` and 400 otherwise, so the two share the cache entry of a
+request (the key is the list text, the weight, and the italic flag). The weight overload validates the weight
+(`ArgumentOutOfRangeException` outside 1 to 1000, before anything is resolved or cached). Every private path carries the
+weight: the generic keywords and the aliases ask the chain (`FindDefault` with the weight), and every named lookup
+uses `SystemFontCatalog.FindInFamilyCore`, which filters the family (and the embeddable-only option) and hands the faces
+to the weight matching. The face that is chosen decides `ResolvedFont.Weight`, `Bold`, and `Italic`.
 
 The result of a request is computed and, when the cache allows it, cached (see *Request cache*). For each family of the
 list, in order:
 
 1. If `GenericFontFamilies.TryClassify` recognizes it as a CSS generic keyword (never as an alias in this step), the
-   chain's default face of that design in the requested style.
-2. Otherwise the face of the additional faces with that family (exact name, ignoring case; the closest style as the
-   faces state it, including a `WithStyle` override; the first of equals, so the first of two faces of one family and
-   style), source `AdditionalFace`. `EmbeddableOnly` does not apply.
+   chain's default face of that design in the requested weight and italic flag.
+2. Otherwise the face of the additional faces with that family (exact name, ignoring case; the nearest weight and the
+   italic state as the faces state it, including a `WithStyle` override; the first of equals, so the first of two faces
+   of one family, weight, and italic flag), source `AdditionalFace`. `EmbeddableOnly` does not apply.
 3. Otherwise, only when `MapCommonAliasesToBundled` and `TryClassify` recognizes the name as a common alias: the face of
-   the chain with exactly that family name (all stages, the closest style), source `Bundled`, when the chain holds one
+   the chain with exactly that family name (all stages, the nearest weight), source `Bundled`, when the chain holds one
    (an appended theme font named like the alias); else the chain's default face of the design of the alias.
 4. Otherwise the face of the additional directories with that family (the same matching), when directories were given.
 5. Otherwise, only when `UseSystemFonts`, the same search among the installed faces.
@@ -69,7 +79,8 @@ alternatives).
 
 ##### Request cache
 
-The cache is a performance feature only: the answer to a request is a pure function of the request and the options (the
+The cache is a performance feature only: the answer to a request is a pure function of the request (the list text, the
+weight, and the italic flag: `bold: true` and the weight 700 are one request) and the options (the
 scan of the directories is deterministic and happens once), so the cache may hold an answer, have dropped it, or not
 exist without any change to a result, and the tests prove that the results are the same for cache sizes 0, 1, 2, and the
 default. It is **bounded**, because a resolver that is kept for the life of a process (a viewer of SVG files, a server)
@@ -154,5 +165,8 @@ cancellation, and the copy of the options are unchanged. The differences are:
 - The one-time scan uses an `object` lock; `System.Threading.Lock` does not exist on .NET Standard 2.0. Faces of the
   directories are the faces of one scan, so they are shared by the requests of a resolver and not between resolvers
   (CanvasNet cached loaded fonts by path).
+- The constructor `FontResolver` is unchanged; the weight overload of `Resolve` and `ResolvedFont.Weight` are new, and
+  the style choice within a family is the matching of `SystemFontCatalog` (see its design for the
+  two corners that differ from the earlier "fewest differing flags" rule).
 - The installed faces come from `SystemFontCatalog.Faces` (CanvasNet: `SystemFontCatalog.Fonts`); an internal
   constructor takes the installed faces as an argument so that the step is tested without depending on the machine.

@@ -1,4 +1,5 @@
 using DemaConsulting.Fonts.Liberation;
+using DemaConsulting.Fonts.Montserrat;
 using DemaConsulting.Fonts.NotoEmoji;
 using DemaConsulting.Fonts.NotoMath;
 using DemaConsulting.Fonts.NotoSans;
@@ -7,7 +8,7 @@ using DemaConsulting.Fonts.NotoSymbols;
 namespace DemaConsulting.Fonts.Tests;
 
 /// <summary>
-///     The 17 fonts of the five font packages, as real font data for the tests that damage fonts or compare the readers
+///     The 26 fonts of the six font packages, as real font data for the tests that damage fonts or compare the readers
 ///     with an independent reader.
 /// </summary>
 /// <remarks>
@@ -17,7 +18,8 @@ namespace DemaConsulting.Fonts.Tests;
 internal static class BundledFontData
 {
     /// <summary>
-    ///     The faces of all five font packages, in package order (Liberation, Noto Symbols, Noto Math, Noto Sans, Noto Emoji).
+    ///     The faces of all six font packages, in package order (Liberation, Noto Symbols, Noto Math, Noto Sans, Noto Emoji,
+    ///     Montserrat).
     /// </summary>
     public static IReadOnlyList<FontFace> Faces { get; } = new[]
     {
@@ -26,6 +28,7 @@ internal static class BundledFontData
         NotoMathFonts.Collection,
         NotoSansFonts.Collection,
         NotoEmojiFonts.Collection,
+        MontserratFonts.Collection,
     }.SelectMany(collection => collection.Faces).ToList();
 
     /// <summary>

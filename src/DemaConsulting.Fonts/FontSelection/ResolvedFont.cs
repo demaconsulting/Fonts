@@ -16,6 +16,15 @@ namespace DemaConsulting.Fonts;
 /// <param name="Italic">Whether the face is italic (the style of the face, which may differ from the style requested).</param>
 /// <remarks>
 ///     The resolver selects a face; it does not build anything that draws. A renderer builds its own font object from the
-///     bytes of <paramref name="Face"/>.
+///     bytes of <paramref name="Face"/>. <see cref="Weight"/> is a computed property, not a positional member, so the
+///     constructor, <c>Deconstruct</c>, and the equality of the record are the same as before weights were added.
 /// </remarks>
-public sealed record ResolvedFont(FontFace Face, string Family, FontSource Source, bool Bold, bool Italic);
+public sealed record ResolvedFont(FontFace Face, string Family, FontSource Source, bool Bold, bool Italic)
+{
+    /// <summary>
+    ///     Gets the weight of the face that was chosen, from 1 to 1000 (see <see cref="FontFace.Weight"/>): the weight
+    ///     that was found, which may differ from the weight that was requested when the family has no face of that
+    ///     weight.
+    /// </summary>
+    public int Weight => Face.Weight;
+}

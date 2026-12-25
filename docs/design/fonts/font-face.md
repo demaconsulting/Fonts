@@ -8,15 +8,15 @@ internal helper types in `FontDataSource.cs` (`IFontDataSource` and its three im
 
 ### Purpose
 
-`FontFace` is the description of one face of a font file: for a font package it is the family, the bold and italic
-flags, the original file name, and the SPDX license identifier that the package declares for a font that it embeds as a
-manifest resource; for a font that comes from a file or from bytes it is what the font itself declares in its header
-tables. In both cases it adds the way to get at the bytes and the properties that a consumer needs to select a face
-(subfamily, weight class, fixed pitch, serif, embedding permission) and to ask which characters the face has. Its single
-responsibility is to turn "a font file and the number of a face in it" into a safe, uniform handle that consumers can
-select, open, measure, query, and verify, without ever changing the font data. Reading the header tables is delegated to
-the SfntReading subsystem; `FontFace` decides when to read (eagerly or lazily), what to cache, and which failures to
-report.
+`FontFace` is the description of one face of a font file: for a font package it is the family, the weight (or the bold
+flag, which stands for a weight), the italic flag, the original file name, and the SPDX license identifier that the
+package declares for a font that it embeds as a manifest resource; for a font that comes from a file or from bytes it is
+what the font itself declares in its header tables. In both cases it adds the way to get at the bytes and the properties
+that a consumer needs to select a face (subfamily, weight, weight class, fixed pitch, serif, embedding permission) and
+to ask which characters the face has. Its single responsibility is to turn "a font file and the number of a face in it"
+into a safe, uniform handle that consumers can select, open, measure, query, and verify, without ever changing the font
+data. Reading the header tables is delegated to the SfntReading subsystem; `FontFace` decides when to read (eagerly or
+lazily), what to cache, and which failures to report.
 
 ### Data Model
 
@@ -29,7 +29,9 @@ report.
 | `_cmapCache` | `CmapCache` | The parsed character map and the lock of its first read; shared by the copies |
 | `Family` | `string` | The name that selection uses: declared, from the `name` table, the file name, or the alias |
 | `OriginalFamily` | `string` | The family name the face was created with; unchanged by `WithFamily` and `WithStyle` |
-| `IsBold`, `IsItalic` | `bool` | Declared or derived from the font (`head`, `OS/2`, `post`), or set by `WithStyle` |
+| `Weight` | `int` | The effective weight, 1 to 1000: declared, from the font, or set by `WithStyle` |
+| `IsBold` | `bool` | Derived, never stored: `Weight >= 600` |
+| `IsItalic` | `bool` | Declared or derived from the font (`head`, `OS/2`, `post`), or set by `WithStyle` |
 | `FileName` | `string` | The original file name, or the name that the caller gave to the bytes |
 | `License` | `string` | The SPDX license identifier; `NOASSERTION` for a face from a file or bytes |
 | `FaceIndex` | `int` | The zero-based index of the face in its font file (0 unless a collection) |
@@ -37,9 +39,15 @@ report.
 | `SubfamilyName`, ... | various | `WeightClass`, `IsFixedPitch`, `IsSerif`, `FsType`, `IsEmbeddable` from `_header` |
 
 Invariants: the family, the file name, and the license are never null or empty (the family of an alias is not white
-space either); `FaceIndex` is not negative; every property is fixed at construction or computed once from immutable
+space either); `FaceIndex` is not negative; `Weight` is from 1 to 1000 and `IsBold` is `Weight >= 600` always; every
+property is fixed at construction or computed once from immutable
 data; a face over bytes holds a private copy of the array. The resource of an embedded face is looked up only when data
 is requested; a face from a file or from bytes has read its header before it exists.
+
+The weight scale constants (`MinWeight` 1, `MaxWeight` 1000, `RegularWeight` 400, `BoldWeight` 700, and the
+`BoldThreshold` 600 of `IsBold`) are internal to the unit and are used by the selection units, together with the
+internal `RequireWeight`, which refuses a weight outside the scale with `ArgumentOutOfRangeException`, so that every
+weight argument of the library is validated the same way.
 
 `IFontDataSource` has these members: `Stream Open()`, which returns a new, independent, seekable, read-only stream over
 the whole font file; and `bool IsSameData(IFontDataSource other)`, which says whether another source describes the same
@@ -51,7 +59,7 @@ immutable and are shared by the faces of one collection (and by the family and s
 #### Identity
 
 A face is a value (`IEquatable<FontFace>`): `Equals` is true for the same object, and otherwise for the same face index,
-the same `Family` (compared with `StringComparison.OrdinalIgnoreCase`), the same `IsBold` and `IsItalic`, and the same
+the same `Family` (compared with `StringComparison.OrdinalIgnoreCase`), the same `Weight` and `IsItalic`, and the same
 data. What "the same data" means is decided by the source, through `IsSameData`:
 
 - `ResourceFontSource`: the same data is the same `Assembly` and the same resource name (ordinal), so the bundled faces
@@ -62,7 +70,7 @@ data. What "the same data" means is decided by the source, through `IsSameData`:
 - `BytesFontSource`: the same data is the same source object (no computation), else the same length and the same
   SHA-256, which each source computes once, lazily, under `Lazy<T>`.
 
-`GetHashCode` combines the face index, `StringComparer.OrdinalIgnoreCase.GetHashCode(Family)`, `IsBold`, and `IsItalic`
+`GetHashCode` combines the face index, `StringComparer.OrdinalIgnoreCase.GetHashCode(Family)`, `Weight`, and `IsItalic`
 by hand (`System.HashCode` does not exist on .NET Standard 2.0 and .NET Framework, and the Polyfill package does not
 provide it): it performs no I/O, never computes a checksum, and never throws, so faces of one family and style over
 different data share a hash code and `Equals` tells them apart. Decisions, and why:
@@ -70,11 +78,14 @@ different data share a hash code and `Equals` tells them apart. Decisions, and w
 - **A file face and a bytes face of equal content are not equal.** Deciding it would read the file (and hash it) on
   every comparison, a file can change between two reads, and the two have different lifetimes (`Open` of a file face
   reads the disk). A consumer that mixes them has two cache entries, which is correct and cheap.
-- **The family and the style are part of the identity.** They are what selection sees, and two faces over one font file
+- **The family, the weight, and the italic flag are part of the identity.** They are what selection sees, and two faces
+  over one font file
   that differ in them are different values to a consumer that maps a face to a role (a theme slot). A renderer that
   caches one font object for each font file can key its cache by the face when it makes its faces the same way each
   time (the same bytes, the same `WithFamily`, the same `WithStyle` give equal faces), or by the font data through its
-  own key. The owner of the API chose this over an identity of the font data alone.
+  own key. The owner of the API chose this over an identity of the font data alone. The weight replaced the bold flag
+  in the identity: two faces have the same bold flag and the same weight or neither, so every face that was equal is
+  still equal, and faces of one family that differ only in weight (Light and Regular) are now different values.
 - **The font data alone is still needed, and stays internal.** `IsSameData(FontFace)` is true for the same face index
   over the same data whatever the family and the style. The fallback chain uses it (not `Equals`) to skip the primary
   face (`GetCandidates`, `GlyphFallback.Resolve`) and not to add the same font to a chain twice (`Append`, `Prepend`,
@@ -94,11 +105,26 @@ The bound `MaxFacesPerFile` (1024) limits the number of faces that `ReadFaces` r
 
 ### Key Methods
 
-#### FontFace(Assembly, string, string, bool, bool, string, string)
+#### FontFace(Assembly, string, string, bool, bool, string, string) and FontFace(Assembly, string, string, int, bool, string, string)
 
 Validates the arguments (`ArgumentNullException.ThrowIfNull` for the assembly, `ArgumentException.ThrowIfNullOrEmpty`
-for the strings) in a static helper that also creates the `ResourceFontSource`, then chains to the private constructor.
-No resource is read. The declared family and style are kept as given.
+for the strings, and, for the second constructor, `RequireWeight` for the weight, which refuses a weight outside 1 to
+1000 with `ArgumentOutOfRangeException`) in a static helper that also creates the `ResourceFontSource`, then chains to
+the private constructor. No resource is read. The declared family and style are kept as given. The constructor with a
+bold flag declares the weight 700 for `true` and 400 for `false`; the constructor with a weight declares the weight that
+it is given (a Light 300, an ExtraBold 800), and `IsBold` follows (`Weight >= 600`). The weight is declared and not read
+from the font, so that constructing the faces of a collection stays free of I/O; the tests of every font package prove
+that the declared weight is the `usWeightClass` of the font.
+
+#### Weight and IsBold
+
+`Weight` is a stored property; `IsBold` is the expression `Weight >= 600` (the semibold boundary of CSS and of the
+`usWeightClass >= 600` rule of `StyleTable`), so the two can never disagree. The factories set `Weight` from the font:
+the weight class (`SfntFaceInfo.WeightClass`), corrected where it disagrees with the bold flag that `StyleTable` derived
+(`head.macStyle`, `OS/2.fsSelection`, and the weight class together): a font that is flagged bold with a class below
+600 gets 700, and a font that is not flagged bold with a class of 600 or more (which `StyleTable` does not produce, as
+the class alone makes a face bold) would get 400. `WeightClass` itself is untouched: it stays the declaration of the
+font, and `Weight` is the label that selection uses, so `WithStyle` can change one and not the other.
 
 #### FromBytes(byte[], string, int)
 
@@ -119,7 +145,8 @@ the whole library promises; a font is read once per document, so the copy costs 
 
 Validates the name (null: `ArgumentNullException`; empty or white space: `ArgumentException`) and returns the face
 itself when the name is already the family (compared exactly), and otherwise a new face made by the private copy
-constructor: the same source, face index, flags, file name, license, file path, header (`Lazy`), length, checksum, and
+constructor: the same source, face index, weight, italic flag, file name, license, file path, header (`Lazy`), length,
+checksum, and
 character-map cache, with the new `Family` and the `OriginalFamily` of the original. Nothing is read or computed again,
 and the original is untouched. The alias is not trimmed; selection compares family names ignoring case. A
 `FontCollection` checks uniqueness by `Family` and style, so a face and its alias can share a collection, and two
@@ -130,23 +157,29 @@ Alternatives for the family alias: a `family` parameter on `FromBytes` and `From
 because `WithFamily` covers every origin (a scanned face, a collection member, a bundled face) with one member and a
 parameter would cover only the factories; the parameters can be added later without breaking anything.
 
-#### WithStyle(bool, bool)
+#### WithStyle(bool, bool) and WithStyle(int, bool)
 
-Returns the face itself when it has the style already, and otherwise a new face through the same private copy
-constructor with the given `IsBold` and `IsItalic`, the same family and `OriginalFamily`, and everything shared as for
-`WithFamily`; there is nothing to validate. Every selection reads `IsBold` and `IsItalic` of the face (`FontCollection`,
-`SystemFontCatalog.FindInFamily`, the resolver sources, and the stage choice of the chain for the style of a primary),
-so the override is what they see; the properties that describe the font data (`SubfamilyName`, `WeightClass`,
-`IsFixedPitch`, `IsSerif`, `FsType`) are not changed, and nothing is synthesized. The two calls commute: the result of
+`WithStyle(int weight, bool italic)` validates the weight (`RequireWeight`: `ArgumentOutOfRangeException` outside 1 to
+1000), returns the face itself when it has that weight and italic flag already, and otherwise a new face through the
+same private copy constructor with the given `Weight` and `IsItalic`, the same family and `OriginalFamily`, and
+everything shared as for `WithFamily`. `WithStyle(bool bold, bool italic)` computes the weight and then acts the same
+way: when `bold` equals `IsBold` the weight is kept (so `Light.WithStyle(false, false)` is the same face, and
+`ExtraBold.WithStyle(true, false)` is the same face), and when it differs the weight is 700 for `true` and 400 for
+`false`; the result for a face that has one weight for each flag (every face before weights existed) is what it always
+was. Every selection reads `Weight` and `IsItalic` of the face (`FontCollection`, `SystemFontCatalog.FindInFamily`, the
+resolver sources, and the stage choice of the chain for the style of a primary), so the override is what they see; the
+properties that describe the font data (`SubfamilyName`, `WeightClass`, `IsFixedPitch`, `IsSerif`, `FsType`) are not
+changed, and nothing is synthesized. The two calls commute with `WithFamily`: the result of
 `WithFamily(a).WithStyle(b, i)` equals the result of `WithStyle(b, i).WithFamily(a)`. The style exists because a theme
-assigns the style of a font by the slot in which the file is listed, whatever the file declares.
+assigns the style of a font by the slot in which the file is listed, whatever the file declares, and a theme with a
+light or a black font labels it by weight.
 
 #### Equals(FontFace?), Equals(object?), GetHashCode()
 
-`Equals` is `other is not null && (ReferenceEquals(this, other) || (FaceIndex == other.FaceIndex && IsBold ==
-other.IsBold && IsItalic == other.IsItalic && Family equals other.Family ignoring case && _source.IsSameData(
+`Equals` is `other is not null && (ReferenceEquals(this, other) || (FaceIndex == other.FaceIndex && Weight ==
+other.Weight && IsItalic == other.IsItalic && Family equals other.Family ignoring case && _source.IsSameData(
 other._source)))`; `GetHashCode` is the hand-written combination of the face index, the family hash (ignoring case),
-and the two flags. See *Identity*.
+the weight, and the italic flag. See *Identity*.
 
 #### FromFile(string, int)
 
@@ -212,7 +245,8 @@ Shared by `FontCollection` for its text resources and by `ResourceFontSource`. R
 #### Create(IFontDataSource, int, SfntFaceInfo, string, string?) (internal, static)
 
 Creates the face of a font file whose header has already been read: the family is the name of the font, or the file name
-without its extension when the font has none, and the license is `NOASSERTION`. The factory methods and `ReadMembers`
+without its extension when the font has none, the weight is the weight class of the font corrected to agree with the
+bold flag (see *Weight and IsBold*), and the license is `NOASSERTION`. The factory methods and `ReadMembers`
 use it, and so does `FontDirectoryScanner` of the FontDiscovery subsystem, which reads the faces of a file through one
 open stream under a bound on the number of faces and so cannot call `ReadFaces` (whose cap and failure rules are
 different).
@@ -220,7 +254,8 @@ different).
 ### Error Handling
 
 Argument errors are detected at the call and propagate uncaught (`ArgumentNullException` for null,
-`ArgumentException` for an empty string, `ArgumentOutOfRangeException` for a negative face index); no state is created
+`ArgumentException` for an empty string, `ArgumentOutOfRangeException` for a negative face index and for a weight
+outside 1 to 1000); no state is created
 before validation completes.
 
 Malformed font data is reported only as `InvalidDataException`: the readers of the SfntReading subsystem validate every

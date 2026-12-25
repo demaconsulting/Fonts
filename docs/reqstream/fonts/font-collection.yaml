@@ -20,15 +20,33 @@ sections:
 
           - id: Fonts-FontCollection-Find
             title: >-
-              The FontCollection class shall return the face whose family (compared ignoring case) and bold and italic
-              flags match exactly, and null when no face matches.
+              The FontCollection class shall return, for a family (compared ignoring case) and the bold and italic
+              flags, the face whose bold and italic flags match exactly, and when several faces of the family have those
+              flags the one whose weight is nearest to 700 for bold and to 400 otherwise in the order of CSS Fonts
+              Level 4, and null when no face matches.
             justification: |
-              An exact answer, with no synthesized face, lets the consumer choose its own fallback.
+              An exact answer, with no synthesized face, lets the consumer choose its own fallback; a family with a
+              light and a regular face, or a bold and an extra bold face, still gives its regular and its bold face to
+              the consumer that asks by the flags, as it does for every family that has one face of each style.
             tests:
               - FontCollection_Find_ExactMatch_ReturnsFace
               - FontCollection_Find_FamilyDifferentCase_ReturnsFace
               - FontCollection_Find_StyleNotAvailable_ReturnsNull
               - FontCollection_Find_UnknownFamily_ReturnsNull
+              - FontCollection_Find_SeveralFacesOfTheFlags_ReturnsTheNearestToTheDefaultWeight
+
+          - id: Fonts-FontCollection-FindWeight
+            title: >-
+              The FontCollection class shall return, for a family (compared ignoring case), a weight from 1 to 1000, and
+              an italic flag, the face that has exactly that weight and italic flag, and null when no face matches,
+              never substituting a nearer weight.
+            justification: |
+              A family can ship more than a regular and a bold face (Light 300, ExtraBold 800); the consumer asks for
+              the weight it wants and must be told, with no substitution, when the collection does not have it.
+            tests:
+              - FontCollection_Find_ExactWeight_ReturnsFace
+              - FontCollection_Find_WeightNotAvailable_ReturnsNull
+              - FontCollection_Find_WeightFamilyDifferentCase_ReturnsFace
 
           - id: Fonts-FontCollection-LicenseText
             title: The FontCollection class shall return the text of its embedded license resource.
@@ -67,12 +85,18 @@ sections:
           - id: Fonts-FontCollection-Validation
             title: >-
               The FontCollection class shall reject null arguments with ArgumentNullException, and empty strings, an
-              empty or null-containing face list, or two faces of the same family and style with ArgumentException;
-              Find shall reject a null family with ArgumentNullException and an empty family with ArgumentException.
+              empty or null-containing face list, or two faces of the same family, weight, and italic flag with
+              ArgumentException, while accepting faces of one family that differ in weight (Light and Regular);
+              Find shall reject a null family with ArgumentNullException, an empty family with ArgumentException, and,
+              given a weight, a weight below 1 or above 1000 with ArgumentOutOfRangeException.
             justification: |
-              These are programming errors, and a duplicate style would make Find ambiguous.
+              These are programming errors, and a duplicate of family, weight, and style would make the exact find
+              ambiguous; a family with several weights is the point of the weight.
             tests:
               - FontCollection_Constructor_NullArguments_ThrowsArgumentNullException
               - FontCollection_Constructor_InvalidFaces_ThrowsArgumentException
               - FontCollection_Constructor_DuplicateStyle_ThrowsArgumentException
+              - FontCollection_Constructor_DuplicateWeightAndItalic_ThrowsArgumentException
+              - FontCollection_Constructor_DifferentWeightsOfOneStyle_AreAccepted
               - FontCollection_Find_NullOrEmptyFamily_Throws
+              - FontCollection_Find_WeightOutOfRange_ThrowsArgumentOutOfRangeException

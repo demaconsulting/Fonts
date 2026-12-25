@@ -9,20 +9,23 @@ sections:
   - title: FontsNotoSans Requirements
     requirements:
       - id: Fonts-NotoSans-Faces
-        title: The package shall provide the Noto Sans font in the Regular style (one face) in one collection.
+        title: >-
+          The package shall provide the Noto Sans font in four faces, Regular (weight 400), Bold (700), Italic (400,
+          italic), and Bold Italic (700, italic), in this order in one collection.
         tags: [system]
         justification: |
-          Consumers such as PrintMark and CanvasNet select a face by family and style; the face is the contract that
-          lets them use the package as their only source of the Noto Sans font.
+          Consumers such as PrintMark and CanvasNet select a face by family, weight, and style; the four faces are the
+          contract that lets them use the package as their only source of the Noto Sans font for text in a regular
+          and a bold weight, upright and italic.
         children:
           - Fonts-NotoSansFonts-Faces
           - Fonts-NotoSansFonts-Style
           - Fonts-NotoSansFonts-FileNames
         tests:
-          - FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace
+          - FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces
 
       - id: Fonts-NotoSans-NamedFaces
-        title: The package shall expose the face as a named static member.
+        title: The package shall expose each face as a named static member.
         tags: [system]
         justification: |
           A named face gives consumers compile-time access without resource names; it must be the face of the
@@ -30,24 +33,25 @@ sections:
         children:
           - Fonts-NotoSansFonts-NamedFaces
         tests:
-          - FontsNotoSans_SystemIntegration_NamedFace_IsFaceOfTheCollection
+          - FontsNotoSans_SystemIntegration_NamedFaces_AreFacesOfTheCollection
 
       - id: Fonts-NotoSans-Find
         title: >-
-          The collection shall find the face by family (ignoring case) and exact style, and shall report that no face
-          exists for a family or a style that is not in the package.
+          The collection shall find a face by family (ignoring case) and weight and style, or by family and the bold
+          and italic flags, and shall report that no face exists for a family or a weight that is not in the package.
         tags: [system]
         justification: |
           The collection lookup lets consumers choose a face by family at run time and tells them exactly which faces
-          exist, so that they never draw with a substituted style or family.
+          exist, so that they never draw with a substituted weight, style, or family.
         children:
           - Fonts-NotoSansFonts-Find
         tests:
+          - FontsNotoSans_SystemIntegration_FindWeight_ReturnsMatchingFace
           - FontsNotoSans_SystemIntegration_Find_ReturnsMatchingFace
 
       - id: Fonts-NotoSans-FontData
         title: >-
-          The package shall provide the font file of the face, through the face, as a valid TrueType font with the
+          The package shall provide the font file of every face, through the face, as a valid TrueType font with the
           required tables and the family and style of the face.
         tags: [system]
         justification: |
@@ -59,56 +63,56 @@ sections:
           - FontsNotoSans_SystemIntegration_OpenFace_StreamsTrueTypeFontFile
 
       - id: Fonts-NotoSans-Coverage
-        title: The package shall provide a glyph for each printable ASCII character (U+0020 to U+007E).
+        title: The package shall provide a glyph for each printable ASCII character (U+0020 to U+007E) in every face.
         tags: [system]
         justification: |
           Ordinary text must print without missing glyphs; the printable ASCII range is the minimum that consumers rely
-          on from a text font.
+          on from a text font, in each of the four faces.
         children:
           - Fonts-NotoSansFonts-Coverage
         tests:
-          - FontsNotoSans_SystemIntegration_Coverage_TheFaceCoversPrintableAscii
+          - FontsNotoSans_SystemIntegration_Coverage_EveryFaceCoversPrintableAscii
 
       - id: Fonts-NotoSans-Checksum
         title: >-
-          The package shall provide the font file that the provenance document records: the SHA-256 checksum of the
-          embedded font file shall equal the checksum recorded in the provenance document.
+          The package shall provide the font files that the provenance document records: the SHA-256 checksum of the
+          embedded font file of every face shall equal the checksum recorded in the provenance document.
         tags: [system]
         justification: |
-          The font file is a derived instance that cannot be reproduced bit for bit, so consumers can only prove which
-          file they redistribute through the recorded checksum.
+          Consumers need to prove which files they redistribute; the recorded checksums identify the files that ship
+          and, because the files are the unmodified upstream files, they can be compared with the upstream release.
         children:
           - Fonts-NotoSansFonts-Checksum
         tests:
-          - FontsNotoSans_SystemIntegration_Checksum_TheFaceMatchesProvenanceChecksum
+          - FontsNotoSans_SystemIntegration_Checksum_EveryFaceMatchesProvenanceChecksum
           - FontsNotoSans_SystemIntegration_Provenance_ListsEveryFontFile
 
-      - id: Fonts-NotoSans-StaticInstance
+      - id: Fonts-NotoSans-Static
         title: >-
-          The font file of the package shall be a static instance of the upstream variable font: it shall have none of
-          the variation tables (fvar, gvar, avar, and HVAR) and shall have the weight class 400.
+          The font file of every face shall be a static font: it shall have none of the variation tables (fvar, gvar,
+          avar, and HVAR) and shall have the weight class of the face (400 or 700).
         tags: [system]
         justification: |
-          Consumers use the face as a static font; a variable font that they cannot use as a static face, or an
-          instance of another weight, would draw the wrong text.
+          Consumers use each face as a static font of a known weight; a variable font that they cannot use as a
+          static face, or a file of another weight, would draw the wrong text.
         children:
-          - Fonts-NotoSansFonts-StaticInstance
+          - Fonts-NotoSansFonts-Static
         tests:
-          - FontsNotoSans_SystemIntegration_StaticInstance_TheFaceHasNoVariationTables
+          - FontsNotoSans_SystemIntegration_Static_EveryFaceHasNoVariationTables
 
-      - id: Fonts-NotoSans-Derivation
+      - id: Fonts-NotoSans-Origin
         title: >-
-          The package shall disclose in the provenance document that the font file is a static instance that was cut
-          from the upstream variable font, with the exact command, the source variable font, and the statement that the
-          file cannot be reproduced bit for bit.
+          The package shall disclose in the provenance document that the font files are the unmodified static files of
+          the upstream release, with the release, the checksum of the release archive, and the path of every file in
+          the archive.
         tags: [system]
         justification: |
-          The font is not an unmodified upstream file; the license and the consumers' audits need a truthful and
-          verifiable statement of how it was made.
+          The license and the consumers' audits need a truthful and verifiable statement of where the files come
+          from, so that everyone can download the archive and reproduce every file bit for bit.
         children:
-          - Fonts-NotoSansFonts-Derivation
+          - Fonts-NotoSansFonts-Origin
         tests:
-          - FontsNotoSans_SystemIntegration_Derivation_ProvenanceDisclosesInstancing
+          - FontsNotoSans_SystemIntegration_Origin_ProvenanceDisclosesUpstreamFiles
 
       - id: Fonts-NotoSans-LicenseText
         title: >-
@@ -126,11 +130,11 @@ sections:
       - id: Fonts-NotoSans-Provenance
         title: >-
           The collection shall return the provenance document of the font, which names the source and the version and
-          records the SHA-256 checksum of the font file.
+          records the SHA-256 checksum of every font file.
         tags: [system]
         justification: |
-          The provenance document makes the source of the font auditable and is the reference for the checksum that
-          identifies the file that ships.
+          The provenance document makes the source of the fonts auditable and is the reference for the checksums that
+          identify the files that ship.
         children:
           - Fonts-NotoSansFonts-Provenance
         tests:
@@ -151,10 +155,10 @@ sections:
           - FontsNotoSans_SystemIntegration_FirstAccess_ConcurrentThreadsSeeSameCollection
 
       - id: Fonts-NotoSans-PackageEmbedded
-        title: The package shall embed the font in its single netstandard2.0 assembly.
+        title: The package shall embed the fonts in its single netstandard2.0 assembly.
         tags: [system]
         justification: |
-          Embedding the font once keeps the package small and independent of the target framework: three target
+          Embedding the fonts once keeps the package small and independent of the target framework: three target
           frameworks would multiply the size of the package by three.
         tests:
           - FontsNotoSansPackage_NuGetPackageContents
@@ -163,7 +167,7 @@ sections:
         title: The package shall contain no loose font file.
         tags: [system]
         justification: |
-          The font is read from the assembly; a second, loose copy would double the size of the package and could
+          The fonts are read from the assembly; a second, loose copy would double the size of the package and could
           differ from the embedded one.
         tests:
           - FontsNotoSansPackage_NuGetPackageContents
@@ -172,7 +176,7 @@ sections:
         title: The package shall ship the license text and the provenance document as files under licenses/.
         tags: [system]
         justification: |
-          The license conditions are met by shipping the license text and the copyright notice with the font, and the
+          The license conditions are met by shipping the license text and the copyright notice with the fonts, and the
           files can be read without loading the assembly.
         tests:
           - FontsNotoSansPackage_NuGetPackageContents
@@ -181,7 +185,7 @@ sections:
         title: The package shall declare the license expression OFL-1.1-no-RFN.
         tags: [system]
         justification: |
-          Package managers and compliance tools read the declared license; the Noto Sans font states no Reserved Font
+          Package managers and compliance tools read the declared license; the Noto Sans fonts state no Reserved Font
           Name, so the precise SPDX identifier is OFL-1.1-no-RFN.
         tests:
           - FontsNotoSansPackage_NuGetPackageContents

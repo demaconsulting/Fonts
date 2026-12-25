@@ -51,15 +51,18 @@ sections:
 
       - id: Fonts-Core-Find
         title: >-
-          The library shall find the face of a collection by family (ignoring case) and exact style, and shall report
-          that no face exists, without synthesizing one, when the family or the style is not in the collection.
+          The library shall find the face of a collection by family (ignoring case) and exact style, by the bold and
+          italic flags or by the weight and the italic flag, and shall report that no face exists, without
+          synthesizing one, when the family or the style is not in the collection.
         tags: [system]
         justification: |
           Consumers build their own fallback chains; they need an exact answer to "is this style available" so that
-          they never draw bold text with a regular face by accident or the reverse.
+          they never draw bold text with a regular face by accident or the reverse, and a family with several weights
+          (Light, Regular, Bold, ExtraBold) must be searchable by the weight.
         children:
           - Fonts-FontCollection-Faces
           - Fonts-FontCollection-Find
+          - Fonts-FontCollection-FindWeight
         tests:
           - Fonts_SystemIntegration_FindFace_ReturnsExactStyleMatch
 
@@ -223,9 +226,10 @@ sections:
 
       - id: Fonts-Core-FaceIdentity
         title: >-
-          The library shall give faces that have the same face index, family (ignoring case), style, and font data (the
-          same embedded resource, the same file, or bytes with the same content) equal values, whichever object or copy
-          of the bytes they were made from, so that a consumer can cache what it builds from a face once for each face.
+          The library shall give faces that have the same face index, family (ignoring case), weight, italic flag, and
+          font data (the same embedded resource, the same file, or bytes with the same content) equal values,
+          whichever object or copy of the bytes they were made from, so that a consumer can cache what it builds from a
+          face once for each face.
         tags: [system]
         justification: |
           A renderer parses a font or embeds it in a PDF once and finds that object again by the face; two reads of one
@@ -239,9 +243,9 @@ sections:
 
       - id: Fonts-Core-FaceFamilyAlias
         title: >-
-          The library shall let the caller give a face another family name and another bold and italic style, by which
-          selection finds it, over the same font data, and shall keep the family name that the face was created with
-          available.
+          The library shall let the caller give a face another family name and another bold and italic style or weight,
+          by which selection finds it, over the same font data, and shall keep the family name that the face was
+          created with available.
         tags: [system]
         justification: |
           The family name inside a font file is rarely the name that a document uses for a theme or brand font, and a
@@ -252,6 +256,28 @@ sections:
           - Fonts-FontFace-StyleOverride
         tests:
           - Fonts_SystemIntegration_FaceFamilyAlias_GivesTheFontTheNameOfTheDocument
+
+      - id: Fonts-Core-WeightSelection
+        title: >-
+          The library shall describe every face by a weight from 1 to 1000 and shall select, within a family, the face
+          whose italic state and weight are nearest to a requested weight and italic flag in the order of the font
+          matching of CSS Fonts Level 4 (the italic state first, then the weight), in the match against a list of
+          faces, in the fallback chain, and in the resolution of a font-family list, reporting the weight of the face
+          that was chosen and refusing a weight outside 1 to 1000, while the calls that take a bold flag keep working
+          and choose as the weights 700 and 400 would.
+        tags: [system]
+        justification: |
+          Style sheets and themes ask for fonts by weight (light, regular, semibold, bold, black), and a family can
+          ship more than a regular and a bold face; a consumer needs the face that the CSS algorithm would pick, with
+          no private variant of it in every renderer, and the callers that were written for the bold flag must not
+          break or change their results for the families that they know.
+        children:
+          - Fonts-FontFace-Weight
+          - Fonts-FontDiscovery-WeightMatching
+          - Fonts-FontSelection-ResolveWeight
+        tests:
+          - Fonts_SystemIntegration_WeightSelection_ThemeFamily_ResolvesTheNearestWeight
+          - Fonts_SystemIntegration_WeightSelection_BoldFlagCalls_EqualTheWeightCalls
 
       - id: Fonts-Core-Embeddable
         title: >-
@@ -379,7 +405,8 @@ sections:
         justification: |
           A character that is drawn as the missing-glyph box without any diagnostic is a defect that the reader of a
           document cannot see coming. The real fonts decide which characters are covered, so the order of the chain
-          is verified against the character maps of the 17 shipped fonts.
+          is verified against the character maps of the 20 fonts of the standard chain (Montserrat is not a
+          standard family and is not part of the chain).
         children:
           - Fonts-FontSelection-GlyphFallback
           - Fonts-FontSelection-FallbackCandidates

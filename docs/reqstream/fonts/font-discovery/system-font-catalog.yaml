@@ -50,11 +50,11 @@ sections:
 
               - id: Fonts-SystemFontCatalog-Matching
                 title: >-
-                  The SystemFontCatalog unit shall find the face for a family-name hint, a bold and an italic request,
-                  and a serif and a fixed-pitch request, first by exact family name (ignoring case) in the closest
-                  style, and only when the family is not present by the first present family of the generic list of the
-                  requested design (fixed pitch before serif before sans-serif), and shall give no face when neither
-                  exists, for an empty list, and for a null hint without failing.
+                  The SystemFontCatalog unit shall find the face for a family-name hint, a bold flag or a weight and an
+                  italic request, and a serif and a fixed-pitch request, first by exact family name (ignoring case) in
+                  the closest style, and only when the family is not present by the first present family of the generic
+                  list of the requested design (fixed pitch before serif before sans-serif), and shall give no face
+                  when neither exists, for an empty list, and for a null hint without failing.
                 justification: |
                   A request for a font that the machine lacks should still give the most suitable installed font, by a
                   documented order that does not depend on the order of the installed fonts.
@@ -68,19 +68,49 @@ sections:
                   - SystemFontCatalog_FindBestMatch_NullFamilyHint_FallsThroughToGenericBucket
                   - SystemFontCatalog_FindBestMatch_NullFamilyHint_BehavesLikeUnknownFamily
                   - SystemFontCatalog_FindBestMatch_NoFamilyAndNoBucketMatch_ReturnsNull
+                  - SystemFontCatalog_FindBestMatch_Weight_ChoosesTheNearestWeightInBothTiers
 
               - id: Fonts-SystemFontCatalog-FindInFamily
                 title: >-
                   The SystemFontCatalog unit shall find, among given faces, the face whose family equals a given name
-                  (ignoring case) with the fewest differing bold and italic flags, the first of equally good faces
-                  winning, shall never substitute another family, and shall throw ArgumentNullException for a null list
-                  or a null family.
+                  (ignoring case) and whose style is closest to a request made with a bold flag (which stands for the
+                  weight 700, and no bold flag for 400) and an italic flag, the first of equally good faces winning,
+                  shall never substitute another family, and shall throw ArgumentNullException for a null list or a
+                  null family.
                 justification: |
                   Callers apply their own substitution policy to faces that they scanned themselves; an exact, ordered,
-                  non-substituting search is the building block that the generic matching and the callers share.
+                  non-substituting search is the building block that the generic matching and the callers share, and the
+                  callers that were written for the bold flag keep their results for the families that they know.
                 tests:
                   - SystemFontCatalog_FindInFamily_ExactFamilyClosestStyle_FirstWinsTie
                   - SystemFontCatalog_FindInFamily_UnknownFamilyOrEmptyList_ReturnsNullAndNullArgumentsThrow
+                  - SystemFontCatalog_FindInFamily_SingleWeightFamilies_BoldFlagCallsGiveTheFaceOfTheFlags
+                  - SystemFontCatalog_FindInFamily_SeveralFacesOfOneFlagCombination_BoldFlagPicksTheNearestToTheDefaultWeight
+                  - SystemFontCatalog_FindInFamily_BoldItalicRequestWithOnlyBoldAndItalic_ChoosesItalic
+
+              - id: Fonts-SystemFontCatalog-WeightMatching
+                title: >-
+                  The SystemFontCatalog unit shall find, among the faces of a family and for a requested weight from 1
+                  to 1000 and an italic flag, first the italic faces when italic is requested and the non-italic faces
+                  when it is not (all faces of the family when it has none of that kind), and among those the face
+                  whose weight comes first in the order of CSS Fonts Level 4: for a weight from 400 to 500 the weights
+                  from the request up to 500 ascending, then those below the request descending, then those above 500
+                  ascending; for a weight below 400 those at or below it descending, then those above it ascending; for
+                  a weight above 500 those at or above it ascending, then those below it descending; the first of faces
+                  of equal weight winning; and shall refuse a weight outside 1 to 1000 with
+                  ArgumentOutOfRangeException.
+                justification: |
+                  A family can ship several weights, and the weight that a style sheet asks for is rarely one that the
+                  family has; the algorithm of the CSS specification is the order that every consumer of this library
+                  expects, and implementing it once here keeps every renderer from carrying its own variant.
+                tests:
+                  - SystemFontCatalog_FindInFamily_RequestedWeight_FollowsTheCssMatchingOrder
+                  - SystemFontCatalog_FindInFamily_ItalicRequested_MatchesItalicFacesFirst
+                  - SystemFontCatalog_FindInFamily_ItalicStateMissing_UsesTheWholeFamily
+                  - SystemFontCatalog_FindInFamily_EqualWeights_FirstWins
+                  - SystemFontCatalog_FindInFamily_WeightWithEmbeddableOnly_SkipsFacesThatForbidEmbedding
+                  - SystemFontCatalog_FindInFamily_WeightOfAnOverriddenFace_IsTheOverriddenWeight
+                  - SystemFontCatalog_Weight_OutOfRange_ThrowsArgumentOutOfRangeException
 
               - id: Fonts-SystemFontCatalog-EmbeddableOnly
                 title: >-

@@ -42,7 +42,7 @@ public class SystemFontCatalogRealDiscoveryTests
     ///     Validates the strongest property that can be asserted without depending on what is actually installed: if a
     ///     documented platform-typical family (Arial on Windows, Liberation Sans or DejaVu Sans on Linux, Helvetica on
     ///     macOS) is present in <see cref="SystemFontCatalog.Faces"/>, then
-    ///     <see cref="SystemFontCatalog.FindBestMatch"/> resolves to that real system font; if none of those families
+    ///     <see cref="SystemFontCatalog.FindBestMatch(string?, bool, bool, bool, bool, bool)"/> resolves to that real system font; if none of those families
     ///     are installed, the weaker (always-true) property is asserted instead: the match for an unrelated, made-up
     ///     family name is <see langword="null"/>. With the embeddable-only option, a match is always embeddable.
     /// </summary>

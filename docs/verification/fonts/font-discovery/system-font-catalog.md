@@ -25,7 +25,8 @@ except the two that are written to hold whatever is installed:
 The class is `static` and its build and matching members are `internal`, reached through the internal visibility of the
 library to the test assembly.
 
-Unit tests reside in `SystemFontCatalogTests.cs` and `SystemFontCatalogRealDiscoveryTests.cs` within the
+Unit tests reside in `SystemFontCatalogTests.cs`, `SystemFontCatalogWeightTests.cs` (the weight matching), and
+`SystemFontCatalogRealDiscoveryTests.cs` within the
 `DemaConsulting.Fonts.Tests` project, in the folder `FontDiscovery/`.
 
 #### Test Environment
@@ -58,7 +59,7 @@ call may fail for anything but a null argument.
 A folder with a font and a link back to itself is scanned and the font is found (where a link can be created); a missing
 root does not hide the real root; a garbage file is skipped next to a valid font; a truncated font, a truncated
 collection header, an empty file, and a font whose version says CFF without a CFF table are skipped; the faces of a
-single font and of a collection of two faces have the metadata that a direct read of the same file gives; the 17 bundled
+single font and of a collection of two faces have the metadata that a direct read of the same file gives; the 20 bundled
 fonts written to a folder are all found, each with the family, subfamily, style, weight, serif class, embedding bits,
 and SHA-256 that the font package declares; two reads of `Faces` give the same list instance; and in a fresh copy of the
 library the type initializer does not scan, and eight threads reading `Faces` at the same moment get one list.
@@ -96,11 +97,49 @@ family that no system has.
 ##### Fonts-SystemFontCatalog-FindInFamily: Exact Family
 
 **Tests**: `SystemFontCatalog_FindInFamily_ExactFamilyClosestStyle_FirstWinsTie`,
-`SystemFontCatalog_FindInFamily_UnknownFamilyOrEmptyList_ReturnsNullAndNullArgumentsThrow`
+`SystemFontCatalog_FindInFamily_UnknownFamilyOrEmptyList_ReturnsNullAndNullArgumentsThrow`,
+`SystemFontCatalog_FindInFamily_SingleWeightFamilies_BoldFlagCallsGiveTheFaceOfTheFlags`,
+`SystemFontCatalog_FindInFamily_OldAlgorithmModel_AgreesUnlessTheOldChoiceWasATie`,
+`SystemFontCatalog_FindInFamily_SeveralFacesOfOneFlagCombination_BoldFlagPicksTheNearestToTheDefaultWeight`,
+`SystemFontCatalog_FindInFamily_BoldItalicRequestWithOnlyBoldAndItalic_ChoosesItalic`
 
 Faces of the family `Alpha` in different cases and styles: the exact style wins, the closest style wins when the
-requested one is absent, and of two faces equally far (bold, italic) for a regular request the first in the list wins;
-another family is never returned, an empty list gives nothing, and a null list or family is `ArgumentNullException`.
+requested one is absent (the italic state first: of a Bold and an Italic face, a regular request gets the Bold face, the
+only non-italic face); another family is never returned, an empty list gives nothing, and a null list or family is
+`ArgumentNullException`. For every non-empty subset of the four styles regular, bold, italic, and bold italic (one face
+of each, in that order) and every request, the call with the bold flag returns the same face as the call with the weight
+700 or 400 and the face of the flags when it exists; and a model of the earlier algorithm (the fewest differing flags,
+the first of equals) gives the same face as the new one whenever its choice was unique, and, when it was a tie, the new
+choice is one of the tied faces, an italic one first when italic was requested. The two behavior corners are tests of
+their own: a family of Light, Semibold, Regular, Bold, and Black gives Regular and Bold for the flags whatever the order
+of the list, and a bold italic request in a family of Bold and Italic gives Italic whatever the order.
+
+##### Fonts-SystemFontCatalog-WeightMatching: The Order Of CSS Fonts Level 4
+
+**Tests**: `SystemFontCatalog_FindInFamily_RequestedWeight_FollowsTheCssMatchingOrder`,
+`SystemFontCatalog_FindInFamily_ItalicRequested_MatchesItalicFacesFirst`,
+`SystemFontCatalog_FindInFamily_ItalicStateMissing_UsesTheWholeFamily`,
+`SystemFontCatalog_FindInFamily_EqualWeights_FirstWins`,
+`SystemFontCatalog_FindInFamily_WeightWithEmbeddableOnly_SkipsFacesThatForbidEmbedding`,
+`SystemFontCatalog_FindInFamily_WeightOfAnOverriddenFace_IsTheOverriddenWeight`,
+`SystemFontCatalog_Weight_OutOfRange_ThrowsArgumentOutOfRangeException`,
+`SystemFontCatalog_FindBestMatch_Weight_ChoosesTheNearestWeightInBothTiers`
+
+A theory (`SystemFontCatalogWeightTests.cs`, 50 rows) states the whole matching table over families of chosen weights,
+at every boundary of the algorithm. For a request from 400 to 500: 400 itself, 500 itself, 450 (500 first, then 400 and
+lighter), 400 with no 400 (500 first, then 300 and lighter, then 700 and heavier), 500 with no 500 (400 before 300), 350
+and 600 faces for a request of 400 (350 before 600), and 450 and 600 for a request of 500 (450 before 600). For a
+request below 400: the exact weight, the nearest lighter one (200 gives 100 when 200 is absent, 250 gives 200), and,
+when nothing is lighter, the nearest heavier one (399 with 400 and 600 gives 400). For a request above 500: the exact
+weight, the nearest heavier one (600 gives 700, 800 gives 900), and when nothing is heavier the nearest lighter one (900
+and 1000 with 800 and 700 give 800 and 700). A family of one face gives it for the weights 1, 400, and 1000. The italic
+tests assert that an italic request considers only the italic faces (the nearest weight among them, even when an upright
+face has the exact weight) and an upright request only the upright faces, that a family without an italic face (or
+without an upright face) is used as it is, that the first of two faces of equal weight wins (also when the match reaches
+the weight from another side), that `embeddableOnly` removes the face that forbids embedding and the order goes on
+without it, that faces labeled by `WithStyle` are matched by the label, that the best match applies the weight in its
+exact-family tier and in its generic-family tier, and that every public weight overload refuses 0, 1001, and a negative
+weight with `ArgumentOutOfRangeException` and accepts 1 and 1000.
 
 ##### Fonts-SystemFontCatalog-EmbeddableOnly: Embedding Permission
 

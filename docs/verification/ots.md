@@ -24,6 +24,11 @@ The runtime OTS items are verified as follows:
 - **Liberation Fonts**: integration tests parse every face as TrueType (identity, style, embedding permission), assert
   the character coverage that the package promises, and compare the SHA-256 of every embedded file with the provenance
   document; FileAssert assertions cover the packed license and provenance
+- **Montserrat**: integration tests parse the six faces as static TrueType fonts (identity, weight and style, embedding
+  permission), assert that they cover the printable ASCII characters and the Latin, Vietnamese, and Cyrillic characters
+  that the package promises, compare the SHA-256 of every embedded file with the provenance document, and check that the
+  provenance document discloses the unmodified upstream files (the project, the tag, the commit, and the source of every
+  file); FileAssert assertions cover the packed license and provenance
 - **Noto Emoji**: integration tests parse the face as TrueType (identity, style, embedding permission), assert from the
   table directory that it has outlines and no color tables, assert that it covers the cross mark, the check mark button,
   and the common emoji, and compare the SHA-256 of the embedded file with the provenance document; FileAssert assertions
@@ -31,10 +36,10 @@ The runtime OTS items are verified as follows:
 - **Noto Sans Math**: integration tests parse the face as TrueType with a `MATH` table (identity, style, embedding
   permission), assert that it covers the summation sign, the integral, and the comparisons, and compare the SHA-256 of
   the embedded file with the provenance document; FileAssert assertions cover the packed license and provenance
-- **Noto Sans**: integration tests parse the face as a static TrueType font (identity, style, embedding permission),
-  assert that it covers the printable ASCII characters, compare the SHA-256 of the embedded file with the provenance
-  document (the file is a derived instance, so the recorded checksum is the contract), and check that the provenance
-  document discloses the derivation; FileAssert assertions cover the packed license and provenance
+- **Noto Sans**: integration tests parse the four faces as static TrueType fonts (identity, weight and style, embedding
+  permission), assert that they cover the printable ASCII characters, compare the SHA-256 of every embedded file with
+  the provenance document, and check that the provenance document discloses the unmodified upstream files (the release
+  archive, its checksum, and the path of every file); FileAssert assertions cover the packed license and provenance
 - **Noto Sans Symbols**: integration tests parse both faces as TrueType (identity, style, embedding permission), assert
   that the collection covers the check marks, the warning sign, and the ballot boxes, and compare the SHA-256 of every
   embedded file with the provenance document; FileAssert assertions cover the packed license and provenance

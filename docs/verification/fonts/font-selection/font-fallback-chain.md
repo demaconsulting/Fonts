@@ -91,12 +91,32 @@ of the real font packages (32 checks), the list for the flags equals, face by fa
 over serif in both), and has one face for each stage; the list for a bold serif request starts with the default face
 `FindDefault` gives (Liberation Serif Bold), and the empty chain gives an empty list.
 
+##### Fonts-FontFallbackChain-Weight: The Weight Overloads
+
+**Tests**: `FontFallbackChain_FindDefault_Weight_ChoosesTheNearestWeightOfTheDesign`,
+`FontFallbackChain_GetCandidates_Weight_OffersTheNearestWeightOfEachStage`,
+`FontFallbackChain_GetCandidates_PrimaryFace_UsesTheWeightOfThePrimary`,
+`FontFallbackChain_BoldFlagCalls_EqualTheCallsWithTheWeights700And400`,
+`FontFallbackChain_Weight_OutOfRange_ThrowsArgumentOutOfRangeException`
+
+A chain of a first stage with a family of the weights 300, 400, 700, and 800 and an italic 400 and a second stage with a
+Regular and a Bold: the default face for 300, 400, 500, 600, 700, 800, 900, and 200 is the face that the matching order
+gives (500 gives 400, 600 gives 700, 900 gives 800, 200 gives 300), the italic request gives the italic face whatever
+the weight, and the empty chain gives nothing; the candidates for 300 are the Light face and the second stage's Regular,
+those for 800 the ExtraBold face and the second stage's Bold, and for 600 a face of the weight 700 from each stage; the
+candidates for a primary face that is not in the chain follow its weight (a label of 300 or 800 given by `WithStyle`, or
+the bold flag, which is 700); the calls with the bold flag give the same default face and the same candidates as the
+calls with the weights 700 and 400, for the chain of weights and the synthetic standard chain, in six combinations of
+design, bold flag, and italic flag; and the weights 0, 1001, and -1 are refused by both overloads with
+`ArgumentOutOfRangeException`, also for the empty chain, while 1 and 1000 are accepted.
+
 #### Requirements Coverage
 
 - **`Fonts-FontFallbackChain-Standard`**: seven tests above
 - **`Fonts-FontFallbackChain-Custom`**: four tests above
 - **`Fonts-FontFallbackChain-Candidates`**: six tests above
 - **`Fonts-FontFallbackChain-CandidatesByTraits`**: two tests above
+- **`Fonts-FontFallbackChain-Weight`**: five tests above
 
 #### Intentional Differences From The Source
 

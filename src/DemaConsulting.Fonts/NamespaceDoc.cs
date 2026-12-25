@@ -4,9 +4,9 @@ namespace DemaConsulting.Fonts;
 ///     Core API of the DEMA Consulting font packages: <c>FontFace</c> describes one font face (embedded in a font
 ///     package, read from a font file, or read from bytes), gives read-only access to its bytes, and reads its style,
 ///     weight, embedding permission, and character coverage from the font; <c>FontCollection</c> groups faces, finds one
-///     by family and style, and carries the license text and the provenance document of the fonts. This package contains
-///     no font data; the font packages (<c>DemaConsulting.Fonts.Liberation</c>, <c>DemaConsulting.Fonts.NotoSymbols</c>,
-///     <c>DemaConsulting.Fonts.NotoMath</c>, <c>DemaConsulting.Fonts.NotoSans</c>, and
+///     by family and style or weight, and carries the license text and the provenance document of the fonts. This package contains
+///     no font data; the font packages (<c>DemaConsulting.Fonts.Liberation</c>, <c>DemaConsulting.Fonts.Montserrat</c>,
+///     <c>DemaConsulting.Fonts.NotoSymbols</c>, <c>DemaConsulting.Fonts.NotoMath</c>, <c>DemaConsulting.Fonts.NotoSans</c>, and
 ///     <c>DemaConsulting.Fonts.NotoEmoji</c>) depend on it and provide the fonts.
 /// </summary>
 /// <remarks>
@@ -15,10 +15,14 @@ namespace DemaConsulting.Fonts;
 ///         stream on every call; <c>FontFace.Sha256</c> is the checksum that the provenance document records;
 ///         <c>FontCollection.Find</c> matches family (ignoring case) and style exactly and never synthesizes a face,
 ///         returning <see langword="null"/> for a missing style. Faces are values: faces are equal when they have the same
-///         face index, family (ignoring case), bold and italic flags, and the same font data (the same embedded resource,
-///         the same file, or bytes with the same content), so a renderer can cache its font objects by face. The family
-///         and the style can be overridden without reading anything (<c>FontFace.WithFamily</c>,
-///         <c>FontFace.WithStyle</c>). All types are thread-safe and, except for
+///         face index, family (ignoring case), weight and italic flag, and the same font data (the same embedded resource,
+///         the same file, or bytes with the same content), so a renderer can cache its font objects by face. The family,
+///         the weight, and the style can be overridden without reading anything (<c>FontFace.WithFamily</c>,
+///         <c>FontFace.WithStyle</c>). Every face has a <c>Weight</c> from 1 to 1000 (<c>IsBold</c> is a weight of 600 or
+///         more), and the selections (<c>SystemFontCatalog</c>, <c>FontFallbackChain</c>, <c>FontResolver</c>) accept a
+///         weight in place of the bold flag and choose the nearest weight by the font matching of CSS Fonts Level 4
+///         (the italic state first, then the weight); <c>FontCollection.Find</c> by weight is exact. All types are
+///         thread-safe and, except for
 ///         <c>FontResolver</c> (which keeps a request cache, see below), immutable.
 ///     </para>
 ///     <para>
@@ -34,14 +38,14 @@ namespace DemaConsulting.Fonts;
 ///         simply absent. <c>GlyphFallback.Resolve</c> finds the face that draws a character that the face you chose
 ///         lacks, <c>GlyphFallback.SplitRuns</c> splits a whole text into runs that each have one face, and
 ///         <c>GlyphFallback.FindMissing</c> lists the characters that no face covers.
-///         <c>FontResolver</c> resolves a CSS <c>font-family</c> list and the bold and italic flags to a face
+///         <c>FontResolver</c> resolves a CSS <c>font-family</c> list and a weight (or the bold flag) and the italic flag to a face
 ///         (<c>GenericFontFamilies</c> reads the list); a canceled token stops only the scan of an additional directory,
 ///         with <c>OperationCanceledException</c>, and no family text ever throws. A theme or brand font is registered as
 ///         <c>FontResolverOptions.AdditionalFaces</c> (named faces: found by family name, after a generic keyword and
 ///         before a common alias, the directories, the installed fonts, and the chain, but never the default and never
 ///         the face of a generic keyword); give a face the family name and the style of the theme with
 ///         <c>FontFace.WithFamily</c> and <c>FontFace.WithStyle</c>. <b>A <c>FontResolver</c> caches the requests that it
-///         answers (family-list text, bold, italic), but the cache is bounded</b>: at most
+///         answers (family-list text, weight, italic), but the cache is bounded</b>: at most
 ///         <c>FontResolverOptions.MaxCachedRequests</c> entries (1,024 by default; 0 disables the cache), the least
 ///         recently used entry is dropped when it is full, and a list longer than 4,096 characters is never cached; the
 ///         cache changes no result, so a long-lived resolver can resolve family lists from untrusted input without its

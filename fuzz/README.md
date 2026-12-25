@@ -142,7 +142,7 @@ fuzz call downloads the driver into `fuzz/.tools`. Without outbound network acce
 - `fuzz/corpus/{target}/*.seed` are the starting seeds. Nothing is downloaded and nothing is random: regenerate them
   with `dotnet fuzz/bin/plain/DemaConsulting.Fonts.Fuzz.dll seed . fuzz/corpus` from the repository root (the seeds
   named `regression-*` are kept, and regenerating changes no file). They are:
-  - the 17 bundled fonts, *stripped*: the tables that the library reads (`head`, `maxp`, `hhea`, `name`, `OS/2`,
+  - the 26 bundled fonts, *stripped*: the tables that the library reads (`head`, `maxp`, `hhea`, `name`, `OS/2`,
     `post`, `cmap`) byte for byte, and `hmtx`, `loca`, and `glyf` reduced to four-byte stubs, so that a font of 1 MB
     becomes about 6 to 84 KB and is still accepted by the library (the generator checks that);
   - synthetic fonts made by the test support `SyntheticFontBuilder`: format 4 and 12 character maps, a symbol map, a

@@ -14,18 +14,18 @@ The `FontFace` unit is verified through unit tests that exercise each public mem
 - **Synthetic fonts**: valid fonts, collections, and damaged fonts built in memory by `SyntheticFontBuilder` (the table
   contents are chosen per test, so each rule is tested in isolation) and handed to `FromBytes`, `FromFile`, and
   `ReadFaces`. Files are written to a temporary directory that the test deletes.
-- **Differential**: for each of the 17 bundled fonts, `FontFaceDifferentialTests` compares the metadata and the coverage
+- **Differential**: for each of the 26 bundled fonts, `FontFaceDifferentialTests` compares the metadata and the coverage
   that the embedded face, a face over a copy of the bytes, and a face over a file report with the independent test
   reader `TrueTypeReader` (and, for coverage, with the in-memory readers of the SfntReading subsystem) for every code
   point of the first two planes and for every 997th code point above.
-- **Robustness**: `FontFaceRobustnessTests` damages the 17 bundled fonts with seeded, bounded truncations (40 per font),
+- **Robustness**: `FontFaceRobustnessTests` damages the 26 bundled fonts with seeded, bounded truncations (40 per font),
   bit flips (200 per font), and random writes into the `cmap` table (40 per font), and asserts that `FromBytes` and
   `ReadFaces` either accept the data or throw `InvalidDataException` and nothing else, that they agree with each other,
   and that the header members and `Covers` of an accepted face never throw. Seeds and counts are constants of the tests;
   no wall-clock assertion is made (the xUnit timeout is only a watchdog).
 
 `FontFace` has no dependencies that need mocking. Unit tests reside in `FontFaceTests.cs`,
-`FontFaceIdentityTests.cs`, `FontFaceFamilyTests.cs`, `FontFaceDifferentialTests.cs`, and
+`FontFaceIdentityTests.cs`, `FontFaceFamilyTests.cs`, `FontFaceWeightTests.cs`, `FontFaceDifferentialTests.cs`, and
 `FontFaceRobustnessTests.cs` within the `DemaConsulting.Fonts.Tests` project; the identity tests reach the internal
 sources through `InternalsVisibleTo` to prove that a comparison computes no checksum when it does not need one.
 
@@ -233,7 +233,7 @@ says nothing or has no `OS/2` table.
 `FontFace_Differential_SyntheticFontWithoutOs2_IsSerifIsUnknown`
 
 The independent test reader decodes the `OS/2` family class and PANOSE bytes from the OpenType specification (it shares
-no code with the library). `IsSerif` of each of the 17 bundled fonts, read as the embedded face, from bytes, and from a
+no code with the library). `IsSerif` of each of the 26 bundled fonts, read as the embedded face, from bytes, and from a
 file, equals the independent value, and the bundled fonts include both a serif and a sans serif design (so the
 comparison is not vacuous). A synthetic font is built for each decision of the rule (22 theory rows: every serif class
 1 to 5 and 7, sans class 8, the class deciding over a disagreeing PANOSE serif style in both directions, PANOSE serif
@@ -256,7 +256,7 @@ Creates fonts with `fsType` 0, 2, 4, 6, 8, 10, 14, 0x100, 0x102, 0x200, 0x202, a
 the OpenType rule: the restricted-license bit (0x2) forbids embedding only without the preview-and-print (0x4) and
 editable (0x8) bits (so 6, 10, and 14 are embeddable), the bitmap-only bit (0x200) always forbids it, and the
 no-subsetting bit (0x100) changes nothing. The unit test of `StyleTable.AllowsEmbedding` repeats the rule for 23 values
-(see the StyleTable verification), and the differential test compares `IsEmbeddable` of the 17 bundled fonts with an
+(see the StyleTable verification), and the differential test compares `IsEmbeddable` of the 26 bundled fonts with an
 independent implementation of the rule over the raw bits that the independent reader reads.
 
 #### Fonts-FontFace-Identity: The Same Face
@@ -336,7 +336,8 @@ a collection accepts a face and its alias and refuses two different fonts with o
 `FontFace_WithStyle_Override_IsHonoredByFindAndFindInFamily`,
 `FontFace_WithStyle_InCollection_UsesTheOverrideForUniqueness`
 
-Assert that the restyled face has the given flags and the family, original family, subfamily name, weight, file name,
+Assert that the restyled face has the given flags and the family, original family, subfamily name, weight class, file
+name,
 checksum, bytes, and coverage of the original; that the same style returns the same face and that the index and the path
 of a collection file are kept; that the order of `WithFamily` and `WithStyle` does not matter; that a collection and
 `SystemFontCatalog.FindInFamily` find a face by the overridden style (two regular files restyled as bold and italic are
@@ -344,6 +345,56 @@ found for those styles and not for regular); and that the uniqueness rule of a c
 file in two styles is accepted, two files restyled into one style are refused). The resolver and the chain use the same
 flags and are verified by `FontResolver_Resolve_AdditionalFacesWithStyleOverride_AreMatchedByTheOverride` and
 `FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride`.
+
+**Tests**: `FontFace_WithStyle_Weight_ReturnsTheSameFontWithTheGivenWeight`,
+`FontFace_WithStyle_BoldFlag_ChangesTheWeightOnlyWhenTheFlagDiffers`,
+`FontFace_WithStyle_SameWeightAndItalic_ReturnsTheSameFace`
+
+Assert (in `FontFaceWeightTests.cs`) that `WithStyle(weight, italic)` gives a face with that weight and italic flag over
+the same data, keeping the family, the original family, the checksum, and the data identity, and equal to another face
+made the same way; that `WithStyle(bold, italic)` gives the weight 700 or 400 only when the flag differs from the face
+and keeps a Light (300) or an ExtraBold (800) face when the flag agrees; and that the same weight and italic flag return
+the same face object while another weight (301) or italic flag returns another.
+
+#### Fonts-FontFace-Weight: Weight
+
+**Tests**: `FontFace_Weight_EmbeddedFaceWithBoldFlag_IsSevenHundredOrFourHundred`,
+`FontFace_Weight_EmbeddedFaceWithWeight_IsTheDeclaredWeightAndBoldFollowsIt`
+
+Assert that the embedded constructor with a bold flag declares the weight 700 or 400, and that the constructor with a
+weight reports the declared weight for 1, 300, 400, 500, 599, 600, 700, 800, and 1000 with `IsBold` exactly at 600 and
+above, for a face whose resource is not a font (so that the weight is known without reading the font).
+
+**Tests**: `FontFace_Weight_FileAndBytesFaces_FollowTheWeightClassOfTheFont`,
+`FontFace_Weight_BoldFontWithLightClass_IsRaisedToSevenHundred`,
+`FontFace_Weight_WithStyleOverride_KeepsTheWeightClassOfTheFont`
+
+Build synthetic fonts whose `usWeightClass` is 300, 450, 700, and 800 (and one whose bold bit is set with the class 300)
+and assert that the face from bytes and from a file reports the class as `Weight`, that the bold-flagged font with a
+light class is 700 while its `WeightClass` stays 300, and that `WithStyle` changes `Weight` and never `WeightClass` or
+the subfamily name.
+
+**Test**: `FontFace_Weight_BundledFaces_EqualTheWeightClassOfTheFont`
+
+For every face of the five font packages asserts that the declared weight equals the weight class that the font itself
+declares and that `IsBold` is `Weight >= 600`, so that a declared weight can be trusted without reading the font.
+
+#### Fonts-FontFace-Identity: Weight
+
+**Test**: `FontFace_Equals_Weight_IsPartOfTheIdentity`
+
+Asserts that two faces over one resource with the same weight are equal with the same hash code, that another weight is
+not equal (300 and 400, 400 and 700, and a `WithStyle` copy), and that the constructor with the bold flag equals the
+constructor with the weight 700.
+
+#### Fonts-FontFace-Validation: Weight
+
+**Tests**: `FontFace_Weight_OutOfRange_ThrowsArgumentOutOfRangeException`,
+`FontFace_Constructor_WeightOverloadNullAndEmptyArguments_Throw`
+
+Assert that the embedded constructor and `WithStyle` refuse the weights 0, 1001, and a negative weight with
+`ArgumentOutOfRangeException` and accept 1 and 1000, and that the constructor with a weight validates the other
+arguments as the constructor with the bold flag does.
 
 #### Fonts-FontFace-Coverage: Character Map
 
@@ -406,7 +457,7 @@ version (0.0, 0.1, 1.1, 2.1, 3.0, `0xFFFF`.0, 1.`0xFFFF`, `0xFFFF`.`0xFFFF`) is 
 `FontFace_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData`,
 `FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers`, `FontFace_Robustness_UndamagedBundledFonts_AreAccepted`
 
-Damage the 17 bundled fonts as described under *Verification Approach* and assert that `FromBytes` and `ReadFaces` throw
+Damage the 26 bundled fonts as described under *Verification Approach* and assert that `FromBytes` and `ReadFaces` throw
 only `InvalidDataException`, that they agree, that an accepted face answers every header member, `Length`, and `Covers`
 for fixed and seeded probes (including invalid values) without an exception, and that the mutations both spared and
 broke fonts (so the test is neither vacuous nor hopeless). The undamaged fonts are accepted.

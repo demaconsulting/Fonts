@@ -25,13 +25,16 @@ The runtime OTS items are listed below; each is a set of third-party font files:
 - **Liberation Fonts**, used by the Fonts Liberation system (`LiberationFonts` unit): the 12 Liberation Sans, Serif, and
   Mono faces (version 2.1.5, SIL Open Font License 1.1), embedded unmodified; see *Liberation Fonts OTS Integration
   Design*
+- **Montserrat**, used by the Fonts Montserrat system (`MontserratFonts` unit): the Montserrat Light, Regular, Bold,
+  ExtraBold, Italic, and Bold Italic faces (version 7.222, SIL Open Font License 1.1), embedded unmodified as the static
+  files of the upstream tag; see *Montserrat OTS Integration Design*
 - **Noto Emoji**, used by the Fonts Noto Emoji system (`NotoEmojiFonts` unit): the monochrome Noto Emoji Regular face
   (version 3.006, SIL Open Font License 1.1), embedded unmodified; see *Noto Emoji OTS Integration Design*
 - **Noto Sans Math**, used by the Fonts Noto Math system (`NotoMathFonts` unit): the Noto Sans Math Regular face
   (version 3.000, SIL Open Font License 1.1), embedded unmodified; see *Noto Sans Math OTS Integration Design*
-- **Noto Sans**, used by the Fonts Noto Sans system (`NotoSansFonts` unit): the Noto Sans Regular face (version 2.015,
-  a static instance that was cut from the upstream variable font; SIL Open Font License 1.1); see *Noto Sans OTS
-  Integration Design*
+- **Noto Sans**, used by the Fonts Noto Sans system (`NotoSansFonts` unit): the Noto Sans Regular, Bold, Italic, and
+  Bold Italic faces (version 2.015, SIL Open Font License 1.1), embedded unmodified as the static files of the upstream
+  release; see *Noto Sans OTS Integration Design*
 - **Noto Sans Symbols**, used by the Fonts Noto Symbols system (`NotoSymbolsFonts` unit): the Noto Sans Symbols (version
   2.003) and Noto Sans Symbols 2 (version 2.008) Regular faces (SIL Open Font License 1.1), embedded unmodified; see
   *Noto Sans Symbols OTS Integration Design*

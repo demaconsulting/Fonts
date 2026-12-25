@@ -330,7 +330,7 @@ public class SfntReadingRobustnessTests
     [Fact(Timeout = 180_000)]
     public void SfntReading_Robustness_UndamagedBundledFonts_AreAcceptedAndReadersAgree()
     {
-        // Arrange: the 17 bundled fonts
+        // Arrange: the 26 bundled fonts
         var fonts = BundledFonts.Value;
         var probes = BuildProbes(TruncationSeed);
 
@@ -343,8 +343,8 @@ public class SfntReadingRobustnessTests
             return (font.Name, info, problem);
         }).ToList();
 
-        // Assert: there are 17 fonts, each has a family name, and the readers agree on every one
-        Assert.Equal(17, results.Count);
+        // Assert: there are 26 fonts, each has a family name, and the readers agree on every one
+        Assert.Equal(26, results.Count);
         Assert.All(results, result => Assert.False(string.IsNullOrEmpty(result.info.FamilyName), result.Name));
         Assert.All(results, result => Assert.True(result.problem is null, result.Name + ": " + result.problem));
     }
@@ -634,7 +634,7 @@ public class SfntReadingRobustnessTests
             : $"{failures.Count} failure(s); first: " + string.Join(Environment.NewLine, failures.Take(MaxListedFailures));
 
     /// <summary>
-    ///     Reads the 17 bundled fonts of the font packages.
+    ///     Reads the 26 bundled fonts of the font packages.
     /// </summary>
     /// <returns>The name and bytes of each font.</returns>
     private static IReadOnlyList<(string Name, byte[] Data)> LoadBundledFonts() => BundledFontData.ReadAll();

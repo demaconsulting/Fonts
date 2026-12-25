@@ -190,7 +190,7 @@ public class SystemFontCatalogTests
     }
 
     /// <summary>
-    ///     Validates that the public <see cref="SystemFontCatalog.FindBestMatch"/> accepts a <see langword="null"/> hint
+    ///     Validates that the public <see cref="SystemFontCatalog.FindBestMatch(string?, bool, bool, bool, bool, bool)"/> accepts a <see langword="null"/> hint
     ///     (the parameter is nullable) and answers exactly as for a hint that matches no family.
     /// </summary>
     [Fact]
@@ -428,8 +428,8 @@ public class SystemFontCatalogTests
     }
 
     /// <summary>
-    ///     Validates that <see cref="SystemFontCatalog.FindInFamily"/> matches the family exactly and case-insensitively,
-    ///     prefers the style with the fewest differing flags, and lets the first of equally good faces win.
+    ///     Validates that <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, bool, bool, bool)"/> matches the family exactly and case-insensitively,
+    ///     and finds the exact style, and otherwise a face of the right italic state in the nearest weight.
     /// </summary>
     [Fact]
     public void SystemFontCatalog_FindInFamily_ExactFamilyClosestStyle_FirstWinsTie()
@@ -447,12 +447,13 @@ public class SystemFontCatalogTests
         Assert.Equal("alpha-bi.ttf", SystemFontCatalog.FindInFamily(faces, "alpha", true, true)?.FileName);
         Assert.Equal("alpha-b.ttf", SystemFontCatalog.FindInFamily(faces, "Alpha", true, false)?.FileName);
 
-        // Regular is wanted but absent: Bold and Italic each differ by one flag, so the first of them wins
+        // Regular is wanted but absent: the italic state is matched first, so the only non-italic face (Bold) wins and
+        // not the Italic face, which would also differ by one flag
         Assert.Equal("alpha-b.ttf", SystemFontCatalog.FindInFamily(faces, "Alpha", false, false)?.FileName);
     }
 
     /// <summary>
-    ///     Validates that <see cref="SystemFontCatalog.FindInFamily"/> never substitutes another family, and rejects
+    ///     Validates that <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, bool, bool, bool)"/> never substitutes another family, and rejects
     ///     <see langword="null"/> arguments.
     /// </summary>
     [Fact]

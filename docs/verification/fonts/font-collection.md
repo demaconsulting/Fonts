@@ -50,7 +50,7 @@ Passes an empty string for the name and each resource name, an empty face list, 
 
 **Test**: `FontCollection_Constructor_DuplicateStyle_ThrowsArgumentException`
 
-Passes two regular faces whose family names differ only in case and asserts `ArgumentException`.
+Passes two regular faces (the same weight 400) whose family names differ only in case and asserts `ArgumentException`.
 
 #### Fonts-FontCollection-Find: Exact Match
 
@@ -76,11 +76,39 @@ Asks for an italic, non-bold face that the sample collection lacks and asserts `
 
 Asks for a family that is not in the collection and asserts `null`.
 
+#### Fonts-FontCollection-Find: Several Faces Of The Flags
+
+**Test**: `FontCollection_Find_SeveralFacesOfTheFlags_ReturnsTheNearestToTheDefaultWeight`
+
+Builds a family with the weights 300, 400, 500, 600, 700, and 800 and asserts that `Find` by the flags returns the faces
+of 400 and 700; and, for a family of 300 and 200 and a family of 600 and 900, the face that the matching order reaches
+first for 400 (300) and for 700 (900).
+
+#### Fonts-FontCollection-FindWeight: Exact Weight
+
+**Tests**: `FontCollection_Find_ExactWeight_ReturnsFace`, `FontCollection_Find_WeightNotAvailable_ReturnsNull`,
+`FontCollection_Find_WeightFamilyDifferentCase_ReturnsFace`
+
+Build a family with Light 300, Regular 400, Bold 700, ExtraBold 800, and an italic Regular, and assert that each face is
+found by its weight and italic flag and is the supplied instance; that a weight that is absent (400 and 600 in a family
+of 300 and 700), an italic flag that is absent, and another family give `null` with no substitution of a nearer weight;
+and that the family is compared ignoring case.
+
 #### Fonts-FontCollection-Validation: Find Argument
 
-**Test**: `FontCollection_Find_NullOrEmptyFamily_Throws`
+**Tests**: `FontCollection_Find_NullOrEmptyFamily_Throws`,
+`FontCollection_Find_WeightOutOfRange_ThrowsArgumentOutOfRangeException`
 
-Asserts `ArgumentNullException` for a null family and `ArgumentException` for an empty family.
+Asserts `ArgumentNullException` for a null family and `ArgumentException` for an empty family, for both overloads, and
+`ArgumentOutOfRangeException` for the weights 0, 1001, and a negative weight (while 1 and 1000 are accepted).
+
+#### Fonts-FontCollection-Validation: Weights Of One Style
+
+**Tests**: `FontCollection_Constructor_DuplicateWeightAndItalic_ThrowsArgumentException`,
+`FontCollection_Constructor_DifferentWeightsOfOneStyle_AreAccepted`
+
+Assert that two faces of one family (differing in case), weight, and italic flag are refused, and that Light and
+Regular, Bold and ExtraBold, and an italic Regular of one family are accepted and kept in order.
 
 #### Fonts-FontCollection-LicenseText: License Text
 
@@ -112,5 +140,5 @@ something that a test relies on.
 
 ### Acceptance Criteria
 
-A unit test run passes when all fourteen scenarios above pass without error or unexpected exception; any unexpected
+A unit test run passes when all scenarios above pass without error or unexpected exception; any unexpected
 exception type or wrong return value constitutes a failure.

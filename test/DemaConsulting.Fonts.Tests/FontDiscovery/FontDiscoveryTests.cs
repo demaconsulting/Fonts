@@ -39,6 +39,50 @@ public class FontDiscoveryTests
     }
 
     /// <summary>
+    ///     Validates that the weights that a scan reads from the fonts are what the weight matching of the catalog works
+    ///     on: a scan of a folder with the Light, Regular, Semibold, and Black files of one family, then weight lookups
+    ///     that give the face the CSS algorithm picks.
+    /// </summary>
+    [Fact]
+    public void FontDiscovery_Directories_ScanThenFindInFamilyByWeight_ChoosesTheNearestWeightOfTheScannedFaces()
+    {
+        // Arrange: four fonts of one family whose weight classes are 300, 400, 600, and 900
+        using var folder = new TempFontDirectory();
+        foreach (var (weightClass, file) in new[] { (300, "Light"), (400, "Regular"), (600, "Semibold"), (900, "Black") })
+        {
+            var builder = SyntheticFontBuilder.MinimalValid();
+            builder.AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "Brand"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 2, file),
+            }));
+            builder.AddTable("OS/2", SyntheticFontBuilder.Os2(weightClass, weightClass >= 600 ? 0x20 : 0x40));
+            builder.AddTable("post", SyntheticFontBuilder.Post(0));
+            folder.Write(builder.Build(), $"Brand-{file}.ttf");
+        }
+
+        // Act
+        var faces = FontDirectoryScanner.Scan(new[] { folder.Path }, cancellationToken: TestContext.Current.CancellationToken);
+        var semibold = SystemFontCatalog.FindInFamily(faces, "brand", 600, false);
+        var bold = SystemFontCatalog.FindInFamily(faces, "Brand", 700, false);
+        var heavier = SystemFontCatalog.FindInFamily(faces, "Brand", 1000, false);
+        var thin = SystemFontCatalog.FindInFamily(faces, "Brand", 100, false);
+        var byFlags = (Regular: SystemFontCatalog.FindInFamily(faces, "Brand", false, false), Bold: SystemFontCatalog.FindInFamily(faces, "Brand", true, false));
+
+        // Assert: the scan read the weight classes; 600 is found exactly; 700 and 1000 are met by Black (a request from
+        // 700 up goes to the heavier weights first, and from 1000 down to 900); 100 goes up to Light; and the flags mean
+        // the weights 400 and 700, so bold gives Black and not Semibold
+        Assert.Multiple(
+            () => Assert.Equal(new[] { 300, 400, 600, 900 }, faces.Select(face => face.Weight).OrderBy(weight => weight)),
+            () => Assert.Equal("Brand-Semibold.ttf", semibold?.FileName),
+            () => Assert.Equal("Brand-Black.ttf", bold?.FileName),
+            () => Assert.Equal("Brand-Black.ttf", heavier?.FileName),
+            () => Assert.Equal("Brand-Light.ttf", thin?.FileName),
+            () => Assert.Equal("Brand-Regular.ttf", byFlags.Regular?.FileName),
+            () => Assert.Equal("Brand-Black.ttf", byFlags.Bold?.FileName));
+    }
+
+    /// <summary>
     ///     Validates the build of a catalog from roots followed by the two tiers of the match: an exact family from the
     ///     scanned faces, and a generic sans-serif family when the requested family is not installed.
     /// </summary>

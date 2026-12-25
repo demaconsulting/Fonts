@@ -8,7 +8,7 @@ the license text, and the provenance document live.
 ## Purpose
 
 This document is the user guide for Fonts, DEMA Consulting's single source of bundled fonts for .NET libraries. Fonts is
-one repository that builds six NuGet packages with one shared version: the core library `DemaConsulting.Fonts` and five
+one repository that builds seven NuGet packages with one shared version: the core library `DemaConsulting.Fonts` and six
 font packages that embed OFL-licensed fonts as resources of their own assemblies. Libraries such as
 PrintMark and CanvasNet use the packages instead of bundling their own copies of the same fonts.
 
@@ -18,7 +18,8 @@ This user guide covers:
 
 - Choosing and installing the packages
 - Basic usage and examples
-- API reference of the core types and the Liberation, Noto Emoji, Noto Math, Noto Sans, and Noto Symbols font packages
+- API reference of the core types and the Liberation, Montserrat, Noto Emoji, Noto Math, Noto Sans, and Noto Symbols
+  font packages
 - Font selection: the fallback chain, glyph fallback, and the font resolver, with the opt-in to system fonts
 - Licensing and attribution when you redistribute the fonts
 
@@ -54,9 +55,10 @@ font package installs the core library too. Install only the fonts that you need
 | --- | --- | --- |
 | `DemaConsulting.Fonts` | Core API (faces, collections, discovery, font selection); contains no font data | MIT |
 | `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1-RFN |
+| `DemaConsulting.Fonts.Montserrat` | Montserrat, 6 faces from Light to ExtraBold (7.222) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1-no-RFN |
-| `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
+| `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular, Bold, Italic, and Bold Italic (2.015) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (3.006) | OFL-1.1-no-RFN |
 
 The font packages are pure data: font files, their license text, and their provenance. The core package also selects
@@ -113,7 +115,8 @@ from a font file, or read from bytes. All members are immutable and thread-safe.
 | --- | --- | --- |
 | `Family` | `string` | The family name, for example "Liberation Sans"; the name by which selection finds the face |
 | `OriginalFamily` | `string` | The family name that the face was created with, before any `WithFamily` |
-| `IsBold` | `bool` | Whether the face is bold (what the font declares, or what `WithStyle` gave it) |
+| `IsBold` | `bool` | Whether the face is bold: always `Weight >= 600` |
+| `Weight` | `int` | The effective weight, 1 to 1000 (400 regular, 700 bold); see below |
 | `IsItalic` | `bool` | Whether the face is italic or oblique (what the font declares, or `WithStyle` gave it) |
 | `FileName` | `string` | The original file name, for example "LiberationSans-Bold.ttf" |
 | `License` | `string` | The SPDX license identifier, for example "OFL-1.1-no-RFN"; `NOASSERTION` for a file or bytes |
@@ -122,14 +125,17 @@ from a font file, or read from bytes. All members are immutable and thread-safe.
 | `FaceIndex` | `int` | The index of the face in its font file; 0 unless the file is a collection |
 | `FilePath` | `string?` | The absolute path of the font file; null for an embedded face and for a face from bytes |
 | `SubfamilyName` | `string` | The style name that the font declares, such as "Bold Italic"; empty when none |
-| `WeightClass` | `int` | The weight from 1 to 1000 (400 regular, 700 bold) |
+| `WeightClass` | `int` | The weight class that the font declares; `WithStyle` never changes it |
 | `IsFixedPitch` | `bool` | Whether the font declares itself as monospaced |
 | `IsSerif` | `bool?` | Whether the font is a serif design; null when the font does not say |
 | `FsType` | `ushort` | The raw embedding permission bits of the font |
 | `IsEmbeddable` | `bool` | False when the font forbids embedding (see below) |
 
 The properties from `SubfamilyName` on are read from the header tables of the font, never from the glyph data: at once
-for a face from a file or from bytes, and on first use for an embedded face. `IsEmbeddable` is false for the
+for a face from a file or from bytes, and on first use for an embedded face. `Weight` is the weight that selection
+matches: declared by the font package for an embedded face, the weight class of the font for a face from a file or from
+bytes (raised to 700 for a font that is flagged bold with a lighter class, so that `IsBold` is always `Weight >= 600`),
+or what `WithStyle` gave it; `WeightClass` stays what the font file declares. `IsEmbeddable` is false for the
 restricted-license bit of `fsType` without the preview-and-print or editable bit (the least restrictive usage permission
 applies, so a font with `fsType` 14 may be embedded) and for the bitmap-only bit; a font that forbids subsetting
 (`FsType & 0x0100`) is embedded whole.
@@ -146,9 +152,14 @@ applies, so a font with `fsType` 14 may be embedded) and for the bitmap-only bit
   resolver and the chain find it; `OriginalFamily` keeps the name that the face was created with. Null throws
   `ArgumentNullException`, an empty or white-space name throws `ArgumentException`. Nothing is read.
 - `FontFace WithStyle(bool bold, bool italic)`: The same font data with another bold and italic style (a theme assigns
-  the style by the slot of the file), which every selection then uses. It combines with `WithFamily` in either order.
+  the style by the slot of the file), which every selection then uses. When `bold` differs from `IsBold` the weight
+  becomes 700 (bold) or 400; when it agrees, the weight is kept (a Light face stays 300 for `bold: false`). It combines
+  with `WithFamily` in either order.
+- `FontFace WithStyle(int weight, bool italic)`: The same font data labeled with any weight from 1 to 1000 (a theme
+  with a light or a black font: `WithStyle(300, false)`); a weight outside the range throws
+  `ArgumentOutOfRangeException`. `WeightClass` still says what the font file declares.
 - `Equals`, `GetHashCode`, and `IEquatable<FontFace>`: Faces are values. Two faces are equal when they have the same
-  face index, the same family (ignoring case), the same bold and italic flags, and the same font data: the same
+  face index, the same family (ignoring case), the same weight and italic flag, and the same font data: the same
   embedded resource, the same file (the absolute path, compared ignoring case
   on Windows and macOS; the file is not read), or bytes with the same SHA-256 checksum and length, whichever array they
   came from. A face and its `WithFamily` or `WithStyle` copy are different values. A file and bytes of equal content are
@@ -168,17 +179,87 @@ Font files are untrusted input. A font whose data is malformed (an unknown forma
 outside the data, a required table that is missing, a face index that the file does not have, or a file from which no
 face can be read) is reported as `InvalidDataException` and as no other exception type. Bad arguments throw
 `ArgumentNullException` (null data, name, or path), `ArgumentException` (an empty name or path), and
-`ArgumentOutOfRangeException` (a negative face index). A file that cannot be read throws what `FileStream` throws
-(`FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, and other `IOException`s). The
-header members of an embedded face throw `InvalidDataException` when the resource is not a font, and
-`InvalidOperationException` when it does not exist; `Covers` never throws.
+`ArgumentOutOfRangeException` (a negative face index, or a weight outside 1 to 1000). A file that cannot be read throws
+what `FileStream` throws (`FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, and
+other `IOException`s). The header members of an embedded face throw `InvalidDataException` when the resource is not a
+font, and `InvalidOperationException` when it does not exist; `Covers` never throws.
 
 #### Constructor
 
 `FontFace(Assembly assembly, string resourceName, string family, bool isBold, bool isItalic, string fileName, string license)`
-describes a font file that is embedded as a manifest resource of `assembly`. The font packages call it for you; you only
-need it for fonts that your own assembly embeds (for a font file or bytes use the factory methods). Null arguments throw
-`ArgumentNullException`, empty strings throw `ArgumentException`.
+describes a font file that is embedded as a manifest resource of `assembly` (the weight is 700 for `isBold` and 400
+otherwise);
+`FontFace(Assembly assembly, string resourceName, string family, int weight, bool isItalic, string fileName, string license)`
+declares any weight from 1 to 1000, for a family with a Light (300) or an ExtraBold (800) face. The font packages call
+them for you; you only need them for fonts that your own assembly embeds (for a font file or bytes use the factory
+methods). Null arguments throw `ArgumentNullException`, empty strings throw `ArgumentException`, and a weight outside 1
+to 1000 throws `ArgumentOutOfRangeException`.
+
+### Selecting By Weight
+
+Every face has a `Weight` (1 to 1000), and every selection can be asked for a weight instead of the bold flag. The
+`bold` overloads stay: `bold: true` is the weight 700 and `bold: false` is 400, so existing code keeps working.
+
+| Call | By weight |
+| --- | --- |
+| `collection.Find(family, bold, italic)` | `Find(family, weight, italic)`: exactly that weight |
+| `SystemFontCatalog.FindInFamily(faces, family, bold, italic)` | `FindInFamily(faces, family, weight, italic)` |
+| `SystemFontCatalog.FindBestMatch(hint, bold, italic, ...)` | `FindBestMatch(hint, weight, italic, ...)` |
+| `chain.FindDefault(serif, fixedPitch, bold, italic)` | `FindDefault(serif, fixedPitch, weight, italic)` |
+| `chain.GetCandidates(serif, fixedPitch, bold, italic)` | `GetCandidates(serif, fixedPitch, weight, italic)` |
+| `resolver.Resolve(list, bold, italic, out failure)` | `Resolve(list, weight, italic, out failure)` |
+
+`FontCollection.Find` by weight is exact; the other calls choose the nearest weight (below), and the result of
+`Resolve` has a `Weight`.
+
+A weight outside 1 to 1000 throws `ArgumentOutOfRangeException`. A family often lacks the weight that is asked for (a
+style sheet asks for 600, the family has 400 and 700), so the selections choose the nearest face by the font matching of
+CSS Fonts Level 4, within one family:
+
+1. **The italic state first.** For an italic request only the italic faces of the family are considered, and for an
+   upright request only the upright faces; a family that has no face of the requested state is used as it is.
+2. **Then the weight, nearest first.** For a weight from 400 to 500: the weights from the request up to 500 ascending,
+   then the weights below the request descending, then the weights above 500 ascending. For a weight below 400: the
+   weights at or below it descending, then the weights above it ascending. For a weight above 500: the weights at or
+   above it ascending, then the weights below it descending. Of two faces of the same weight the first one wins.
+
+So 600 in a family of 300, 400, and 700 gives 700; 500 gives 400 (the family has no 500, so the weights below are
+tried); 800 gives 700 when nothing is heavier; and 400 in a family that has 500 but no 400 gives 500.
+`FontCollection.Find(family, weight, italic)` is the exception: it never substitutes, and returns `null` when the
+collection has no face of exactly that weight and italic flag.
+
+Weights and the bold flag: a collection may hold faces of one family that differ only in weight (Light 300 and Regular
+400, or Bold 700 and ExtraBold 800), and `Find(family, bold, italic)` returns, among the faces that have the flags, the
+face that the matching order reaches first for 400 or 700, so a caller that asks by flags gets the regular and the bold
+face of such a family.
+
+**For existing code.** For a family with at most one face of each bold and italic combination (every family of the
+font packages that have one weight of a style) the calls with the bold flag give the same faces as before. Two corners
+differ, because the bold flag now stands for a weight in the matching above: a family that has *several* faces of one
+flag combination (a system font family such as Segoe UI with Light, Regular, Semibold, Bold, and Black) gives the face
+that comes first in the order for 400 or 700 and no longer the first one that was found; and when a family lacks the
+exact style, the italic state is matched first, so a bold italic request in a family that has only an Italic and a Bold
+face now gives the Italic face (earlier, the first of the two that was found).
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Liberation;
+
+// A theme with a light, a regular, a bold, and a black file of one font: label each file with its weight
+FontFace[] theme =
+[
+    FontFace.FromFile("fonts/Brand-Light.ttf").WithFamily("Brand").WithStyle(300, false),
+    FontFace.FromFile("fonts/Brand-Regular.ttf").WithFamily("Brand").WithStyle(400, false),
+    FontFace.FromFile("fonts/Brand-Bold.ttf").WithFamily("Brand").WithStyle(700, false),
+    FontFace.FromFile("fonts/Brand-Black.ttf").WithFamily("Brand").WithStyle(900, false),
+];
+var chain = FontFallbackChain.CreateStandard(LiberationFonts.Collection);
+var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = theme });
+
+ResolvedFont semibold = resolver.Resolve("Brand, sans-serif", 600, italic: false, out _);
+// semibold.Weight is 700 (600 is missing, and the weights above it come first), semibold.Bold is true
+ResolvedFont thin = resolver.Resolve("Brand, sans-serif", 100, italic: false, out _);   // thin.Weight is 300
+```
 
 ### FontCollection
 
@@ -188,12 +269,16 @@ need it for fonts that your own assembly embeds (for a font file or bytes use th
 | --- | --- |
 | `Name` | The display name, for example "Liberation Fonts" |
 | `Faces` | The faces (`IReadOnlyList<FontFace>`) in the order in which they were supplied |
-| `Find(family, bold, italic)` | The face with that family (ignoring case) and exact style, or `null` |
+| `Find(family, bold, italic)` | The face with that family (ignoring case) and exact flags, or `null` |
+| `Find(family, weight, italic)` | The face with that family, exactly that weight and italic flag, or `null` |
 | `LicenseText` | The text of the license that covers the fonts |
 | `Provenance` | The provenance document: source, version, and SHA-256 of every font file |
 
-The constructor rejects null arguments, empty strings, an empty face list, a null face, and two faces of the same family
-and style.
+`Find` by flags returns, when several faces of the family have the flags, the one that the weight matching reaches first
+for 700 (bold) or 400.
+
+The constructor rejects null arguments, empty strings, an empty face list, a null face, and two faces of the same
+family, weight, and italic flag (a family may hold Light 300 and Regular 400).
 
 ### FontDirectoryScanner and FontScanLimits
 
@@ -237,20 +322,22 @@ uses a member of this class.
 | --- | --- |
 | `Faces` | Every face in the well-known font directories of the platform, scanned once per process |
 | `FindBestMatch(hint, bold, italic, serif, fixedPitch, embeddableOnly)` | The closest face, or `null` |
+| `FindBestMatch(hint, weight, italic, serif, fixedPitch, embeddableOnly)` | The same, for a weight (1 to 1000) |
 | `FindInFamily(faces, family, bold, italic, embeddableOnly)` | The face of exactly that family, or `null` |
+| `FindInFamily(faces, family, weight, italic, embeddableOnly)` | The same, for a weight |
 
 The well-known directories are the Windows `Fonts` folder and `%LOCALAPPDATA%\Microsoft\Windows\Fonts`; on macOS
 `/System/Library/Fonts`, `/Library/Fonts`, and `~/Library/Fonts`; elsewhere `/usr/share/fonts`,
 `/usr/local/share/fonts`, `~/.local/share/fonts`, and `~/.fonts`. A font installed or removed while the process runs is
 not detected, and a missing directory, an unreadable font, and an empty machine are ordinary outcomes and never an
-error. `FindBestMatch` looks for the exact family (ignoring case) in the closest style (the fewest differing bold and
-italic flags, the first of equal faces wins); when the family is not installed it looks for the first installed family
-of a generic list (fixed pitch first, then serif or sans-serif: Arial, Helvetica, Liberation Sans, DejaVu Sans, Nimbus
-Sans, Segoe UI for sans-serif; Times New Roman, Times, Liberation Serif, DejaVu Serif, Nimbus Roman for serif; Courier
-New, Courier, Liberation Mono, DejaVu Sans Mono, Consolas for monospace). It never consults the bundled fonts; combine
-it with them yourself. With `embeddableOnly: true` a face whose license forbids embedding behaves as if it were not
-installed, in both steps. `FindInFamily` never substitutes another family and accepts any list of faces, for example the
-result of a scan of your own folders.
+error. `FindBestMatch` looks for the exact family (ignoring case) in the closest style (the italic state first, then the
+nearest weight; see *Selecting By Weight*; the first of equal faces wins); when the family is not installed it looks for
+the first installed family of a generic list (fixed pitch first, then serif or sans-serif: Arial, Helvetica, Liberation
+Sans, DejaVu Sans, Nimbus Sans, Segoe UI for sans-serif; Times New Roman, Times, Liberation Serif, DejaVu Serif, Nimbus
+Roman for serif; Courier New, Courier, Liberation Mono, DejaVu Sans Mono, Consolas for monospace). It never consults the
+bundled fonts; combine it with them yourself. With `embeddableOnly: true` a face whose license forbids embedding behaves
+as if it were not installed, in both steps. `FindInFamily` never substitutes another family and accepts any list of
+faces, for example the result of a scan of your own folders.
 
 ### GenericFontFamilies
 
@@ -272,8 +359,8 @@ an empty list and no input throws.
 
 `FontFallbackChain` (namespace `DemaConsulting.Fonts`, sealed class) is an immutable, ordered list of stages of faces
 that are tried, in order, for a character that the chosen face lacks. A stage is a group of faces of one design family,
-and offers one face for a request: the one whose design (monospace, serif, sans-serif) and style (bold, italic) are
-closest to the chosen face.
+and offers one face for a request: the one whose design (monospace, serif, sans-serif) is the requested one and whose
+italic state and weight are closest to the chosen face (see *Selecting By Weight*).
 
 | Member | Description |
 | --- | --- |
@@ -281,8 +368,10 @@ closest to the chosen face.
 | `FontFallbackChain(collections)` | A chain in the order that you choose, one stage for each collection |
 | `Append(faces)`, `Prepend(faces)` | A new chain with the faces after or before the stages, one stage per family |
 | `FindDefault(serif, fixedPitch, bold, italic)` | The face of the first stage that is closest to a design and style |
+| `FindDefault(serif, fixedPitch, weight, italic)` | The same, asking for a weight from 1 to 1000 |
 | `GetCandidates(primary)` | The best face of each stage for the design and style of a face, without that face |
 | `GetCandidates(serif, fixedPitch, bold, italic)` | The same list for a font known only by its design and style |
+| `GetCandidates(serif, fixedPitch, weight, italic)` | The same list, for a weight |
 | `Empty`, `StandardFamilyOrder`, `StageCount`, `Faces` | The empty chain, the standard order, the description |
 
 The standard order is **Liberation** (Sans, Serif, and Mono as one stage), **Noto Sans**, **Noto Sans Math**, **Noto
@@ -330,13 +419,18 @@ sequence is yours. An empty text gives an empty list, and no text throws. The fa
 ### FontResolver, FontResolverOptions, ResolvedFont, and FontSource
 
 `FontResolver` (namespace `DemaConsulting.Fonts`, sealed class) resolves a CSS family list and the bold and italic flags
+(or a weight and the italic flag)
 to a face, and gives a face for any text (the only exception is the `OperationCanceledException` of a canceled scan, see
 below):
 
 | Member | Description |
 | --- | --- |
 | `FontResolver(chain, options, cancellationToken)` | The chain supplies the bundled faces; not empty |
-| `Resolve(cssFamilyList, bold, italic, out failure)` | A `ResolvedFont` (`Face`, `Family`, `Source`, style) |
+| `Resolve(cssFamilyList, bold, italic, out failure)` | A `ResolvedFont` (`Face`, `Family`, `Source`, style, `Weight`) |
+| `Resolve(cssFamilyList, weight, italic, out failure)` | The same, for a weight from 1 to 1000 |
+
+`bold: true` is the weight 700 and `bold: false` is 400; a weight outside 1 to 1000 throws
+`ArgumentOutOfRangeException`.
 
 `FontResolverOptions` has `AdditionalFaces` (named faces of the caller, such as a theme font: found by family name and
 style, searched before a common alias and the folders, and never the default face; see Example 9),
@@ -353,19 +447,21 @@ the folders, then the installed fonts (only with `UseSystemFonts`), then the fam
 the sans-serif default of the chain and `failure` says `no such font family was found`. The additional faces must not
 hold a null face (`ArgumentException` when the resolver is created); of two faces of one family (ignoring case) and
 style the first wins. `FontSource` says where the face came from: `Bundled`, `AdditionalDirectory`, `System`, or
-`AdditionalFace`. A family that has no face of the requested style gives the closest face, and `Bold` and `Italic` of
+`AdditionalFace`. A family that has no face of the requested style or weight gives the nearest face (see *Selecting By
+Weight*), and `Bold`, `Italic`, and `Weight` of
 the result are the style that the face really has (or that you gave it with `WithStyle`).
 
 The token that you give to the constructor cancels the scan of the `AdditionalDirectories`: `Resolve` throws
 `OperationCanceledException` only when a lookup reaches that scan and the token is canceled (a generic keyword or a
 family of the chain needs no scan and is not affected), and a malformed or unknown family text never throws; it gives
 the default face. **The resolver caches the result of the requests that it answers** (the exact family-list text, the
-bold flag, and the italic flag), including a request that found nothing, but **the cache is bounded**: it holds at most
-`FontResolverOptions.MaxCachedRequests` entries (1,024 by default; `0` disables the cache; a negative value makes the
-constructor throw `ArgumentOutOfRangeException`) and drops the entry that was used least recently when it is full, and a
-list longer than 4,096 characters is never cached. A cache never changes a result, only the time a request takes, so a
-long-lived resolver may resolve family lists from untrusted input (a viewer of SVG files, for example) without its
-memory growing beyond the bound (by default at most about 8 MB of keys), however many distinct lists arrive.
+weight, and the italic flag: `bold: true` and the weight 700 are one request), including a request that found nothing,
+but **the cache is bounded**: it holds at most `FontResolverOptions.MaxCachedRequests` entries (1,024 by default; `0`
+disables the cache; a negative value makes the constructor throw `ArgumentOutOfRangeException`) and drops the entry that
+was used least recently when it is full, and a list longer than 4,096 characters is never cached. A cache never changes
+a result, only the time a request takes, so a long-lived resolver may resolve family lists from untrusted input (a
+viewer of SVG files, for example) without its memory growing beyond the bound (by default at most about 8 MB of keys),
+however many distinct lists arrive.
 
 ### LiberationFonts
 
@@ -378,6 +474,29 @@ memory growing beyond the bound (by default at most about 8 MB of keys), however
 | `MonoRegular`, `MonoBold`, `MonoItalic`, `MonoBoldItalic` | The Liberation Mono faces |
 | `SansFamily`, `SerifFamily`, `MonoFamily` | The family names as constants for `Find` |
 | `Collection` | All twelve faces, with the license text and the provenance |
+
+### MontserratFonts
+
+`MontserratFonts` (namespace `DemaConsulting.Fonts.Montserrat`, static class) has these members:
+
+| Member | Description |
+| --- | --- |
+| `Light` | The Montserrat Light face (7.222, weight 300) |
+| `Regular` | The Montserrat Regular face (weight 400) |
+| `Bold` | The Montserrat Bold face (weight 700) |
+| `ExtraBold` | The Montserrat ExtraBold face (weight 800) |
+| `Italic` | The Montserrat Italic face (weight 400, italic) |
+| `BoldItalic` | The Montserrat Bold Italic face (weight 700, italic) |
+| `Family` | The family name as a constant for `Find` |
+| `Collection` | The six faces in the order above, with the license text and the provenance |
+
+The six font files are the unmodified static files of the upstream tag `v7.222`; the provenance document records the
+project, the tag, the commit, the source of every file, and the checksum of every file. Light and Regular both have the
+bold flag off, and Bold and ExtraBold both have it on, so choose a face by its weight:
+`Find(MontserratFonts.Family, 300, false)` gives Light, `Find(MontserratFonts.Family, 800, false)` gives ExtraBold, and
+the overload with the bold flag gives Bold and Regular (the faces of the weights 700 and 400). A weight that the family
+lacks gives the nearest face in the selection of the core library (see *Selecting By Weight*): 600 gives Bold, 500 gives
+Regular, 900 gives ExtraBold, and 200 gives Light.
 
 ### NotoEmojiFonts
 
@@ -408,12 +527,16 @@ renderer. It does not map the Latin alphabet: use it together with a text font.
 
 | Member | Description |
 | --- | --- |
-| `Regular` | The Noto Sans Regular face (2.015) |
+| `Regular` | The Noto Sans Regular face (2.015, weight 400) |
+| `Bold` | The Noto Sans Bold face (weight 700) |
+| `Italic` | The Noto Sans Italic face (weight 400, italic) |
+| `BoldItalic` | The Noto Sans Bold Italic face (weight 700, italic) |
 | `Family` | The family name as a constant for `Find` |
-| `Collection` | The face, with the license text and the provenance |
+| `Collection` | The four faces in the order above, with the license text and the provenance |
 
-The font file is a static instance (weight 400, width 100) that was cut from the upstream variable font; the provenance
-document records the exact command and the checksum, because the file cannot be reproduced bit for bit.
+The four font files are the unmodified static files of the upstream release `NotoSans-v2.015`; the provenance document
+records the release, the checksum of the release archive, the path of every file in it, and the checksum of every file.
+`Find(NotoSansFonts.Family, 700, false)` and `Find(NotoSansFonts.Family, true, false)` both give the Bold face.
 
 ### NotoSymbolsFonts
 
@@ -437,6 +560,7 @@ happens to cover are not part of the promise.
 | Package | Promised coverage |
 | --- | --- |
 | `DemaConsulting.Fonts.Liberation` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
+| `DemaConsulting.Fonts.Montserrat` | Every face: ASCII, Latin-1, Latin Extended-A, Vietnamese, U+0400-U+045F |
 | `DemaConsulting.Fonts.NotoEmoji` | Cross mark U+274C, check mark button U+2705, U+1F600, U+1F44D, U+2764, U+1F525 |
 | `DemaConsulting.Fonts.NotoMath` | ∑ U+2211, ∫ U+222B, ≤ U+2264, ≥ U+2265 |
 | `DemaConsulting.Fonts.NotoSans` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
@@ -448,6 +572,10 @@ character maps, approximate); in short:
 - **`DemaConsulting.Fonts.Liberation`**: all of Basic Latin, Latin-1 Supplement, Latin Extended-A and -B, IPA
   Extensions, Cyrillic, and Greek Extended; nearly all of Greek and Coptic and Hebrew; parts of General Punctuation,
   Currency Symbols, Box Drawing, and Geometric Shapes; no Arabic, Indic, Thai, CJK, or emoji
+- **`DemaConsulting.Fonts.Montserrat`**: all of Basic Latin, Latin-1 Supplement, and Latin Extended-A, the complete
+  Vietnamese alphabet, and the basic Cyrillic letters; parts of Latin Extended-B (75 of 208), Latin Extended Additional,
+  Cyrillic (219 of 256), General Punctuation, Currency Symbols, Arrows, and Mathematical Operators; no Greek letters
+  (four symbols only), Arabic, Hebrew, Thai, CJK, or emoji
 - **`DemaConsulting.Fonts.NotoSans`**: all of Basic Latin, Latin-1 Supplement, Latin Extended-A, -B, -C, -E, and -F, IPA
   Extensions, Cyrillic with its Supplement and Extended-A and -B, Devanagari, General Punctuation, Currency Symbols,
   and Letterlike Symbols; nearly all of Greek and Coptic; no Arabic, Hebrew, Thai, CJK, or emoji
@@ -718,15 +846,39 @@ bool found = cache.ContainsKey(b);                        // true: the same font
 bool original = cache.ContainsKey(FontFace.FromBytes(bytes, "Brand-Regular.ttf"));   // false: another family
 ```
 
+## Example 11: Choose Light and ExtraBold from Montserrat
+
+Montserrat has faces that the bold flag cannot name: Light (300) and ExtraBold (800). Choose them by weight. A weight
+that the family does not have gives the nearest face, so a request for 600 gives Bold:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Montserrat;
+
+// Exactly the face of that weight (null when the family has none)
+FontFace? light = MontserratFonts.Collection.Find(MontserratFonts.Family, 300, italic: false);
+FontFace? extraBold = MontserratFonts.Collection.Find(MontserratFonts.Family, 800, italic: false);
+Console.WriteLine($"{light?.FileName}, {extraBold?.FileName}");   // Montserrat-Light.ttf, Montserrat-ExtraBold.ttf
+
+// The nearest face for any other weight
+FontFace? semiBold = SystemFontCatalog.FindInFamily(MontserratFonts.Collection.Faces, MontserratFonts.Family, 600, false);
+Console.WriteLine(semiBold?.FileName);   // Montserrat-Bold.ttf
+
+// A resolver gives the same answer for a CSS family list; the faces of Montserrat are the bundled chain here
+var resolver = new FontResolver(new FontFallbackChain(new[] { MontserratFonts.Collection }));
+ResolvedFont title = resolver.Resolve("Montserrat, sans-serif", 800, italic: false, out string? failure);
+Console.WriteLine($"{title.Face.FileName}, weight {title.Weight}");   // Montserrat-ExtraBold.ttf, weight 800
+```
+
 # Licensing and Attribution
 
 The code of the packages is licensed under the MIT License. The fonts are licensed under the SIL Open Font License 1.1,
 which allows you to use, embed, and redistribute the fonts with your software provided that the copyright notices and
 the license text accompany them and that you do not sell the fonts by themselves. The SPDX expression of the Liberation
 package is `OFL-1.1-RFN` (the license reserves the font names Liberation, Arimo, Tinos, and Cousine), and that of the
-four Noto packages is `OFL-1.1-no-RFN` (their license texts reserve no font name). The fonts are embedded as the
-upstream files (Noto Sans is a static instance that was cut from the upstream variable font, as its provenance
-document states), so the Reserved Font Names of Liberation do not restrict you.
+four Noto packages and of the Montserrat package is `OFL-1.1-no-RFN` (their license texts reserve no font name; the
+copyright line of Montserrat is "Copyright 2011 The Montserrat Project Authors"). The fonts are embedded as the
+upstream files (so the Reserved Font Names of Liberation do not restrict you).
 
 - Every font package returns the license text from `Collection.LicenseText` and contains it as a file under `licenses/`
   in the package, together with a `PROVENANCE.md` that records the upstream source, the version, and the SHA-256

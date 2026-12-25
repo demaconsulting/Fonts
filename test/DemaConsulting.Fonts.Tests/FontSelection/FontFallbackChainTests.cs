@@ -485,4 +485,144 @@ public class FontFallbackChainTests
         Assert.All(results, result => Assert.Equal(results[0], result));
         Assert.Equal(6, results[0].Count);
     }
+
+    /// <summary>
+    ///     Builds a chain of a first stage with a family of several weights (a Light 300, a Regular 400, a Bold 700, an
+    ///     ExtraBold 800, and an italic Regular), and a second stage with a Regular and a Bold of another family.
+    /// </summary>
+    /// <returns>The chain, the faces of the first stage by weight and the italic one, and the two faces of the second stage.</returns>
+    private static (FontFallbackChain Chain, FontFace Light, FontFace Regular, FontFace Bold, FontFace ExtraBold, FontFace Italic, FontFace SecondRegular, FontFace SecondBold) WeightChain()
+    {
+        var light = SelectionTestFonts.Face("Mont", name: "mont-300.ttf", codePoints: [0x61]).WithStyle(300, false);
+        var regular = SelectionTestFonts.Face("Mont", name: "mont-400.ttf", codePoints: [0x62]);
+        var bold = SelectionTestFonts.Face("Mont", bold: true, name: "mont-700.ttf", codePoints: [0x63]);
+        var extraBold = SelectionTestFonts.Face("Mont", bold: true, name: "mont-800.ttf", codePoints: [0x64]).WithStyle(800, false);
+        var italic = SelectionTestFonts.Face("Mont", italic: true, name: "mont-400i.ttf", codePoints: [0x65]);
+        var secondRegular = SelectionTestFonts.Face("Second", name: "second-400.ttf", codePoints: [0x66]);
+        var secondBold = SelectionTestFonts.Face("Second", bold: true, name: "second-700.ttf", codePoints: [0x67]);
+        var chain = new FontFallbackChain(
+        [
+            SelectionTestFonts.Collection("First", light, regular, bold, extraBold, italic),
+            SelectionTestFonts.Collection("Second", secondRegular, secondBold),
+        ]);
+        return (chain, light, regular, bold, extraBold, italic, secondRegular, secondBold);
+    }
+
+    /// <summary>
+    ///     Proves that the default face for a weight is the face of the first stage that the matching order of the weights
+    ///     picks, and that the italic state is matched first.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_FindDefault_Weight_ChoosesTheNearestWeightOfTheDesign()
+    {
+        // Arrange
+        var (chain, light, regular, bold, extraBold, italic, _, _) = WeightChain();
+
+        // Act / Assert: exact weights, weights between faces (500 goes down to 400, 600 goes up to 700, 900 down to 800),
+        // below the lightest (200 goes up to 300), and the italic face for italic whatever the weight
+        Assert.Multiple(
+            () => Assert.Same(light, chain.FindDefault(false, false, 300, false)),
+            () => Assert.Same(regular, chain.FindDefault(false, false, 400, false)),
+            () => Assert.Same(regular, chain.FindDefault(false, false, 500, false)),
+            () => Assert.Same(bold, chain.FindDefault(false, false, 600, false)),
+            () => Assert.Same(bold, chain.FindDefault(false, false, 700, false)),
+            () => Assert.Same(extraBold, chain.FindDefault(false, false, 800, false)),
+            () => Assert.Same(extraBold, chain.FindDefault(false, false, 900, false)),
+            () => Assert.Same(light, chain.FindDefault(false, false, 200, false)),
+            () => Assert.Same(italic, chain.FindDefault(false, false, 800, true)),
+            () => Assert.Null(FontFallbackChain.Empty.FindDefault(false, false, 400, false)));
+    }
+
+    /// <summary>
+    ///     Proves that the candidates for a design, a weight, and an italic flag are the nearest face of each stage.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_GetCandidates_Weight_OffersTheNearestWeightOfEachStage()
+    {
+        // Arrange
+        var (chain, light, _, _, extraBold, _, secondRegular, secondBold) = WeightChain();
+
+        // Act: the weights 300 and 800 for both stages, and 600
+        var lightCandidates = chain.GetCandidates(false, false, 300, false);
+        var heavyCandidates = chain.GetCandidates(false, false, 800, false);
+        var semibold = chain.GetCandidates(false, false, 600, false);
+
+        // Assert: the first stage has the weights of the family, the second stage only 400 and 700
+        Assert.Multiple(
+            () => Assert.Equal(new[] { light, secondRegular }, lightCandidates),
+            () => Assert.Equal(new[] { extraBold, secondBold }, heavyCandidates),
+            () => Assert.Equal(new[] { 700, 700 }, semibold.Select(face => face.Weight)),
+            () => Assert.Empty(FontFallbackChain.Empty.GetCandidates(false, false, 400, false)));
+    }
+
+    /// <summary>
+    ///     Proves that the candidates for a primary face are chosen by the weight of that face, including a weight that
+    ///     the face got from a style override.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_GetCandidates_PrimaryFace_UsesTheWeightOfThePrimary()
+    {
+        // Arrange: a primary face that is not in the chain, labeled as light, as extra bold, and as bold by a flag
+        var (chain, light, _, _, extraBold, _, secondRegular, secondBold) = WeightChain();
+        var primary = SelectionTestFonts.Face("Outside", name: "outside.ttf");
+
+        // Act
+        var forLight = chain.GetCandidates(primary.WithStyle(300, false));
+        var forExtraBold = chain.GetCandidates(primary.WithStyle(800, false));
+        var forBoldFlag = chain.GetCandidates(primary.WithStyle(true, false));
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal(new[] { light, secondRegular }, forLight),
+            () => Assert.Equal(new[] { extraBold, secondBold }, forExtraBold),
+            () => Assert.Equal(new[] { 700, 700 }, forBoldFlag.Select(face => face.Weight)));
+    }
+
+    /// <summary>
+    ///     Proves that the calls with a bold flag give the answers of the calls with the weights 700 and 400, for the
+    ///     chain of several weights and for the synthetic standard chain.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_BoldFlagCalls_EqualTheCallsWithTheWeights700And400()
+    {
+        // Arrange
+        var chains = new[] { WeightChain().Chain, SelectionTestFonts.StandardChain() };
+
+        foreach (var chain in chains)
+        {
+            foreach (var (serif, fixedPitch, bold, italic) in new[]
+            {
+                (false, false, false, false), (false, false, true, false), (true, false, false, true), (true, false, true, true),
+                (false, true, false, false), (false, true, true, true),
+            })
+            {
+                // Act
+                var weight = bold ? 700 : 400;
+
+                // Assert: the same default face and the same candidates
+                Assert.Same(chain.FindDefault(serif, fixedPitch, weight, italic), chain.FindDefault(serif, fixedPitch, bold, italic));
+                Assert.Equal(chain.GetCandidates(serif, fixedPitch, weight, italic), chain.GetCandidates(serif, fixedPitch, bold, italic));
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Proves that a weight outside 1 to 1000 is refused by both weight overloads, and that the bounds are accepted.
+    /// </summary>
+    [Fact]
+    public void FontFallbackChain_Weight_OutOfRange_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        var chain = WeightChain().Chain;
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => chain.FindDefault(false, false, 0, false)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => chain.FindDefault(false, false, 1001, false)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => chain.GetCandidates(false, false, 0, false)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => chain.GetCandidates(false, false, 1001, false)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => FontFallbackChain.Empty.FindDefault(false, false, -1, false)),
+            () => Assert.NotNull(chain.FindDefault(false, false, 1, false)),
+            () => Assert.NotNull(chain.FindDefault(false, false, 1000, false)));
+    }
 }

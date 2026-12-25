@@ -10,159 +10,205 @@ namespace DemaConsulting.Fonts.NotoSans.Tests;
 public class NotoSansFontsTests
 {
     /// <summary>
-    ///     The expected file name of the face.
-    /// </summary>
-    private const string ExpectedFileName = "NotoSans-Regular.ttf";
-
-    /// <summary>
     ///     The SHA-256 checksum of the <c>OFL.txt</c> license file of the Noto Sans project (4,396 bytes), as the
     ///     provenance document records it.
     /// </summary>
     private const string UpstreamLicenseSha256 = "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a";
 
     /// <summary>
-    ///     The tables that only a variable font has; a static instance must not have them.
+    ///     The SHA-256 checksum of the release archive <c>NotoSans-v2.015.zip</c> that the fonts come from, as the
+    ///     provenance document records it.
+    /// </summary>
+    private const string ArchiveSha256 = "0C34DF072A3FA7EFBB7CBF34950E1F971A4447CFFE365D3A359E2D4089B958F5";
+
+    /// <summary>
+    ///     The faces in the documented order of the collection, with their documented file name, weight, italic flag,
+    ///     and the style name in the font.
+    /// </summary>
+    private static readonly (Func<FontFace> Face, string FileName, int Weight, bool Italic, string StyleName)[] Expected =
+    {
+        (() => NotoSansFonts.Regular, "NotoSans-Regular.ttf", 400, false, "Regular"),
+        (() => NotoSansFonts.Bold, "NotoSans-Bold.ttf", 700, false, "Bold"),
+        (() => NotoSansFonts.Italic, "NotoSans-Italic.ttf", 400, true, "Italic"),
+        (() => NotoSansFonts.BoldItalic, "NotoSans-BoldItalic.ttf", 700, true, "Bold Italic"),
+    };
+
+    /// <summary>
+    ///     The tables that only a variable font has; a static font must not have them.
     /// </summary>
     private static readonly string[] VariationTables = { "fvar", "gvar", "avar", "HVAR" };
 
     /// <summary>
-    ///     Validates that the collection holds exactly the one face.
+    ///     Validates that the collection holds exactly the four faces, in the documented order.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Collection_Faces_IsTheOneFace()
+    public void NotoSansFonts_Collection_Faces_AreTheFourFacesInOrder()
     {
         // Arrange / Act
         var faces = NotoSansFonts.Collection.Faces;
 
-        // Assert: one face with the documented file name
+        // Assert: four faces, the same instances as the named properties, in the order Regular, Bold, Italic, Bold Italic
         Assert.Multiple(
             () => Assert.Equal("Noto Sans Fonts", NotoSansFonts.Collection.Name),
-            () => Assert.Single(faces),
-            () => Assert.Equal(ExpectedFileName, faces[0].FileName));
+            () => Assert.Equal(4, faces.Count),
+            () => Assert.Equal(Expected.Select(item => item.FileName), faces.Select(face => face.FileName)),
+            () => Assert.Equal(Expected.Select(item => item.Face()), faces));
     }
 
     /// <summary>
-    ///     Validates that the named face has the family and the Regular style that its name says.
+    ///     Validates that each named face has the family, the weight, and the style that its name says.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_NamedFace_FamilyAndStyleFlags_MatchItsName()
+    public void NotoSansFonts_NamedFaces_FamilyWeightAndStyle_MatchTheirNames()
+    {
+        // Act / Assert: the family, the weight, and the flags derived from them
+        Assert.All(Expected, item =>
+        {
+            var face = item.Face();
+            Assert.Multiple(
+                () => Assert.Equal("Noto Sans", face.Family),
+                () => Assert.Equal(item.Weight, face.Weight),
+                () => Assert.Equal(item.Weight >= 600, face.IsBold),
+                () => Assert.Equal(item.Italic, face.IsItalic));
+        });
+    }
+
+    /// <summary>
+    ///     Validates that the file names are the documented file names and the license identifier is OFL-1.1-no-RFN.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_NamedFaces_FileNameAndLicense_AreDocumentedValues()
     {
         // Act / Assert
         Assert.Multiple(
-            () => Assert.Equal("Noto Sans", NotoSansFonts.Regular.Family),
-            () => Assert.False(NotoSansFonts.Regular.IsBold),
-            () => Assert.False(NotoSansFonts.Regular.IsItalic));
+            () => Assert.Equal("Noto Sans", NotoSansFonts.Family),
+            () => Assert.All(Expected, item =>
+            {
+                Assert.Equal(item.FileName, item.Face().FileName);
+                Assert.Equal("OFL-1.1-no-RFN", item.Face().License);
+            }));
     }
 
     /// <summary>
-    ///     Validates that the file name is the documented file name and the license identifier is OFL-1.1-no-RFN.
+    ///     Validates that Find by family, weight, and italic returns each named face, with the family case ignored.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_NamedFace_FileNameAndLicense_AreDocumentedValues()
-    {
-        // Act / Assert
-        Assert.Multiple(
-            () => Assert.Equal(ExpectedFileName, NotoSansFonts.Regular.FileName),
-            () => Assert.Equal("OFL-1.1-no-RFN", NotoSansFonts.Regular.License),
-            () => Assert.Equal("Noto Sans", NotoSansFonts.Family));
-    }
-
-    /// <summary>
-    ///     Validates that Find returns the named face for the family.
-    /// </summary>
-    [Fact]
-    public void NotoSansFonts_Collection_Find_Family_ReturnsNamedFace()
+    public void NotoSansFonts_Collection_FindWeight_Family_ReturnsEachNamedFace()
     {
         // Act / Assert: the collection returns the very instance of the static property
-        Assert.Same(NotoSansFonts.Regular, NotoSansFonts.Collection.Find(NotoSansFonts.Family, false, false));
+        Assert.All(Expected, item =>
+        {
+            Assert.Same(item.Face(), NotoSansFonts.Collection.Find(NotoSansFonts.Family, item.Weight, item.Italic));
+            Assert.Same(item.Face(), NotoSansFonts.Collection.Find("noto sans", item.Weight, item.Italic));
+        });
     }
 
     /// <summary>
-    ///     Validates that Find does not find a family or a style that the collection does not have.
+    ///     Validates that Find by the bold and italic flags returns each named face.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Collection_Find_OtherFamilyOrStyle_ReturnsNull()
+    public void NotoSansFonts_Collection_FindFlags_Family_ReturnsEachNamedFace()
+    {
+        // Act / Assert: the bold flag is true exactly for the 700 faces
+        Assert.All(Expected, item =>
+            Assert.Same(item.Face(), NotoSansFonts.Collection.Find(NotoSansFonts.Family, item.Weight >= 600, item.Italic)));
+    }
+
+    /// <summary>
+    ///     Validates that Find does not find another family or a weight that the collection does not have.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Collection_Find_OtherFamilyOrWeight_ReturnsNull()
     {
         // Act / Assert
         Assert.Multiple(
+            () => Assert.Null(NotoSansFonts.Collection.Find("Arial", 400, false)),
             () => Assert.Null(NotoSansFonts.Collection.Find("Arial", false, false)),
-            () => Assert.Null(NotoSansFonts.Collection.Find(NotoSansFonts.Family, true, false)),
-            () => Assert.Null(NotoSansFonts.Collection.Find(NotoSansFonts.Family, false, true)));
+            () => Assert.All(new[] { 100, 300, 500, 600, 800, 900 }, weight =>
+            {
+                Assert.Null(NotoSansFonts.Collection.Find(NotoSansFonts.Family, weight, false));
+                Assert.Null(NotoSansFonts.Collection.Find(NotoSansFonts.Family, weight, true));
+            }));
     }
 
     /// <summary>
-    ///     Validates that the face embeds a font file that maps each printable ASCII character to a glyph.
+    ///     Validates that every face embeds a font file that maps each printable ASCII character to a glyph.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Faces_Coverage_TheFaceCoversPrintableAscii()
+    public void NotoSansFonts_Faces_Coverage_EveryFaceCoversPrintableAscii()
     {
-        // Arrange
-        var font = FontTestSupport.Read(NotoSansFonts.Regular);
-
-        // Act: the printable ASCII characters that the font does not map
-        var missing = Enumerable.Range(0x20, 0x7E - 0x20 + 1).Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
-
-        // Assert: nothing is missing; as a negative control, an emoji is not in the font
-        Assert.Multiple(
-            () => Assert.Empty(missing),
-            () => Assert.False(font.HasGlyph(0x1F600), ExpectedFileName + " unexpectedly maps U+1F600"));
+        // Act / Assert: nothing is missing; as a negative control, an emoji is not in the font
+        Assert.All(NotoSansFonts.Collection.Faces, face =>
+        {
+            var font = FontTestSupport.Read(face);
+            var missing = Enumerable.Range(0x20, 0x7E - 0x20 + 1).Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
+            Assert.Multiple(
+                () => Assert.Empty(missing),
+                () => Assert.False(font.HasGlyph(0x1F600), face.FileName + " unexpectedly maps U+1F600"));
+        });
     }
 
     /// <summary>
-    ///     Validates that the bytes of the face hash to the checksum that the provenance records, and that the checksum
-    ///     that the face reports is the same value.
+    ///     Validates that the bytes of each face hash to the checksum that the provenance records, and that the
+    ///     checksum that the face reports is the same value.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Faces_Checksum_TheFaceMatchesProvenanceChecksum()
+    public void NotoSansFonts_Faces_Checksum_EveryFaceMatchesProvenanceChecksum()
     {
         // Arrange: the checksums that the provenance document records, by file name
         var recorded = FontTestSupport.ParseChecksums(NotoSansFonts.Collection.Provenance);
-        var face = NotoSansFonts.Regular;
 
-        // Act / Assert
+        // Act / Assert: one checksum per face, and no other
         Assert.Multiple(
-            () => Assert.Single(recorded),
-            () =>
+            () => Assert.Equal(4, recorded.Count),
+            () => Assert.All(NotoSansFonts.Collection.Faces, face =>
             {
                 Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
                 Assert.Equal(expected, FontTestSupport.Sha256Hex(face.ReadAllBytes()));
                 Assert.Equal(expected, face.Sha256);
-            });
+            }));
     }
 
     /// <summary>
-    ///     Validates that the font file of the named face is a static instance: it has none of the tables of a variable
-    ///     font and the weight class 400.
+    ///     Validates that every font file is static, as the upstream release publishes it: it has none of the tables of
+    ///     a variable font, and its weight class and style bits are the weight and style of the named face.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Faces_StaticInstance_TheFaceHasNoVariationTables()
+    public void NotoSansFonts_Faces_Static_EveryFaceHasNoVariationTables()
     {
-        // Arrange
-        var font = FontTestSupport.Read(NotoSansFonts.Regular);
-
         // Act / Assert
-        Assert.Multiple(
-            () => Assert.All(VariationTables, table => Assert.False(font.HasTable(table), ExpectedFileName + " still has " + table)),
-            () => Assert.Equal(400, font.WeightClass));
+        Assert.All(Expected, item =>
+        {
+            var font = FontTestSupport.Read(item.Face());
+            Assert.Multiple(
+                () => Assert.All(VariationTables, table => Assert.False(font.HasTable(table), item.FileName + " has " + table)),
+                () => Assert.Equal(item.Weight, font.WeightClass),
+                () => Assert.Equal(item.Weight >= 600, font.HeadBold),
+                () => Assert.Equal(item.Italic, font.HeadItalic),
+                () => Assert.Equal("Noto Sans", font.FamilyName),
+                () => Assert.Equal(item.StyleName, font.StyleName));
+        });
     }
 
     /// <summary>
-    ///     Validates that the provenance discloses the derivation from the variable font, with the command, the source,
-    ///     and the statement that the file cannot be reproduced bit for bit.
+    ///     Validates that the provenance discloses that the files are the unmodified static files of the upstream
+    ///     release, with the release, the checksum of the archive, and the path of every file in the archive.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Collection_Provenance_DisclosesDerivation()
+    public void NotoSansFonts_Collection_Provenance_DisclosesUpstreamOrigin()
     {
         // Act
         var text = NotoSansFonts.Collection.Provenance;
 
-        // Assert: the derivation is stated, with the exact command and the source variable font
+        // Assert: the release, the archive and its checksum, the build, and the path of each file
         Assert.Multiple(
-            () => Assert.Contains("derived", text, StringComparison.OrdinalIgnoreCase),
-            () => Assert.Contains("python -m fontTools.varLib.instancer \"NotoSans[wdth,wght].ttf\" wght=400 wdth=100 -o NotoSans-Regular.ttf --update-name-table", text, StringComparison.Ordinal),
-            () => Assert.Contains("2984c575fdce412ee02b2baaba67672b9a9434d8", text, StringComparison.Ordinal),
-            () => Assert.Contains("BFB7BB691513F12E734DC346C03A03F784912432D7E3FA8E56EFCF906FE86B3D", text, StringComparison.Ordinal),
-            () => Assert.Contains("not bit for bit", text, StringComparison.Ordinal));
+            () => Assert.Contains("NotoSans-v2.015", text, StringComparison.Ordinal),
+            () => Assert.Contains("NotoSans-v2.015.zip", text, StringComparison.Ordinal),
+            () => Assert.Contains(ArchiveSha256, text, StringComparison.Ordinal),
+            () => Assert.Contains("NotoSans/full/ttf/", text, StringComparison.Ordinal),
+            () => Assert.Contains("unmodified", text, StringComparison.OrdinalIgnoreCase),
+            () => Assert.All(Expected, item =>
+                Assert.Contains("`NotoSans/full/ttf/" + item.FileName + "`", text, StringComparison.Ordinal)));
     }
 
     /// <summary>
@@ -178,6 +224,22 @@ public class NotoSansFontsTests
         Assert.Multiple(
             () => Assert.Contains("SIL OPEN FONT LICENSE Version 1.1", text, StringComparison.Ordinal),
             () => Assert.Contains("Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)", text, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    ///     Validates that every font carries the copyright line of the license text in its name table, so that the
+    ///     license text applies to the files.
+    /// </summary>
+    [Fact]
+    public void NotoSansFonts_Faces_Copyright_MatchesTheLicenseTextCopyrightLine()
+    {
+        // Arrange
+        const string line = "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)";
+
+        // Act / Assert: the copyright of the name table (name ID 0) is the line of the license text
+        Assert.Contains(line, NotoSansFonts.Collection.LicenseText, StringComparison.Ordinal);
+        Assert.All(NotoSansFonts.Collection.Faces, face =>
+            Assert.Equal(line, FontTestSupport.Read(face).GetName(0)));
     }
 
     /// <summary>
@@ -198,29 +260,29 @@ public class NotoSansFontsTests
     }
 
     /// <summary>
-    ///     Validates that the provenance names the version and lists the font file once.
+    ///     Validates that the provenance names the version and the project and lists every font file once.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Collection_Provenance_ContainsVersionAndTheFontFile()
+    public void NotoSansFonts_Collection_Provenance_ContainsVersionAndEveryFontFile()
     {
         // Act
         var text = NotoSansFonts.Collection.Provenance;
 
-        // Assert: the version, the project, and one checksum line for the file
+        // Assert: the version, the project, and one checksum line for each file
         Assert.Multiple(
             () => Assert.Contains("2.015", text, StringComparison.Ordinal),
             () => Assert.Contains("https://github.com/notofonts/latin-greek-cyrillic", text, StringComparison.Ordinal),
-            () => Assert.Single(
-                Regex.Matches(text, @"^[0-9a-f]{64}  " + Regex.Escape(ExpectedFileName) + "$", RegexOptions.Multiline)));
+            () => Assert.All(Expected, item =>
+                Assert.Single(Regex.Matches(text, @"^[0-9a-f]{64}  " + Regex.Escape(item.FileName) + "$", RegexOptions.Multiline))));
     }
 
     /// <summary>
-    ///     Validates that the face resolves to an embedded font resource that is not empty.
+    ///     Validates that every face resolves to an embedded font resource that is not empty.
     /// </summary>
     [Fact]
-    public void NotoSansFonts_Faces_Open_TheFace_ReturnsNonEmptyReadOnlyStream()
+    public void NotoSansFonts_Faces_Open_EveryFace_ReturnsNonEmptyReadOnlyStream()
     {
-        // Act / Assert: open the face; a missing resource would throw InvalidOperationException
+        // Act / Assert: open each face; a missing resource would throw InvalidOperationException
         Assert.All(NotoSansFonts.Collection.Faces, face =>
         {
             using var stream = face.Open();
@@ -232,7 +294,7 @@ public class NotoSansFontsTests
 
     /// <summary>
     ///     Validates that threads that make the first use of the class at the same moment all see the same, complete
-    ///     face and collection.
+    ///     faces and collection.
     /// </summary>
     [Fact]
     public void NotoSansFonts_Collection_FirstAccess_ConcurrentThreadsShareInstances()
@@ -240,16 +302,20 @@ public class NotoSansFontsTests
         // Act: sixteen threads read the collection of a fresh copy of the assembly at the same moment
         var result = FirstAccessProbe.ReadStaticPropertyOnFirstAccess(typeof(NotoSansFonts), nameof(NotoSansFonts.Collection), 16);
         var collection = Assert.IsAssignableFrom<FontCollection>(result.Values[0]);
-        var freshRegular = (FontFace?)result.FreshType.GetProperty(nameof(NotoSansFonts.Regular), BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+        FontFace? FreshProperty(string name) =>
+            (FontFace?)result.FreshType.GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
 
-        // Assert: the copy was fresh, every thread got the same collection with the one face, and the named property
-        // is the face of that collection
+        // Assert: the copy was fresh, every thread got the same collection with the four faces, and each named
+        // property is the face of that collection
         Assert.Multiple(
             () => Assert.NotEqual(typeof(NotoSansFonts), result.FreshType),
             () => Assert.NotSame(NotoSansFonts.Collection, collection),
             () => Assert.All(result.Values, value => Assert.Same(collection, value)),
-            () => Assert.Equal(new[] { ExpectedFileName }, collection.Faces.Select(face => face.FileName)),
-            () => Assert.Same(collection.Faces[0], freshRegular));
+            () => Assert.Equal(Expected.Select(item => item.FileName), collection.Faces.Select(face => face.FileName)),
+            () => Assert.Same(collection.Faces[0], FreshProperty(nameof(NotoSansFonts.Regular))),
+            () => Assert.Same(collection.Faces[1], FreshProperty(nameof(NotoSansFonts.Bold))),
+            () => Assert.Same(collection.Faces[2], FreshProperty(nameof(NotoSansFonts.Italic))),
+            () => Assert.Same(collection.Faces[3], FreshProperty(nameof(NotoSansFonts.BoldItalic))));
     }
 
     /// <summary>
@@ -258,10 +324,10 @@ public class NotoSansFontsTests
     [Fact]
     public async Task NotoSansFonts_Collection_ConcurrentAccess_ReturnsSameInstancesOnEveryThread()
     {
-        // Act: many tasks read the collection, the face, and the license text at once
+        // Act: many tasks read the collection, the faces, and the license text at once
         var results = await Task.WhenAll(Enumerable.Range(0, 16)
             .Select(_ => Task.Run(
-                () => (NotoSansFonts.Collection, NotoSansFonts.Regular, NotoSansFonts.Collection.LicenseText),
+                () => (NotoSansFonts.Collection, NotoSansFonts.Regular, NotoSansFonts.BoldItalic, NotoSansFonts.Collection.LicenseText),
                 TestContext.Current.CancellationToken)));
 
         // Assert: every thread saw the same instances
@@ -269,6 +335,7 @@ public class NotoSansFontsTests
         {
             Assert.Same(NotoSansFonts.Collection, result.Collection);
             Assert.Same(NotoSansFonts.Regular, result.Regular);
+            Assert.Same(NotoSansFonts.BoldItalic, result.BoldItalic);
             Assert.Equal(NotoSansFonts.Collection.LicenseText, result.LicenseText);
         });
     }

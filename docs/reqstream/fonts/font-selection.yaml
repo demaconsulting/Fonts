@@ -93,8 +93,8 @@ sections:
           - id: Fonts-FontSelection-Resolve
             title: >-
               The FontSelection subsystem shall resolve a family list and the bold and italic flags to a face, for any
-              list text, including malformed text, without throwing, choosing in a family the face whose bold and italic
-              flags differ least from the request.
+              list text, including malformed text, without throwing, choosing in a family the face whose italic state
+              and weight are nearest to the request (the bold flag standing for the weight 700 and no flag for 400).
             justification: |
               Resolution must be deterministic and give a face whatever the list says; the cancellation of a scan is the
               only exception (see Fonts-FontSelection-ResolveCancel).
@@ -103,6 +103,22 @@ sections:
             tests:
               - FontSelection_ResolveThenFallback_TextIsDrawnWithTheFirstCoveringFace
               - FontSelection_HostileFamilyList_ResolvesToTheDefault
+
+          - id: Fonts-FontSelection-ResolveWeight
+            title: >-
+              The FontSelection subsystem shall resolve a family list and a weight from 1 to 1000 to the face of the
+              family whose italic state and weight are nearest to the request, and shall offer, for the fallback of a
+              character that the chosen face lacks, the faces of the chain that are nearest to the weight of the chosen
+              face.
+            justification: |
+              A document that asks for a light or a semibold text must get that weight from its font family, and a
+              character that the face lacks must come from a fallback face of a matching weight, so that the text does
+              not change weight in the middle of a line.
+            children:
+              - Fonts-FontResolver-Weight
+              - Fonts-FontFallbackChain-Weight
+            tests:
+              - FontSelection_ResolveWeightThenFallback_TheFallbackFaceHasTheNearestWeight
 
           - id: Fonts-FontSelection-ResolveOrder
             title: >-

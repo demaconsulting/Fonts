@@ -115,7 +115,7 @@ public static class LiberationFonts
     /// </summary>
     /// <remarks>
     ///     The faces are listed in the order Sans, Serif, Mono, each as Regular, Bold, Italic, Bold Italic. Use
-    ///     <see cref="FontCollection.Find"/> with one of the family constants to select a face by style.
+    ///     <see cref="FontCollection.Find(string, bool, bool)"/> with one of the family constants to select a face by style.
     /// </remarks>
     public static FontCollection Collection { get; } = new FontCollection(
         "Liberation Fonts",

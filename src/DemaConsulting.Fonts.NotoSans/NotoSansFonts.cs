@@ -3,34 +3,34 @@ using System.Reflection;
 namespace DemaConsulting.Fonts.NotoSans;
 
 /// <summary>
-///     The Noto Sans Regular font (version 2.015), one TrueType face embedded in this assembly: a static instance of
-///     the upstream variable font (weight 400, width 100), otherwise unmodified.
+///     The Noto Sans fonts (version 2.015): Regular, Bold, Italic, and Bold Italic, four TrueType faces embedded
+///     unmodified in this assembly, as the upstream project publishes them.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The face is a static property, and <see cref="Collection"/> holds it with the license text and the
-///         provenance document. The face is metadata only until the font file is requested (see
+///         Each face is a static property, and <see cref="Collection"/> holds all four with the license text and the
+///         provenance document. The faces are metadata only until a font file is requested (see
 ///         <see cref="FontFace.Open"/>), so touching this class reads no font data. The static members are initialized
 ///         once by the runtime's type initializer, which is thread-safe, and are immutable afterwards.
 ///     </para>
 ///     <para>
-///         The font file is derived: Noto Sans is published upstream as a variable font, and this file was cut from it
-///         with the fontTools instancer. The instancer output cannot be reproduced bit for bit (the <c>head</c> table
-///         carries a timestamp), so the file is kept as it is and the provenance document records the exact command and
-///         the checksum. The font is licensed under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1-no-RFN</c>), which
-///         requires the license text to accompany redistributed fonts: use <c>Collection.LicenseText</c> or the
-///         <c>licenses/</c> folder of the package.
+///         The font files are the static <c>full/ttf</c> files of the upstream release <c>NotoSans-v2.015</c>, byte for
+///         byte; the provenance document records the release, the path of each file in the release archive, and the
+///         checksums. The weights are 400 (Regular and Italic) and 700 (Bold and Bold Italic). The fonts are licensed
+///         under the SIL Open Font License 1.1 (SPDX <c>OFL-1.1-no-RFN</c>), which requires the license text to
+///         accompany redistributed fonts: use <c>Collection.LicenseText</c> or the <c>licenses/</c> folder of the
+///         package.
 ///     </para>
 /// </remarks>
 public static class NotoSansFonts
 {
     /// <summary>
-    ///     The family name of the face: "Noto Sans".
+    ///     The family name of the faces: "Noto Sans".
     /// </summary>
     public const string Family = "Noto Sans";
 
     /// <summary>
-    ///     The SPDX license identifier of the font.
+    ///     The SPDX license identifier of the fonts.
     /// </summary>
     private const string LicenseId = "OFL-1.1-no-RFN";
 
@@ -39,37 +39,65 @@ public static class NotoSansFonts
     /// </summary>
     private const string FontResourcePrefix = "DemaConsulting.Fonts.NotoSans.Fonts.";
 
-    // The face is declared before the collection: static initializers run in textual order, and the collection is
-    // built from the face.
-
     /// <summary>
-    ///     Gets the Noto Sans Regular face (version 2.015).
+    ///     The weight of the Regular and Italic faces.
     /// </summary>
-    public static FontFace Regular { get; } = Create(Family, "NotoSans-Regular.ttf");
+    private const int RegularWeight = 400;
 
     /// <summary>
-    ///     Gets the collection of the Noto Sans faces (one), with the license text and the provenance document.
+    ///     The weight of the Bold and Bold Italic faces.
+    /// </summary>
+    private const int BoldWeight = 700;
+
+    // The faces are declared before the collection: static initializers run in textual order, and the collection is
+    // built from the faces.
+
+    /// <summary>
+    ///     Gets the Noto Sans Regular face (weight 400).
+    /// </summary>
+    public static FontFace Regular { get; } = Create(Family, RegularWeight, false, "NotoSans-Regular.ttf");
+
+    /// <summary>
+    ///     Gets the Noto Sans Bold face (weight 700).
+    /// </summary>
+    public static FontFace Bold { get; } = Create(Family, BoldWeight, false, "NotoSans-Bold.ttf");
+
+    /// <summary>
+    ///     Gets the Noto Sans Italic face (weight 400, italic).
+    /// </summary>
+    public static FontFace Italic { get; } = Create(Family, RegularWeight, true, "NotoSans-Italic.ttf");
+
+    /// <summary>
+    ///     Gets the Noto Sans Bold Italic face (weight 700, italic).
+    /// </summary>
+    public static FontFace BoldItalic { get; } = Create(Family, BoldWeight, true, "NotoSans-BoldItalic.ttf");
+
+    /// <summary>
+    ///     Gets the collection of the four Noto Sans faces, with the license text and the provenance document.
     /// </summary>
     /// <remarks>
-    ///     Use <see cref="FontCollection.Find"/> with <see cref="Family"/> to select the face; it exists in the Regular
-    ///     style only.
+    ///     The faces are listed in the order Regular, Bold, Italic, Bold Italic. Use
+    ///     <see cref="FontCollection.Find(string, int, bool)"/> or <see cref="FontCollection.Find(string, bool, bool)"/>
+    ///     with <see cref="Family"/> to select a face by weight (400 or 700) and style.
     /// </remarks>
     public static FontCollection Collection { get; } = new FontCollection(
         "Noto Sans Fonts",
-        new[] { Regular },
+        new[] { Regular, Bold, Italic, BoldItalic },
         typeof(NotoSansFonts).Assembly,
         "DemaConsulting.Fonts.NotoSans.License.txt",
         "DemaConsulting.Fonts.NotoSans.Provenance.md");
 
     /// <summary>
-    ///     Creates a Regular face for a font file that is embedded in this assembly.
+    ///     Creates a face for a font file that is embedded in this assembly.
     /// </summary>
     /// <param name="family">The family name.</param>
+    /// <param name="weight">The weight, 1 to 1000.</param>
+    /// <param name="italic">Whether the face is italic.</param>
     /// <param name="fileName">The font file name, which is also the end of the resource name.</param>
     /// <returns>The face; the font data is not read.</returns>
-    private static FontFace Create(string family, string fileName)
+    private static FontFace Create(string family, int weight, bool italic, string fileName)
     {
         Assembly assembly = typeof(NotoSansFonts).Assembly;
-        return new FontFace(assembly, FontResourcePrefix + fileName, family, false, false, fileName, LicenseId);
+        return new FontFace(assembly, FontResourcePrefix + fileName, family, weight, italic, fileName, LicenseId);
     }
 }

@@ -14,7 +14,7 @@ namespace DemaConsulting.Fonts.Fuzz.Seeds;
 ///         no file.
 ///     </para>
 ///     <para>
-///         The 17 bundled fonts are too big to commit and too slow to fuzz (a million bytes, mostly outlines that the
+///         The 26 bundled fonts are too big to commit and too slow to fuzz (a million bytes, mostly outlines that the
 ///         library never reads), so each one is <em>stripped</em>: the tables that the library reads (<c>head</c>,
 ///         <c>maxp</c>, <c>hhea</c>, <c>name</c>, <c>OS/2</c>, <c>post</c>, <c>cmap</c>) are kept byte for byte, and the
 ///         outline and metrics tables (<c>hmtx</c>, <c>loca</c>, <c>glyf</c>) are replaced by four-byte stubs so that the
@@ -537,14 +537,17 @@ internal static class SeedGenerator
     /// </summary>
     /// <param name="corpusRoot">The folder that holds the corpus folder of each target.</param>
     /// <param name="target">The name of the target.</param>
-    /// <param name="name">The name of the seed, without the extension.</param>
+    /// <param name="name">
+    ///     The name of the seed, without the extension. The file name is always lower case, so that regenerating
+    ///     on a case-sensitive file system rewrites the committed seeds and does not add duplicates.
+    /// </param>
     /// <param name="bytes">The content of the seed.</param>
     /// <returns>1.</returns>
     private static int Write(string corpusRoot, string target, string name, byte[] bytes)
     {
         var folder = Path.Join(corpusRoot, target);
         Directory.CreateDirectory(folder);
-        File.WriteAllBytes(Path.Join(folder, name + ".seed"), bytes);
+        File.WriteAllBytes(Path.Join(folder, name.ToLowerInvariant() + ".seed"), bytes);
         return 1;
     }
 }

@@ -1,0 +1,133 @@
+---
+# Montserrat OTS Software Requirements
+#
+# Requirements for the Montserrat 7.222 fonts (Light, Regular, Bold, ExtraBold, Italic, and Bold Italic; SIL Open Font
+# License 1.1) that the DemaConsulting.Fonts.Montserrat package embeds and ships. The files are the unmodified static
+# files of the upstream tag. Each requirement names a property that the package promises and that its consumers rely
+# on, and is a child of the requirement of the MontserratFonts unit that embeds the fonts and uses them. The
+# requirements are verified by tests in test/OtsSoftwareTests that read the font files, the license text, and the
+# provenance document that ship, through the public API of the package.
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: Montserrat Requirements
+        requirements:
+          - id: Fonts-OTS-Montserrat-Faces
+            title: >-
+              The Montserrat fonts shall provide the Light, Regular, Bold, ExtraBold, Italic, and Bold Italic faces as
+              valid TrueType fonts with the required tables.
+            justification: |
+              Consumers select a face by family, weight, and style and parse, subset, and embed the font files; a
+              missing face or an invalid font would fail or draw the wrong face.
+            tags: [ots]
+            tests:
+              - Montserrat_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-Montserrat-Names
+            title: >-
+              The family name and the style name that each Montserrat face reports (the typographic names where the
+              font has them, as the Light and ExtraBold fonts do) shall match the family and the style of the face.
+            justification: |
+              Renderers and tools that read the names of a font would otherwise show or select a mislabeled face.
+            tags: [ots]
+            tests:
+              - Montserrat_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-Montserrat-Embedding
+            title: The embedding permission of every Montserrat face shall allow embedding.
+            justification: |
+              PrintMark and CanvasNet embed and subset the fonts in the documents that they write; a font that forbids
+              embedding could not be used for that.
+            tags: [ots]
+            tests:
+              - Montserrat_Load_EachFace_ParsesAsEmbeddableTrueType
+
+          - id: Fonts-OTS-Montserrat-Static
+            title: >-
+              Every Montserrat face shall be a static font: it shall have none of the variation tables (fvar, gvar,
+              avar, and HVAR) and shall report the weight class of the face (300, 400, 700, or 800).
+            justification: |
+              Consumers use each face as a static font of a known weight; a variable font that they cannot use as a
+              static face, or a file of another weight, would draw the wrong text.
+            tags: [ots]
+            tests:
+              - Montserrat_Load_EachFace_ParsesAsEmbeddableTrueType
+              - Montserrat_Load_EachFace_WeightAndStyleMatchFaceValues
+
+          - id: Fonts-OTS-Montserrat-Style
+            title: >-
+              Each Montserrat face shall report the weight class and the italic flags of its name: 300 for Light, 400
+              for Regular and Italic, 700 for Bold and Bold Italic, 800 for ExtraBold, and italic for Italic and Bold
+              Italic.
+            justification: |
+              Layout and renderers choose faces by the reported weight and style flags; a mislabeled face would be
+              selected for the wrong style.
+            tags: [ots]
+            tests:
+              - Montserrat_Load_EachFace_WeightAndStyleMatchFaceValues
+
+          - id: Fonts-OTS-Montserrat-Coverage
+            title: >-
+              Every Montserrat face shall have a glyph for each printable ASCII character (U+0020 to U+007E).
+            justification: |
+              Ordinary text must print without missing glyphs. The set is exactly what the tests assert; other
+              characters that the fonts happen to cover are not relied on.
+            tags: [ots]
+            tests:
+              - Montserrat_Coverage_Face_CoversPrintableAscii
+
+          - id: Fonts-OTS-Montserrat-Scripts
+            title: >-
+              Every Montserrat face shall have a glyph for each character of Latin-1 Supplement, Latin Extended-A, the
+              Vietnamese alphabet, and the basic Cyrillic letters (U+0400 to U+045F), and none for Greek letters (apart
+              from the four symbols U+0394, U+03A9, U+03BC, and U+03C0), Arabic, Hebrew, Thai, or CJK.
+            justification: |
+              The package is chosen for Latin, Vietnamese, and Cyrillic text; the documentation promises exactly this
+              set, and consumers must know which scripts to take from another package.
+            tags: [ots]
+            tests:
+              - Montserrat_Coverage_Face_CoversLatinVietnameseAndCyrillicOnly
+
+          - id: Fonts-OTS-Montserrat-Checksum
+            title: >-
+              The SHA-256 checksum of every Montserrat font file shall equal the checksum that the provenance document
+              records.
+            justification: |
+              The recorded checksums are the proof of which files the package redistributes, which consumers'
+              reproducibility depends on.
+            tags: [ots]
+            tests:
+              - Montserrat_Provenance_EachFace_Sha256MatchesRecordedChecksum
+
+          - id: Fonts-OTS-Montserrat-Origin
+            title: >-
+              The provenance document of the Montserrat fonts shall disclose that the files are the unmodified static
+              files of the upstream tag, with the project, the tag, the commit, and the source of every file.
+            justification: |
+              An auditor must be able to see where the files come from and to compare them bit for bit with the
+              upstream repository.
+            tags: [ots]
+            tests:
+              - Montserrat_Provenance_Document_DisclosesUnmodifiedUpstreamFiles
+
+          - id: Fonts-OTS-Montserrat-License
+            title: >-
+              The Montserrat license text that ships shall be the SIL Open Font License 1.1 with the copyright notice of
+              the fonts, and every font shall carry that copyright notice.
+            justification: |
+              The license requires the copyright notice and license text to accompany redistributed fonts.
+            tags: [ots]
+            tests:
+              - Montserrat_License_Text_IsOpenFontLicenseWithCopyrightNotice
+
+          - id: Fonts-OTS-Montserrat-LicenseUnmodified
+            title: >-
+              The Montserrat license file that ships shall be byte-identical to the OFL.txt file of the Montserrat
+              project, whose SHA-256 checksum the provenance document records.
+            justification: |
+              A license text that merely contains the expected phrases could still have been altered; the recorded
+              checksum proves that the license that ships is the one that the font is published under.
+            tags: [ots]
+            tests:
+              - Montserrat_License_Bytes_MatchRecordedChecksum

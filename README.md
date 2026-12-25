@@ -12,8 +12,8 @@
 <!-- IMPORTANT: All links in this file must be absolute URLs.
      This file is distributed in packages and relative links will not resolve. -->
 
-DEMA Consulting's single source of bundled fonts for .NET libraries. One repository builds six NuGet packages that
-share one version: a small core API and five font packages that embed OFL-licensed fonts, each with its
+DEMA Consulting's single source of bundled fonts for .NET libraries. One repository builds seven NuGet packages that
+share one version: a small core API and six font packages that embed OFL-licensed fonts, each with its
 license text and a provenance document that records the source and SHA-256 checksum of every font file.
 
 ![Fonts architecture: an application uses the core library and the font packages, which embed the font files, the license text, and the provenance document][architecture]
@@ -23,11 +23,13 @@ license text and a provenance document that records the source and SHA-256 check
 Fonts provides:
 
 - 🔤 **Liberation Fonts**: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic (12 faces)
+- 🔠 **Montserrat**: a geometric sans in Light, Regular, Bold, ExtraBold, Italic, and Bold Italic (6 faces, selected by
+  weight)
 - 🧩 **Noto Fonts**: Noto Sans, Noto Sans Math, Noto Sans Symbols and Symbols 2, and monochrome Noto Emoji in separate
   packages, so an application takes only the fonts it needs
-- 🧱 **Small Core API**: `FontFace` (family, style, file name, license, length, SHA-256, read-only stream; for a font
-  from a package, from a file, or from bytes: weight, serif, fixed pitch, embedding permission, and which characters it
-  covers) and `FontCollection` (faces, `Find` by family and style, license text, provenance)
+- 🧱 **Small Core API**: `FontFace` (family, style, weight, file name, license, length, SHA-256, read-only stream; for a
+  font from a package, from a file, or from bytes: serif, fixed pitch, embedding permission, and which characters it
+  covers) and `FontCollection` (faces, `Find` by family and style or weight, license text, provenance)
 - 📦 **Embedded Resources**: the fonts are resources of the package assembly, so no file-system access or installed
   fonts are needed
 - 🔎 **Font Discovery**: `FontDirectoryScanner` describes the fonts of a folder (deterministic, bounded, link-safe);
@@ -35,9 +37,10 @@ Fonts provides:
   fonts whose license allows embedding
 - 🔀 **Font Selection**: `FontFallbackChain` assembles the fonts you ship into one deterministic fallback chain
   (Liberation, Noto Sans, Math, Symbols, Emoji), `GlyphFallback` finds the face that draws a character the chosen face
-  lacks, and `FontResolver` resolves a CSS `font-family` list to a face; selection only, shaping stays in your renderer
-- 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream
-  variable font, and its provenance says so); tests prove the SHA-256 of every file
+  lacks, and `FontResolver` resolves a CSS `font-family` list and a weight (or the bold flag) to a face, choosing the
+  nearest weight of a family by the CSS font matching; selection only, shaping stays in your renderer
+- 🔒 **Verified Font Files**: byte-identical to the unmodified upstream files, whose release archive and checksums the
+  provenance documents record; tests prove the SHA-256 of every file
 - 📜 **License and Provenance Included**: the SIL Open Font License text and a provenance document ship in every font
   package, in the collection API, and under `licenses/`
 - ✅ **Verified Coverage**: tests parse every face as TrueType and check the character coverage that each package
@@ -58,9 +61,10 @@ All packages share one version, so a font package always depends on the core pac
 | --- | --- | --- |
 | [DemaConsulting.Fonts][core] | Core API (faces, collections, discovery, font selection); no font data | MIT |
 | [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1-RFN |
+| [DemaConsulting.Fonts.Montserrat][mont] | Montserrat (6 faces, Light to ExtraBold; 7.222) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math (Regular; version 3.000) | OFL-1.1-no-RFN |
-| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans (Regular, Bold, Italic, Bold Italic; 2.015) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji, monochrome (version 3.006) | OFL-1.1-no-RFN |
 
 The font packages are pure data. The core package selects fonts for you (the fallback order, the face that draws a
@@ -154,6 +158,26 @@ foreach (GlyphRun run in GlyphFallback.SplitRuns(brand.Face, "Status \u2713 \u4E
 }
 ```
 
+Selection also works by weight (1 to 1000): `themed.Resolve("Brand", 600, italic: false, out _)` gives the face of the
+family that the CSS font matching picks for 600 (an exact 600, else the next heavier weight, then lighter ones), and
+`ResolvedFont.Weight` reports the weight of the face that was chosen; `bold: true` is the weight 700 and `bold: false`
+is 400, so existing calls keep working. `WithStyle(300, false)` labels a theme font file as a light font.
+
+The Montserrat package has the faces that a bold flag cannot name, Light (300) and ExtraBold (800), so it is chosen by
+weight; a weight that the family lacks gives the nearest face:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Montserrat;
+
+FontFace? light = MontserratFonts.Collection.Find(MontserratFonts.Family, 300, italic: false);   // Montserrat-Light.ttf
+FontFace? heavy = MontserratFonts.Collection.Find(MontserratFonts.Family, 800, italic: false);   // Montserrat-ExtraBold.ttf
+
+// Any other weight: the nearest face of the family (600 gives Bold)
+FontFace? semiBold = SystemFontCatalog.FindInFamily(MontserratFonts.Collection.Faces, MontserratFonts.Family, 600, false);
+Console.WriteLine(semiBold?.FileName);   // Montserrat-Bold.ttf
+```
+
 ## API Reference
 
 Each NuGet package includes a Markdown API reference, generated by [ApiMark][link-apimark] from the XML documentation
@@ -199,8 +223,8 @@ standards, and the pull request process.
 
 Copyright (c) DEMA Consulting. The code of this repository is licensed under the MIT License. See
 [LICENSE][link-license] for details. The fonts are licensed under the SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for
-Liberation, which reserves its font names, and `OFL-1.1-no-RFN` for the Noto fonts); each font package ships its
-license text and a provenance document.
+Liberation, which reserves its font names, and `OFL-1.1-no-RFN` for the Noto fonts and Montserrat); each font package
+ships its license text and a provenance document.
 
 By contributing to this project, you agree that your contributions will be licensed under the MIT License.
 
@@ -229,6 +253,7 @@ By contributing to this project, you agree that your contributions will be licen
 [link-nuget]: https://www.nuget.org/packages/DemaConsulting.Fonts
 [core]: https://www.nuget.org/packages/DemaConsulting.Fonts
 [lib]: https://www.nuget.org/packages/DemaConsulting.Fonts.Liberation
+[mont]: https://www.nuget.org/packages/DemaConsulting.Fonts.Montserrat
 [sym]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSymbols
 [math]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoMath
 [sans]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSans

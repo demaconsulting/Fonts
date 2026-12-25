@@ -37,27 +37,37 @@ namespace DemaConsulting.Fonts;
 ///     <para>
 ///         <b>Identity.</b> A face is a value: two faces are equal (<see cref="Equals(FontFace)"/>,
 ///         <see cref="GetHashCode"/>, <see cref="IEquatable{T}"/>) when they have the same face index, the same
-///         <see cref="Family"/> (compared ignoring case), the same <see cref="IsBold"/> and <see cref="IsItalic"/>
-///         flags, and the same font data. What "the same data" means depends on where the face comes from: an embedded
+///         <see cref="Family"/> (compared ignoring case), the same <see cref="Weight"/> and <see cref="IsItalic"/>
+///         (so the same <see cref="IsBold"/>), and the same font data. What "the same data" means depends on where the
+///         face comes from: an embedded
 ///         face is the same resource of the same assembly; a face from a file is the same file (the absolute, normalized
 ///         path, compared ignoring case on Windows and macOS and exactly elsewhere; the file is never read to decide
 ///         it); a face from bytes is the same content (the same length and the same SHA-256 checksum, computed once for
 ///         the data and kept), whichever array the bytes were in. A face from a file and a face from bytes are never
 ///         equal, even when the file holds the same bytes: deciding it would mean reading the file, and a file can
 ///         change. The family and the style are part of the identity, so a face and the same face under another family
-///         or style (<see cref="WithFamily"/>, <see cref="WithStyle"/>) are different values over the same font data; a
+///         or style (<see cref="WithFamily"/>, <see cref="WithStyle(bool, bool)"/>) are different values over the same font data; a
 ///         renderer that caches one object for each font file can key its cache by the face when it makes its faces the
 ///         same way each time (two <see cref="FromBytes"/> calls with the same bytes and the same alias give equal
 ///         faces). The hash code uses the face index, the family, and the style only, so it never reads a file or
 ///         computes a checksum.
 ///     </para>
 ///     <para>
-///         <b>Family and style override.</b> Selection (<see cref="FontCollection.Find"/>, <see cref="FontResolver"/>,
-///         <see cref="FontFallbackChain"/>, <see cref="SystemFontCatalog.FindInFamily"/>) goes by <see cref="Family"/>,
-///         <see cref="IsBold"/>, and <see cref="IsItalic"/>. They are what the font declares, unless
-///         <see cref="WithFamily"/> or <see cref="WithStyle"/> gave the face another name or style (a theme assigns the
+///         <b>Weight.</b> <see cref="Weight"/> is the effective weight of the face from 1 to 1000 (400 is regular, 700 is
+///         bold), the value that selection matches; <see cref="IsBold"/> is always <c>Weight &gt;= 600</c>. A face
+///         from a file or from bytes takes it from the font (<see cref="WeightClass"/>); an embedded face takes it from
+///         its constructor, so a family can hold several weights (Light 300, Regular 400, Bold 700, ExtraBold 800) and
+///         a selection can ask for one of them. <see cref="WeightClass"/> stays what the font itself declares.
+///     </para>
+///     <para>
+///         <b>Family, weight, and style override.</b> Selection (<see cref="FontCollection.Find(string, bool, bool)"/>,
+///         <see cref="FontResolver"/>, <see cref="FontFallbackChain"/>,
+///         <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, bool, bool, bool)"/>) goes by
+///         <see cref="Family"/>, <see cref="Weight"/> (<see cref="IsBold"/>), and <see cref="IsItalic"/>. They are what
+///         the font declares, unless <see cref="WithFamily"/> or <see cref="WithStyle(bool, bool)"/> /
+///         <see cref="WithStyle(int, bool)"/> gave the face another name, weight, or style (a theme assigns the
 ///         style by its slot, whatever the font file says); <see cref="OriginalFamily"/> keeps the name that the face
-///         was created with. Both calls return a face over the same data, which shares everything that was read from it.
+///         was created with. All of these return a face over the same data, which shares everything that was read from it.
 ///     </para>
 /// </remarks>
 /// <example>
@@ -121,6 +131,32 @@ public sealed class FontFace : IEquatable<FontFace>
     internal const int MaxFacesPerFile = 1024;
 
     /// <summary>
+    ///     The smallest weight: the lower bound of the <c>usWeightClass</c> scale (1) that every weight argument accepts.
+    /// </summary>
+    internal const int MinWeight = 1;
+
+    /// <summary>
+    ///     The largest weight: the upper bound of the <c>usWeightClass</c> scale (1000) that every weight argument accepts.
+    /// </summary>
+    internal const int MaxWeight = 1000;
+
+    /// <summary>
+    ///     The weight of a regular face (400), and the weight that a non-bold flag stands for.
+    /// </summary>
+    internal const int RegularWeight = 400;
+
+    /// <summary>
+    ///     The weight of a bold face (700), and the weight that a bold flag stands for.
+    /// </summary>
+    internal const int BoldWeight = 700;
+
+    /// <summary>
+    ///     The lowest weight that makes a face bold (600, the semibold of CSS): <see cref="IsBold"/> is
+    ///     <c>Weight &gt;= BoldThreshold</c>.
+    /// </summary>
+    internal const int BoldThreshold = 600;
+
+    /// <summary>
     ///     Where the bytes of the font file come from.
     /// </summary>
     private readonly IFontDataSource _source;
@@ -158,7 +194,7 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     up until the data is requested.
     /// </param>
     /// <param name="family">The font family name, such as "Liberation Sans". Must not be null or empty.</param>
-    /// <param name="isBold"><see langword="true"/> when the face is a bold face.</param>
+    /// <param name="isBold"><see langword="true"/> when the face is a bold face (weight 700); <see langword="false"/> for a regular face (weight 400).</param>
     /// <param name="isItalic"><see langword="true"/> when the face is an italic (or oblique) face.</param>
     /// <param name="fileName">The original file name of the font, such as "LiberationSans-Bold.ttf". Must not be null or empty.</param>
     /// <param name="license">The SPDX license identifier of the font, such as "OFL-1.1". Must not be null or empty.</param>
@@ -172,7 +208,8 @@ public sealed class FontFace : IEquatable<FontFace>
     /// </exception>
     /// <remarks>
     ///     The font packages call this constructor for each embedded font; an application only needs it to describe
-    ///     a font file that it embeds itself. The arguments are validated here so that an invalid description is
+    ///     a font file that it embeds itself. The weight of the face is 700 for a bold face and 400 for any other; use the
+    ///     constructor that takes a weight for any other weight (Light, ExtraBold). The arguments are validated here so that an invalid description is
     ///     refused at construction rather than failing later, when the font data is first requested.
     /// </remarks>
     public FontFace(
@@ -184,10 +221,65 @@ public sealed class FontFace : IEquatable<FontFace>
         string fileName,
         string license)
         : this(
-            CreateResourceSource(assembly, resourceName, family, fileName, license),
+            CreateResourceSource(assembly, resourceName, family, isBold ? BoldWeight : RegularWeight, fileName, license),
             0,
             family,
-            isBold,
+            isBold ? BoldWeight : RegularWeight,
+            isItalic,
+            fileName,
+            license,
+            null,
+            null)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="FontFace"/> class for an embedded font of any weight, such as a
+    ///     Light (300) or ExtraBold (800) face that the two-flag constructor cannot describe.
+    /// </summary>
+    /// <param name="assembly">The assembly that holds the embedded font file. Must not be null.</param>
+    /// <param name="resourceName">
+    ///     The manifest resource name of the embedded font file. Must not be null or empty; the resource is not looked
+    ///     up until the data is requested.
+    /// </param>
+    /// <param name="family">The font family name, such as "Montserrat". Must not be null or empty.</param>
+    /// <param name="weight">
+    ///     The weight of the face from 1 to 1000 (the scale of the <c>usWeightClass</c> field: 400 is regular, 700 is
+    ///     bold). It becomes <see cref="Weight"/>, and <see cref="IsBold"/> is true when it is 600 or more.
+    /// </param>
+    /// <param name="isItalic"><see langword="true"/> when the face is an italic (or oblique) face.</param>
+    /// <param name="fileName">The original file name of the font, such as "Montserrat-Light.ttf". Must not be null or empty.</param>
+    /// <param name="license">The SPDX license identifier of the font, such as "OFL-1.1". Must not be null or empty.</param>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="assembly"/>, <paramref name="resourceName"/>, <paramref name="family"/>,
+    ///     <paramref name="fileName"/>, or <paramref name="license"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when <paramref name="resourceName"/>, <paramref name="family"/>, <paramref name="fileName"/>, or
+    ///     <paramref name="license"/> is an empty string.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when <paramref name="weight"/> is less than 1 or more than 1000.
+    /// </exception>
+    /// <remarks>
+    ///     A family that ships several weights of one style needs this constructor, because a bold flag cannot tell
+    ///     Bold from ExtraBold. The weight is declared, not read from the font, so constructing a face never reads the
+    ///     font file; the tests of each font package prove that the declared weight is the weight of the font
+    ///     (<see cref="WeightClass"/>).
+    /// </remarks>
+    public FontFace(
+        Assembly assembly,
+        string resourceName,
+        string family,
+        int weight,
+        bool isItalic,
+        string fileName,
+        string license)
+        : this(
+            CreateResourceSource(assembly, resourceName, family, weight, fileName, license),
+            0,
+            family,
+            weight,
             isItalic,
             fileName,
             license,
@@ -202,7 +294,7 @@ public sealed class FontFace : IEquatable<FontFace>
     /// <param name="source">Where the bytes of the font file come from.</param>
     /// <param name="faceIndex">The zero-based index of the face in the font file.</param>
     /// <param name="family">The font family name.</param>
-    /// <param name="isBold">Whether the face is bold.</param>
+    /// <param name="weight">The effective weight, 1 to 1000; <see cref="IsBold"/> is derived from it.</param>
     /// <param name="isItalic">Whether the face is italic.</param>
     /// <param name="fileName">The file name of the font.</param>
     /// <param name="license">The license identifier.</param>
@@ -212,14 +304,14 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     <see langword="null"/> to read it from the source on first use (an embedded face).
     /// </param>
     /// <remarks>
-    ///     The one place that sets the fields, so that the embedded constructor and the factory methods cannot diverge.
+    ///     The one place that sets the fields, so that the embedded constructors and the factory methods cannot diverge.
     ///     The arguments have been validated by the callers.
     /// </remarks>
     private FontFace(
         IFontDataSource source,
         int faceIndex,
         string family,
-        bool isBold,
+        int weight,
         bool isItalic,
         string fileName,
         string license,
@@ -230,7 +322,7 @@ public sealed class FontFace : IEquatable<FontFace>
         FaceIndex = faceIndex;
         Family = family;
         OriginalFamily = family;
-        IsBold = isBold;
+        Weight = weight;
         IsItalic = isItalic;
         FileName = fileName;
         License = license;
@@ -251,24 +343,24 @@ public sealed class FontFace : IEquatable<FontFace>
     }
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="FontFace"/> class as the same font data under another family name
-    ///     and style.
+    ///     Initializes a new instance of the <see cref="FontFace"/> class as the same font data under another family name,
+    ///     weight, and style.
     /// </summary>
     /// <param name="original">The face to copy. It has been validated.</param>
     /// <param name="family">The family name of the new face. It has been validated.</param>
-    /// <param name="isBold">The bold flag of the new face.</param>
+    /// <param name="weight">The effective weight of the new face, 1 to 1000. It has been validated.</param>
     /// <param name="isItalic">The italic flag of the new face.</param>
     /// <remarks>
     ///     Shares everything that describes the font data (the source, the header, the length, the checksum, and the
     ///     character map) with the original, so nothing is read or computed twice, and keeps the original family name.
     /// </remarks>
-    private FontFace(FontFace original, string family, bool isBold, bool isItalic)
+    private FontFace(FontFace original, string family, int weight, bool isItalic)
     {
         _source = original._source;
         FaceIndex = original.FaceIndex;
         Family = family;
         OriginalFamily = original.OriginalFamily;
-        IsBold = isBold;
+        Weight = weight;
         IsItalic = isItalic;
         FileName = original.FileName;
         License = original.License;
@@ -611,7 +703,7 @@ public sealed class FontFace : IEquatable<FontFace>
     /// </summary>
     /// <remarks>
     ///     Equal to <see cref="Family"/> for a face that has no alias; it stays the same through any number of
-    ///     <see cref="WithFamily"/> and <see cref="WithStyle"/> calls. It is not part of the identity of the face.
+    ///     <see cref="WithFamily"/> and <c>WithStyle</c> calls. It is not part of the identity of the face.
     /// </remarks>
     public string OriginalFamily { get; }
 
@@ -639,7 +731,7 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     sheet calls "Brand"), and for faces that came from <see cref="ReadFaces(string)"/>,
     ///     <see cref="FontDirectoryScanner"/> or a <see cref="FontCollection"/>. Add the result to
     ///     <see cref="FontResolverOptions.AdditionalFaces"/> (or to a <see cref="FontFallbackChain"/>) to make a
-    ///     <see cref="FontResolver"/> find it under that name. It can be combined with <see cref="WithStyle"/> in either
+    ///     <see cref="FontResolver"/> find it under that name. It can be combined with <see cref="WithStyle(bool, bool)"/> in either
     ///     order, with the same result.
     ///     </para>
     ///     <para>
@@ -666,7 +758,7 @@ public sealed class FontFace : IEquatable<FontFace>
             throw new ArgumentException("The family name must not be white space.", nameof(family));
         }
 
-        return string.Equals(family, Family, StringComparison.Ordinal) ? this : new FontFace(this, family, IsBold, IsItalic);
+        return string.Equals(family, Family, StringComparison.Ordinal) ? this : new FontFace(this, family, Weight, IsItalic);
     }
 
     /// <summary>
@@ -678,19 +770,24 @@ public sealed class FontFace : IEquatable<FontFace>
     /// <param name="italic"><see langword="true"/> to treat the face as an italic (or oblique) face.</param>
     /// <returns>
     ///     A face with the given style and <see cref="Family"/> and <see cref="OriginalFamily"/> unchanged; this face
-    ///     itself when it has that style already. The new face shares the font data, the header, the checksum, and the
-    ///     character map with this face and does not read a file.
+    ///     itself when it has that style already. When <paramref name="bold"/> differs from <see cref="IsBold"/>, the
+    ///     <see cref="Weight"/> of the new face is 700 (bold) or 400 (not bold); when it agrees, the weight is kept (so
+    ///     a Light face (300) stays 300 for <c>bold: false</c>, and an ExtraBold face (800) stays 800 for
+    ///     <c>bold: true</c>). The new face shares the font data, the header, the checksum, and the character map with
+    ///     this face and does not read a file.
     /// </returns>
     /// <remarks>
     ///     <para>
     ///     Use it when the style does not come from the font file but from the place where the face is used, for example
-    ///     the regular, bold, italic, and bold italic slots of a theme. The override is what every selection sees:
-    ///     <see cref="FontCollection.Find"/>, <see cref="SystemFontCatalog.FindInFamily"/>, a
+    ///     the regular, bold, italic, and bold italic slots of a theme (<see cref="WithStyle(int, bool)"/> labels a
+    ///     face with any weight). The override is what every selection sees:
+    ///     <see cref="FontCollection.Find(string, bool, bool)"/>,
+    ///     <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, bool, bool, bool)"/>, a
     ///     <see cref="FontResolver"/> (its additional faces, directories, and chain), and the choice of a stage of a
-    ///     <see cref="FontFallbackChain"/> for the style of a primary face all read <see cref="IsBold"/> and
-    ///     <see cref="IsItalic"/>. The properties that describe the font data itself (<see cref="SubfamilyName"/>,
-    ///     <see cref="WeightClass"/>, <see cref="IsFixedPitch"/>, <see cref="IsSerif"/>, <see cref="FsType"/>) are not
-    ///     changed, and nothing is synthesized: the glyphs are those of the font.
+    ///     <see cref="FontFallbackChain"/> for the style of a primary face all read <see cref="Weight"/>,
+    ///     <see cref="IsBold"/>, and <see cref="IsItalic"/>. The properties that describe the font data itself
+    ///     (<see cref="SubfamilyName"/>, <see cref="WeightClass"/>, <see cref="IsFixedPitch"/>, <see cref="IsSerif"/>,
+    ///     <see cref="FsType"/>) are not changed, and nothing is synthesized: the glyphs are those of the font.
     ///     </para>
     ///     <para>
     ///     The style is part of the identity of the face (<see cref="Equals(FontFace)"/>), so a face and the same face with
@@ -707,20 +804,66 @@ public sealed class FontFace : IEquatable<FontFace>
     /// // bold.Family is "Brand", bold.IsBold is true, bold.IsItalic is false
     /// </code>
     /// </example>
-    public FontFace WithStyle(bool bold, bool italic) =>
-        bold == IsBold && italic == IsItalic ? this : new FontFace(this, Family, bold, italic);
+    public FontFace WithStyle(bool bold, bool italic)
+    {
+        // A flag that agrees with the face keeps its weight: only a flag that changes needs the weight of the new style
+        var weight = Weight;
+        if (bold != IsBold)
+        {
+            weight = bold ? BoldWeight : RegularWeight;
+        }
+
+        return weight == Weight && italic == IsItalic ? this : new FontFace(this, Family, weight, italic);
+    }
+
+    /// <summary>
+    ///     Returns this face with another weight and italic style: a new face over the same font data, with the same index,
+    ///     family, metadata, file name, and license, whose <see cref="Weight"/> and <see cref="IsItalic"/> are the given
+    ///     values.
+    /// </summary>
+    /// <param name="weight">
+    ///     The weight by which selection finds the face, from 1 to 1000 (400 is regular, 700 is bold, 300 is light,
+    ///     800 is extra bold). <see cref="IsBold"/> of the new face is true when it is 600 or more.
+    /// </param>
+    /// <param name="italic"><see langword="true"/> to treat the face as an italic (or oblique) face.</param>
+    /// <returns>
+    ///     A face with the given weight and style and <see cref="Family"/> and <see cref="OriginalFamily"/> unchanged;
+    ///     this face itself when it has that weight and style already. The new face shares the font data, the header,
+    ///     the checksum, and the character map with this face and does not read a file.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="weight"/> is less than 1 or more than 1000.</exception>
+    /// <remarks>
+    ///     The weight overload of <see cref="WithStyle(bool, bool)"/>, for a theme that has more than the four slots
+    ///     regular, bold, italic, and bold italic (a light or a black font). Like the flag overload it changes only what
+    ///     selection sees: <see cref="WeightClass"/> is still what the font declares, and nothing is synthesized.
+    /// </remarks>
+    /// <example>
+    ///     <code language="csharp">
+    /// using DemaConsulting.Fonts;
+    ///
+    /// // The light font file of a theme is found as "Brand" at weight 300
+    /// FontFace light = FontFace.FromFile("fonts/Brand-Light.ttf").WithFamily("Brand").WithStyle(weight: 300, italic: false);
+    /// // light.Weight is 300, light.IsBold is false
+    /// </code>
+    /// </example>
+    public FontFace WithStyle(int weight, bool italic)
+    {
+        RequireWeight(weight, nameof(weight));
+        return weight == Weight && italic == IsItalic ? this : new FontFace(this, Family, weight, italic);
+    }
 
     /// <summary>
     ///     Determines whether another face is equal to this face: the same face index, the same family (ignoring case),
-    ///     the same bold and italic flags, and the same font data.
+    ///     the same weight and italic flag, and the same font data.
     /// </summary>
     /// <param name="other">The other face; may be <see langword="null"/>.</param>
     /// <returns>
     ///     <see langword="true"/> when the faces are the same object, or have the same <see cref="FaceIndex"/>,
-    ///     <see cref="Family"/> (compared ignoring case), <see cref="IsBold"/>, and <see cref="IsItalic"/>, and the same
+    ///     <see cref="Family"/> (compared ignoring case), <see cref="Weight"/>, and <see cref="IsItalic"/>, and the same
     ///     font data: the same resource of the same assembly, the same file (the same normalized absolute path), or bytes
     ///     of the same length and the same SHA-256 checksum. <see langword="false"/> for another face index of the same
-    ///     file, for a face under another family or style (<see cref="WithFamily"/>, <see cref="WithStyle"/>), for a face
+    ///     file, for a face under another family, weight, or style (<see cref="WithFamily"/>,
+    ///     <see cref="WithStyle(bool, bool)"/>, <see cref="WithStyle(int, bool)"/>), for a face
     ///     from a file and a face from bytes (even with the same content), and for <see langword="null"/>.
     /// </returns>
     /// <remarks>
@@ -736,7 +879,7 @@ public sealed class FontFace : IEquatable<FontFace>
         return other is not null
             && (ReferenceEquals(this, other)
                 || (FaceIndex == other.FaceIndex
-                    && IsBold == other.IsBold
+                    && Weight == other.Weight
                     && IsItalic == other.IsItalic
                     && string.Equals(Family, other.Family, StringComparison.OrdinalIgnoreCase)
                     && _source.IsSameData(other._source)));
@@ -753,7 +896,7 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     Gets a hash code that agrees with <see cref="Equals(FontFace)"/>: the same for equal faces.
     /// </summary>
     /// <returns>
-    ///     A hash code of <see cref="FaceIndex"/>, <see cref="Family"/> (ignoring case), <see cref="IsBold"/>, and
+    ///     A hash code of <see cref="FaceIndex"/>, <see cref="Family"/> (ignoring case), <see cref="Weight"/>, and
     ///     <see cref="IsItalic"/>; it is not stable between processes.
     /// </returns>
     /// <remarks>
@@ -770,7 +913,7 @@ public sealed class FontFace : IEquatable<FontFace>
             var hash = 17;
             hash = (hash * 31) + FaceIndex;
             hash = (hash * 31) + StringComparer.OrdinalIgnoreCase.GetHashCode(Family);
-            hash = (hash * 31) + (IsBold ? 1 : 0);
+            hash = (hash * 31) + Weight;
             hash = (hash * 31) + (IsItalic ? 1 : 0);
             return hash;
         }
@@ -783,7 +926,7 @@ public sealed class FontFace : IEquatable<FontFace>
     /// <param name="other">The other face. Must not be <see langword="null"/>.</param>
     /// <returns>
     ///     <see langword="true"/> when the face index and the font data are the same, so that a face and its
-    ///     <see cref="WithFamily"/> or <see cref="WithStyle"/> copies are the same data.
+    ///     <see cref="WithFamily"/> or <c>WithStyle</c> copies are the same data.
     /// </returns>
     /// <remarks>
     ///     The check that the font selection uses to skip the primary face in a fallback chain and not to add the same font
@@ -803,16 +946,37 @@ public sealed class FontFace : IEquatable<FontFace>
     ///     Gets a value indicating whether this face is a bold face.
     /// </summary>
     /// <remarks>
-    ///     What the font declares, unless <see cref="WithStyle"/> gave the face another style. Selection and
-    ///     <see cref="Equals(FontFace)"/> use this value.
+    ///     What the font declares, unless <see cref="WithStyle(bool, bool)"/> or <see cref="WithStyle(int, bool)"/> gave the
+    ///     face another style. Always <c>Weight &gt;= 600</c>. Selection and <see cref="Equals(FontFace)"/> use
+    ///     <see cref="Weight"/>, of which this flag is the summary.
     /// </remarks>
-    public bool IsBold { get; }
+    public bool IsBold => Weight >= BoldThreshold;
+
+    /// <summary>
+    ///     Gets the effective weight of this face from 1 to 1000, where 400 is regular and 700 is bold: the weight by which
+    ///     selection finds the face.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///     For an embedded face the weight that its package declared (700 or 400 for the constructor with a bold flag, the
+    ///     argument of the constructor with a weight); for a face from a file or from bytes the weight class of the font
+    ///     (<see cref="WeightClass"/>), which is corrected to 700 when the font is flagged bold with a lighter weight class,
+    ///     so that <see cref="IsBold"/> is always <c>Weight &gt;= 600</c>; and for a face that
+    ///     <see cref="WithStyle(bool, bool)"/> or <see cref="WithStyle(int, bool)"/> returned, the weight that was given
+    ///     there. Part of the identity of the face (<see cref="Equals(FontFace)"/>).
+    ///     </para>
+    ///     <para>
+    ///     Unlike <see cref="WeightClass"/>, which is what the font file declares and never changes, this is the label
+    ///     that selection uses, so it can be set by <see cref="WithStyle(int, bool)"/>. Reading it never reads the font.
+    ///     </para>
+    /// </remarks>
+    public int Weight { get; }
 
     /// <summary>
     ///     Gets a value indicating whether this face is an italic (or oblique) face.
     /// </summary>
     /// <remarks>
-    ///     What the font declares, unless <see cref="WithStyle"/> gave the face another style. Selection and
+    ///     What the font declares, unless <see cref="WithStyle(bool, bool)"/> gave the face another style. Selection and
     ///     <see cref="Equals(FontFace)"/> use this value.
     /// </remarks>
     public bool IsItalic { get; }
@@ -938,27 +1102,50 @@ public sealed class FontFace : IEquatable<FontFace>
     }
 
     /// <summary>
-    ///     Validates the arguments of the embedded constructor and creates the source of the embedded font file.
+    ///     Validates the arguments of the embedded constructors and creates the source of the embedded font file.
     /// </summary>
     /// <param name="assembly">The assembly that holds the font file.</param>
     /// <param name="resourceName">The manifest resource name.</param>
     /// <param name="family">The family name, validated only.</param>
+    /// <param name="weight">The weight, validated only.</param>
     /// <param name="fileName">The file name, validated only.</param>
     /// <param name="license">The license identifier, validated only.</param>
     /// <returns>The source of the embedded font file.</returns>
     /// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when a string argument is empty.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="weight"/> is outside 1 to 1000.</exception>
     private static IFontDataSource CreateResourceSource(
-        Assembly assembly, string resourceName, string family, string fileName, string license)
+        Assembly assembly, string resourceName, string family, int weight, string fileName, string license)
     {
         // Reject missing arguments up front so that a face is never created in a state that cannot work
         ArgumentNullException.ThrowIfNull(assembly);
         ArgumentException.ThrowIfNullOrEmpty(resourceName);
         ArgumentException.ThrowIfNullOrEmpty(family);
+        RequireWeight(weight, nameof(weight));
         ArgumentException.ThrowIfNullOrEmpty(fileName);
         ArgumentException.ThrowIfNullOrEmpty(license);
 
         return new ResourceFontSource(assembly, resourceName);
+    }
+
+    /// <summary>
+    ///     Rejects a weight outside 1 to 1000, the scale of the <c>usWeightClass</c> field.
+    /// </summary>
+    /// <param name="weight">The weight to check.</param>
+    /// <param name="paramName">The name of the argument, for the exception.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the weight is less than 1 or more than 1000.</exception>
+    /// <remarks>
+    ///     Shared with the selection units (<see cref="SystemFontCatalog"/>, <see cref="FontCollection"/>,
+    ///     <see cref="FontFallbackChain"/>, <see cref="FontResolver"/>) so that every weight argument of the library is
+    ///     refused the same way: a weight outside the scale is a programming error, like a null argument.
+    /// </remarks>
+    internal static void RequireWeight(int weight, string paramName)
+    {
+        if (weight < MinWeight || weight > MaxWeight)
+        {
+            throw new ArgumentOutOfRangeException(
+                paramName, weight, $"The weight must be from {MinWeight} to {MaxWeight}.");
+        }
     }
 
     /// <summary>
@@ -1005,7 +1192,21 @@ public sealed class FontFace : IEquatable<FontFace>
         // A font without a family name is still addressable by the name of its file
         var familyName = info.FamilyName;
         var family = familyName is null || familyName.Trim().Length == 0 ? NameWithoutExtension(fileName) : familyName;
-        return new FontFace(source, faceIndex, family, info.Bold, info.Italic, fileName, UnknownLicense, filePath, info);
+
+        // The effective weight is the weight class of the font, corrected so that IsBold (which comes from the bold bit
+        // of the font as well as from its weight class) is always Weight >= 600: a bold-flagged font with a light class
+        // is 700, and a non-bold font with a heavy class cannot exist, but is 400 if it ever does
+        var weight = info.WeightClass;
+        if (info.Bold && weight < BoldThreshold)
+        {
+            weight = BoldWeight;
+        }
+        else if (!info.Bold && weight >= BoldThreshold)
+        {
+            weight = RegularWeight;
+        }
+
+        return new FontFace(source, faceIndex, family, weight, info.Italic, fileName, UnknownLicense, filePath, info);
     }
 
     /// <summary>

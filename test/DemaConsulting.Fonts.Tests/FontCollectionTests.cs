@@ -167,10 +167,154 @@ public class FontCollectionTests
         // Arrange
         var collection = SampleFonts.CreateCollection();
 
-        // Act / Assert: null is ArgumentNullException, empty is ArgumentException
+        // Act / Assert: null is ArgumentNullException, empty is ArgumentException, for both overloads
         Assert.Multiple(
             () => Assert.Throws<ArgumentNullException>(() => collection.Find(null!, false, false)),
-            () => Assert.Throws<ArgumentException>(() => collection.Find(string.Empty, false, false)));
+            () => Assert.Throws<ArgumentException>(() => collection.Find(string.Empty, false, false)),
+            () => Assert.Throws<ArgumentNullException>(() => collection.Find(null!, 400, false)),
+            () => Assert.Throws<ArgumentException>(() => collection.Find(string.Empty, 400, false)));
+    }
+
+    /// <summary>
+    ///     Creates an embedded face of a weight; the data of the face is never read by these tests.
+    /// </summary>
+    /// <param name="family">The family name.</param>
+    /// <param name="weight">The weight of the face.</param>
+    /// <param name="italic">Whether the face is italic.</param>
+    /// <returns>The face.</returns>
+    private static FontFace Weighted(string family, int weight, bool italic = false) =>
+        new(SampleFonts.Assembly, SampleFonts.RegularResource, family, weight, italic, $"{family}-{weight}.bin", "OFL-1.1");
+
+    /// <summary>
+    ///     Creates a collection of the given faces with the sample license and provenance.
+    /// </summary>
+    /// <param name="faces">The faces.</param>
+    /// <returns>The collection.</returns>
+    private static FontCollection CollectionOf(params FontFace[] faces) =>
+        new("Weights", faces, SampleFonts.Assembly, SampleFonts.LicenseResource, SampleFonts.ProvenanceResource);
+
+    /// <summary>
+    ///     Validates that Find with a weight returns the face that has exactly that weight and italic flag.
+    /// </summary>
+    [Fact]
+    public void FontCollection_Find_ExactWeight_ReturnsFace()
+    {
+        // Arrange: a family with a light, a regular, a bold, an extra bold, and an italic face
+        var light = Weighted("Mont", 300);
+        var regular = Weighted("Mont", 400);
+        var bold = Weighted("Mont", 700);
+        var extraBold = Weighted("Mont", 800);
+        var italic = Weighted("Mont", 400, italic: true);
+        var collection = CollectionOf(light, regular, bold, extraBold, italic);
+
+        // Act / Assert: every face is found by its own weight and italic flag
+        Assert.Multiple(
+            () => Assert.Same(light, collection.Find("Mont", 300, false)),
+            () => Assert.Same(regular, collection.Find("Mont", 400, false)),
+            () => Assert.Same(bold, collection.Find("Mont", 700, false)),
+            () => Assert.Same(extraBold, collection.Find("Mont", 800, false)),
+            () => Assert.Same(italic, collection.Find("Mont", 400, true)));
+    }
+
+    /// <summary>
+    ///     Validates that Find with a weight returns null for a weight or an italic flag that the family lacks, and does
+    ///     not substitute a nearer weight.
+    /// </summary>
+    [Fact]
+    public void FontCollection_Find_WeightNotAvailable_ReturnsNull()
+    {
+        // Arrange
+        var collection = CollectionOf(Weighted("Mont", 300), Weighted("Mont", 700));
+
+        // Act / Assert: 400 and 600 are near, but absent; italic is absent; the family is absent
+        Assert.Multiple(
+            () => Assert.Null(collection.Find("Mont", 400, false)),
+            () => Assert.Null(collection.Find("Mont", 600, false)),
+            () => Assert.Null(collection.Find("Mont", 300, true)),
+            () => Assert.Null(collection.Find("Other", 300, false)));
+    }
+
+    /// <summary>
+    ///     Validates that Find with a weight compares the family ignoring case.
+    /// </summary>
+    [Fact]
+    public void FontCollection_Find_WeightFamilyDifferentCase_ReturnsFace()
+    {
+        // Arrange
+        var light = Weighted("Mont", 300);
+        var collection = CollectionOf(light);
+
+        // Act / Assert
+        Assert.Same(light, collection.Find("mONT", 300, false));
+    }
+
+    /// <summary>
+    ///     Validates that Find with a weight rejects a weight outside 1 to 1000, at both ends.
+    /// </summary>
+    [Fact]
+    public void FontCollection_Find_WeightOutOfRange_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        var collection = CollectionOf(Weighted("Mont", 400));
+
+        // Act / Assert: the bounds 1 and 1000 are accepted, 0, 1001, and a negative weight are refused
+        Assert.Multiple(
+            () => Assert.Null(collection.Find("Mont", 1, false)),
+            () => Assert.Null(collection.Find("Mont", 1000, false)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => collection.Find("Mont", 0, false)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => collection.Find("Mont", 1001, false)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => collection.Find("Mont", -400, false)));
+    }
+
+    /// <summary>
+    ///     Validates that Find with flags returns, among several faces that have the flags, the face nearest to 700 for
+    ///     bold and to 400 for not bold.
+    /// </summary>
+    [Fact]
+    public void FontCollection_Find_SeveralFacesOfTheFlags_ReturnsTheNearestToTheDefaultWeight()
+    {
+        // Arrange: not bold: 300, 400, 500; bold: 600, 700, 800 (the weight of a bold face is 600 or more)
+        var regular = Weighted("Mont", 400);
+        var collection = CollectionOf(
+            Weighted("Mont", 300), regular, Weighted("Mont", 500), Weighted("Mont", 800), Weighted("Mont", 600), Weighted("Mont", 700));
+        var lightOnly = CollectionOf(Weighted("Mont", 300), Weighted("Mont", 200));
+        var heavyOnly = CollectionOf(Weighted("Mont", 600), Weighted("Mont", 900));
+
+        // Act / Assert: 400 and 700 are chosen when present, and otherwise the face that the matching order gives
+        Assert.Multiple(
+            () => Assert.Same(regular, collection.Find("Mont", false, false)),
+            () => Assert.Equal(700, collection.Find("Mont", true, false)!.Weight),
+            () => Assert.Equal(300, lightOnly.Find("Mont", false, false)!.Weight),
+            () => Assert.Equal(900, heavyOnly.Find("Mont", true, false)!.Weight));
+    }
+
+    /// <summary>
+    ///     Validates that the constructor rejects two faces with the same family, weight, and italic flag.
+    /// </summary>
+    [Fact]
+    public void FontCollection_Constructor_DuplicateWeightAndItalic_ThrowsArgumentException()
+    {
+        // Arrange: two faces of one family, weight, and italic flag (the family differs in case only)
+        var first = Weighted("Mont", 300);
+        var second = Weighted("MONT", 300);
+
+        // Act / Assert
+        Assert.Throws<ArgumentException>(() => CollectionOf(first, second));
+    }
+
+    /// <summary>
+    ///     Validates that the constructor accepts faces of one family that have the same bold flag but different
+    ///     weights, and the same weight with another italic flag.
+    /// </summary>
+    [Fact]
+    public void FontCollection_Constructor_DifferentWeightsOfOneStyle_AreAccepted()
+    {
+        // Arrange / Act: Light and Regular (both not bold), Bold and ExtraBold (both bold), and an italic Regular
+        var collection = CollectionOf(
+            Weighted("Mont", 300), Weighted("Mont", 400), Weighted("Mont", 700), Weighted("Mont", 800), Weighted("Mont", 400, italic: true));
+
+        // Assert: all five faces are kept in the order given
+        Assert.Equal(new[] { 300, 400, 700, 800, 400 }, collection.Faces.Select(face => face.Weight));
     }
 
     /// <summary>

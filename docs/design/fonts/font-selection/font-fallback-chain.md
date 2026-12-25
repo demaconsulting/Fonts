@@ -18,7 +18,7 @@ matching rule.
 | --- | --- | --- |
 | `_stages` | `FontFace[][]` | The stages, in order; none is empty |
 | `Faces` | `IReadOnlyList<FontFace>` | Every face, in stage order |
-| `_best` | `ConcurrentDictionary` | Best face of each stage by design and style (12 entries at most) |
+| `_best` | `ConcurrentDictionary` | Best face of each stage by design, weight, italic (6,000 at most) |
 | `StandardStages` | `string[][]` | Families of each standard stage (the three Liberation families are one) |
 | `StandardFamilyOrder` | `IReadOnlyList<string>` | The eight standard family names in order |
 | `FaceDesign` | internal enum | `Sans`, `Serif`, `Mono` |
@@ -52,28 +52,39 @@ stage, and the first stage supplies `FindDefault`, so `Prepend` changes the defa
 of every generic keyword; a face that should only be found by name belongs in `FontResolverOptions.AdditionalFaces`
 (see *FontSelection Design*, *Named faces that are not defaults*, for why a variant of the chain was not added).
 
-##### FindDefault(bool serif, bool fixedPitch, bool bold, bool italic)
+##### FindDefault(bool serif, bool fixedPitch, bool bold, bool italic) and FindDefault(bool serif, bool fixedPitch, int weight, bool italic)
 
-The best face of the first stage for the design (monospace wins over serif) and the style; null for `Empty`.
+The best face of the first stage for the design (monospace wins over serif), the weight, and the italic flag; null for
+`Empty`. The flag overload delegates with the weight 700 for `bold` and 400 otherwise; the weight overload validates the
+weight (`ArgumentOutOfRangeException` outside 1 to 1000).
 
 ##### GetCandidates(FontFace primary)
 
-The best face of each stage for the design and style of `primary`, in stage order, without the stage whose choice is
-the same font data as `primary` (`IsSameData`: the same face index over the same data, whatever the family and style
-override). The design of a face is monospace when `IsFixedPitch`, serif when `IsSerif` is true, and sans-serif
-otherwise; the style is `IsBold` and `IsItalic` of the face, including an override. The best face of a stage has the
-smallest score, where a design mismatch counts 4 and each differing style
-flag 1, the first of equals winning. The result of the choice is cached by design and style; the exclusion is applied on
-each call.
+The best face of each stage for the design, weight, and italic flag of `primary`, in stage order, without the stage
+whose choice is the same font data as `primary` (`IsSameData`: the same face index over the same data, whatever the
+family and style override). The design of a face is monospace when `IsFixedPitch`, serif when `IsSerif` is true, and
+sans-serif otherwise; the weight and the italic flag are `Weight` and `IsItalic` of the face, including an override. The
+best face of a stage is chosen by `Choose`: the faces of the requested design are the candidates (all faces of the stage
+when none has that design: a mismatch of design outweighs any difference of style, as before), and among them
+`SystemFontCatalog.SelectNearest` picks the face by the italic state first and then the weight in the order of CSS Fonts
+Level 4, the first of equals winning (see *SystemFontCatalog Design*). The result of the choice is cached by design,
+weight, and italic flag; the exclusion is applied on each call.
 
-##### GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)
+For a stage that has one face of each bold and italic combination (Liberation and Noto Sans in the standard chain) the
+choice is the face that the earlier score gave (a design mismatch of 4 and one point for
+each differing flag), with the two corners of *The matching of the flag overloads* in the SystemFontCatalog design: the
+italic state is matched before the bold flag, and a stage with several faces of one flag combination gives the face that
+the CSS order reaches first for 400 or 700 and not the first one listed.
 
-The same choice for a font that is described by its flags: the design is monospace when `fixedPitch` (it wins over
-`serif`), serif when `serif`, and sans-serif otherwise, the style is the two flags, and the result is the cached best
+##### GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic) and GetCandidates(bool serif, bool fixedPitch, int weight, bool italic)
+
+The same choice for a font that is described by its traits: the design is monospace when `fixedPitch` (it wins over
+`serif`), serif when `serif`, and sans-serif otherwise, the style is the weight (700 for `bold`, 400 otherwise, for the
+flag overload) and the italic flag, and the result is the cached best
 face of each stage, in stage order, with nothing excluded (there is no primary face). For a primary face outside the
 chain with the same design and style the two overloads return the same list (the tests check all sixteen
-combinations); both read one cache entry, `_best[(design, bold, italic)]`. `FindDefault` uses the same design rule
-(`DesignOf(serif, fixedPitch)`) for the first stage.
+combinations); both read one cache entry, `_best[(design, weight, italic)]`. `FindDefault` uses the same design rule
+(`DesignOf(serif, fixedPitch)`) for the first stage. The weight overload validates the weight.
 
 #### Error Handling
 
@@ -84,7 +95,8 @@ that needs its design.
 
 #### Dependencies
 
-`FontFace` (family, style, design metadata, identity), `FontCollection` (the faces to arrange). The .NET base class
+`FontFace` (family, weight, style, design metadata, identity), `FontCollection` (the faces to arrange), and
+`SystemFontCatalog` (the internal `SelectNearest`, the one implementation of the weight matching). The .NET base class
 library (`ConcurrentDictionary`, LINQ).
 
 #### Callers
@@ -107,3 +119,5 @@ state and the `LoadBundledFallback` switch of its font catalog. The differences 
   `FontFace.IsSameData`, whatever the family and the style override), not only by reference.
 - `GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)` is new: it gives the candidates for a font that
   the caller has no `FontFace` for, because CanvasNet holds a parsed font of its own with those flags.
+- The weight overloads of `FindDefault` and `GetCandidates` are new, and the choice inside a stage is
+  the matching of `SystemFontCatalog` instead of the score of design mismatch plus differing flags.

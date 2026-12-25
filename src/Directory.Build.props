@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Settings shared by every package under src/ (the core library and the font data packages). All six packages are
+  <!-- Settings shared by every package under src/ (the core library and the font data packages). All seven packages are
        built from this repository and released together with one shared version, so that a font package always
        depends on the core library of the same release. Test projects are not under src/ and are not affected. -->
 
@@ -51,7 +51,7 @@
   <PropertyGroup>
     <SbomMarkConformance>ntia-2021</SbomMarkConformance>
     <SbomMarkDecorationFile>sbom-decoration.yaml</SbomMarkDecorationFile>
-    <SbomMarkPublishedProjects>DemaConsulting.Fonts;DemaConsulting.Fonts.Liberation;DemaConsulting.Fonts.NotoEmoji;DemaConsulting.Fonts.NotoMath;DemaConsulting.Fonts.NotoSans;DemaConsulting.Fonts.NotoSymbols</SbomMarkPublishedProjects>
+    <SbomMarkPublishedProjects>DemaConsulting.Fonts;DemaConsulting.Fonts.Liberation;DemaConsulting.Fonts.Montserrat;DemaConsulting.Fonts.NotoEmoji;DemaConsulting.Fonts.NotoMath;DemaConsulting.Fonts.NotoSans;DemaConsulting.Fonts.NotoSymbols</SbomMarkPublishedProjects>
 
     <!-- A stale license review (SBM3046, SBM3049) is a visible warning, not a failed build or dependency bump. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);SBM3046;SBM3049</WarningsNotAsErrors>

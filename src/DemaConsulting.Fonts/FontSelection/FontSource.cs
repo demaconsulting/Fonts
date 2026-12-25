@@ -1,7 +1,7 @@
 namespace DemaConsulting.Fonts;
 
 /// <summary>
-///     Where a font returned by <see cref="FontResolver.Resolve"/> came from.
+///     Where a font returned by <see cref="FontResolver.Resolve(string?, int, bool, out string?)"/> came from.
 /// </summary>
 public enum FontSource
 {

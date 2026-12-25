@@ -6,13 +6,13 @@ This document describes the system-level verification strategy for Fonts Noto Sa
 ## Verification Approach
 
 The Fonts Noto Sans system is verified through system-level integration tests that use the public API of the package as
-a consumer does: they read the collection, the named face, the font bytes, the license text, and the provenance document
-of the real embedded Noto Sans font, without relying on internal implementation details. No mocking or stubbing is
-required. The system tests also prove the contract of the package themselves: they parse the face with the minimal
-TrueType reader of the tests, check the printable ASCII coverage and the absence of variation tables, and compute the
-checksums of the font bytes and of the license text independently. The font file itself (the runtime OTS item) is
-additionally verified by the OTS tests described in *Noto Sans OTS Verification*. The package-level requirements (the
-contents of the `.nupkg` archive) are verified by a FileAssert assertion.
+a consumer does: they read the collection, the named faces, the font bytes, the license text, and the provenance
+document of the real embedded Noto Sans fonts, without relying on internal implementation details. No mocking or
+stubbing is required. The system tests also prove the contract of the package themselves: they parse every face with the
+minimal TrueType reader of the tests, check the printable ASCII coverage and the absence of variation tables, and
+compute the checksums of the font bytes and of the license text independently. The font files themselves (the runtime
+OTS item) are additionally verified by the OTS tests described in *Noto Sans OTS Verification*. The package-level
+requirements (the contents of the `.nupkg` archive) are verified by a FileAssert assertion.
 
 System tests reside in `FontsNotoSansTests.cs` within the `DemaConsulting.Fonts.NotoSans.Tests` project; the helpers
 (`TrueTypeReader`, `FontTestSupport`, and `FirstAccessProbe`) are shared test support in `test/TestSupport/`.
@@ -22,7 +22,7 @@ System tests reside in `FontsNotoSansTests.cs` within the `DemaConsulting.Fonts.
 - **Framework**: xUnit v3 running under the .NET SDK
 - **Execution**: `dotnet test` invoked by `build.ps1` and the CI pipeline, on Windows, Linux, and macOS, and on
   .NET Framework 4.8.1 (Windows only) and .NET 10 and 11; the test host runs the `netstandard2.0` assembly
-- **Dependencies**: No external services, databases, or network access required; the font is embedded in the package
+- **Dependencies**: No external services, databases, or network access required; the fonts are embedded in the package
   assembly
 - **Isolation**: The package state is immutable; tests read it and never change it
 - **Package assertion**: FileAssert (`.fileassert.yaml`, tag `package`) inspects the `.nupkg` archive after
@@ -35,67 +35,78 @@ its own embedded resources.
 
 ## System-Level Test Scenarios
 
-### Integration: Collection Exposes the Regular Face
+### Integration: Collection Exposes the Four Faces
 
-**Test**: `FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace` (`Fonts-NotoSans-Faces`)
+**Test**: `FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces` (`Fonts-NotoSans-Faces`)
 
-Asserts that the collection holds one face, Noto Sans, in the Regular style. Also serves as the platform evidence for
-every operating system and runtime (the platform requirements link it with source filters).
+Asserts that the collection holds four faces of the family Noto Sans, in the order Regular, Bold, Italic, Bold Italic,
+with the weights 400, 700, 400, and 700, the italic flags false, false, true, and true, and the bold flags false, true,
+false, and true. Also serves as the platform evidence for every operating system and runtime (the platform
+requirements link it with source filters).
 
-### Integration: Named Face Is the Face of the Collection
+### Integration: Named Faces Are the Faces of the Collection
 
-**Test**: `FontsNotoSans_SystemIntegration_NamedFace_IsFaceOfTheCollection` (`Fonts-NotoSans-NamedFaces`)
+**Test**: `FontsNotoSans_SystemIntegration_NamedFaces_AreFacesOfTheCollection` (`Fonts-NotoSans-NamedFaces`)
 
-Asserts that the named face property is the very instance in the collection.
+Asserts that the four named face properties are the very instances in the collection, in the documented order.
 
-### Integration: Find Returns the Matching Face
+### Integration: Find by Weight Returns the Matching Face
+
+**Test**: `FontsNotoSans_SystemIntegration_FindWeight_ReturnsMatchingFace` (`Fonts-NotoSans-Find`)
+
+Finds each face by family (also with a family in a different case), exact weight, and italic flag, and asserts that the
+named face is returned, and that another family, or a weight that the package does not have (300, or 900 italic), gives
+`null`.
+
+### Integration: Find by the Bold and Italic Flags Returns the Matching Face
 
 **Test**: `FontsNotoSans_SystemIntegration_Find_ReturnsMatchingFace` (`Fonts-NotoSans-Find`)
 
-Finds the face by family (with a family in a different case) and asserts that the named face is returned and that
-another family or a style that the package does not have gives `null`.
+Finds each face by family (also with a family in a different case) and the bold and italic flags, and asserts that the
+named face is returned for each of the four combinations and that another family gives `null`.
 
 ### Integration: Open Streams a Valid TrueType Font File
 
 **Test**: `FontsNotoSans_SystemIntegration_OpenFace_StreamsTrueTypeFontFile` (`Fonts-NotoSans-FontData`)
 
-Opens the face, reads the whole stream, and parses the bytes with the minimal TrueType reader of the tests
+Opens every face, reads the whole stream, and parses the bytes with the minimal TrueType reader of the tests
 (`test/TestSupport/TrueTypeReader.cs`). Asserts that the first four bytes are the sfnt version 1.0 (`00 01 00 00`) of a
 TrueType font, that the stream holds as many bytes as the reported `Length`, that the nine required tables (`cmap`,
 `glyf`, `head`, `hhea`, `hmtx`, `loca`, `maxp`, `name`, `OS/2`) are present, that the units per em are positive, and
-that the family name of the font equals the family of the face and its style name is Regular. A face whose file is
-missing, empty, or not a valid TrueType font of that family and style fails.
+that the family name of the font equals the family of the face and its style name is the style of the face (Regular,
+Bold, Italic, or Bold Italic). A face whose file is missing, empty, or not a valid TrueType font of that family and
+style fails.
 
 ### Integration: Coverage of Printable ASCII
 
-**Test**: `FontsNotoSans_SystemIntegration_Coverage_TheFaceCoversPrintableAscii` (`Fonts-NotoSans-Coverage`)
+**Test**: `FontsNotoSans_SystemIntegration_Coverage_EveryFaceCoversPrintableAscii` (`Fonts-NotoSans-Coverage`)
 
-Reads the face of the collection with the minimal TrueType reader and asserts that the font maps each printable ASCII
-character (U+0020 to U+007E) to a glyph. As a negative control it asserts that the face does not map the emoji U+1F600,
-which proves that the reader reports a missing character as missing.
+Reads every face of the collection with the minimal TrueType reader and asserts that the font maps each printable ASCII
+character (U+0020 to U+007E) to a glyph. As a negative control it asserts that no face maps the emoji U+1F600, which
+proves that the reader reports a missing character as missing.
 
-### Integration: Font Matches the Recorded Checksum
+### Integration: Fonts Match the Recorded Checksums
 
-**Test**: `FontsNotoSans_SystemIntegration_Checksum_TheFaceMatchesProvenanceChecksum` (`Fonts-NotoSans-Checksum`)
+**Test**: `FontsNotoSans_SystemIntegration_Checksum_EveryFaceMatchesProvenanceChecksum` (`Fonts-NotoSans-Checksum`)
 
-Parses the checksum lines of the provenance document, asserts that there is one, and asserts for the face that the
+Parses the checksum lines of the provenance document, asserts that there are four, and asserts for every face that the
 SHA-256 checksum that the test computes itself from `ReadAllBytes()` equals the recorded checksum of the file name of
-the face. The file is a derived instance, so the test does not claim that it is an unmodified upstream file.
+the face.
 
-### Integration: Font Is a Static Instance
+### Integration: Fonts Are Static
 
-**Test**: `FontsNotoSans_SystemIntegration_StaticInstance_TheFaceHasNoVariationTables`
-(`Fonts-NotoSans-StaticInstance`)
+**Test**: `FontsNotoSans_SystemIntegration_Static_EveryFaceHasNoVariationTables` (`Fonts-NotoSans-Static`)
 
-Reads the face with the minimal TrueType reader and asserts that the font has none of the variation tables `fvar`,
-`gvar`, `avar`, and `HVAR` and that its weight class is 400.
+Reads every face with the minimal TrueType reader and asserts that the font has none of the variation tables `fvar`,
+`gvar`, `avar`, and `HVAR` and that its weight class equals the weight of the face (400 or 700).
 
-### Integration: Provenance Discloses the Derivation
+### Integration: Provenance Discloses the Upstream Files
 
-**Test**: `FontsNotoSans_SystemIntegration_Derivation_ProvenanceDisclosesInstancing` (`Fonts-NotoSans-Derivation`)
+**Test**: `FontsNotoSans_SystemIntegration_Origin_ProvenanceDisclosesUpstreamFiles` (`Fonts-NotoSans-Origin`)
 
-Asserts that the provenance document of the collection states that the file is derived, contains the exact instancer
-command, names the source commit of the variable font, and states that the file cannot be reproduced bit for bit.
+Asserts that the provenance document of the collection names the release archive `NotoSans-v2.015.zip`, records its
+SHA-256 checksum, states that the files are unmodified, and names, for every face, the path of the file in the
+archive (`NotoSans/full/ttf/<file name>`).
 
 ### Integration: License Text
 
@@ -105,21 +116,22 @@ Asserts that the license text of the collection contains "SIL OPEN FONT LICENSE"
 UTF-8 bytes equals the checksum of the upstream `OFL.txt` file (4,396 bytes) that the provenance document records, so
 the text is the upstream text and not merely similar to it.
 
-### Integration: Provenance Lists the Font File
+### Integration: Provenance Lists the Font Files
 
 **Test**: `FontsNotoSans_SystemIntegration_Provenance_ListsEveryFontFile` (`Fonts-NotoSans-Provenance`,
 `Fonts-NotoSans-Checksum`)
 
-Asserts that the provenance document names the project and the version 2.015, and contains, for the face, a line with
-the checksum of the face and its file name.
+Asserts that the provenance document names the project and the version 2.015, and contains, for every face, a line
+with the checksum of the face and its file name.
 
 ### Integration: Concurrent Access
 
 **Test**: `FontsNotoSans_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults` (`Fonts-NotoSans-ThreadSafe`)
 
-Runs sixteen tasks that each find the face, read its checksum, and read the license text; asserts that all see the same
-face instance, the same checksum, and the same license text. The type is usually initialized by earlier tests, so this
-scenario shows consistent use of an initialized package; the next scenario covers the first use.
+Runs sixteen tasks that each find the Bold Italic face by weight and style, read its checksum, and read the license
+text; asserts that all see the same face instance, the same checksum, and the same license text. The type is usually
+initialized by earlier tests, so this scenario shows consistent use of an initialized package; the next scenario covers
+the first use.
 
 ### Integration: First Access From Several Threads
 
@@ -129,7 +141,7 @@ scenario shows consistent use of an initialized package; the next scenario cover
 Loads a fresh copy of the package assembly (a new assembly load context on .NET, a second load from the bytes on
 .NET Framework), whose static members are not yet initialized, releases sixteen threads at the same moment to read its
 `Collection`, and asserts that the copy is not the already initialized type of the test run, that every thread got the
-same collection instance, and that the collection holds the one face. The helper is
+same collection instance, and that the collection holds the four faces. The helper is
 `test/TestSupport/FirstAccessProbe.cs`.
 
 ### Package: Contents
@@ -139,10 +151,11 @@ same collection instance, and that the collection holds the one face. The helper
 `Fonts-NotoSans-PackageDependency`)
 
 Asserts on the `DemaConsulting.Fonts.NotoSans` `.nupkg` archive that the `netstandard2.0` assembly is at least as large
-as the font (it is embedded) and is the only assembly, that the archive contains no `.ttf` or `.otf` file, that
-`licenses/` holds exactly the license and the provenance document with the expected content (including the disclosure of
-the derivation), that the top-level files are the nuspec, the content types, the icon, and the README, and that the
-nuspec declares the license expression `OFL-1.1-no-RFN` and the dependency on `DemaConsulting.Fonts`.
+as the four fonts together (they are embedded) and is the only assembly, that the archive contains no `.ttf` or `.otf`
+file, that `licenses/` holds exactly the license and the provenance document with the expected content (including the
+archive checksum, the build folder, and the checksum line of every font), that the top-level files are the nuspec, the
+content types, the icon, and the README, and that the nuspec declares the license expression `OFL-1.1-no-RFN` and the
+dependency on `DemaConsulting.Fonts`.
 
 ## Acceptance Criteria
 

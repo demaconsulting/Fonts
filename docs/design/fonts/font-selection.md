@@ -3,10 +3,9 @@
 ![FontSelection Structure](FontSelectionView.svg)
 
 The FontSelection subsystem chooses fonts: it reads a CSS font-family list, assembles the fonts that a program ships
-into one deterministic fallback chain, resolves a family list and the bold and italic flags to a face, and finds the
-face that
-draws a character that the chosen face lacks. It is a software subsystem of the Fonts system (the core library), and its
-types are public.
+into one deterministic fallback chain, resolves a family list and a weight (or the bold flag) and the italic flag to a
+face, and finds the face that draws a character that the chosen face lacks. It is a software subsystem of the Fonts
+system (the core library), and its types are public.
 
 ### Overview
 
@@ -52,15 +51,16 @@ The subsystem exposes public types in the namespace `DemaConsulting.Fonts`. It c
 | `GenericFontFamilies.SplitFamilyList`, `TryClassify` | In and out | Any text; never throws |
 | `FontFallbackChain.CreateStandard`, constructor | In and out | Any order; missing ones skipped |
 | `FontFallbackChain.Append`, `Prepend` | In and out | New chain; the original is kept |
-| `FontFallbackChain.FindDefault`, `GetCandidates` (by face or by flags) | In and out | Design, then style |
+| `FontFallbackChain.FindDefault`, `GetCandidates` (by face, by flags, or by weight) | In and out | Design, then style |
 | `GlyphFallback.Resolve`, `FindMissing`, `SplitRuns`, `NeedsGlyph` | In and out | The chain is passed in |
-| `FontResolver`, `Resolve` | In and out | Never fails; the chain has a face |
+| `FontResolver`, `Resolve` (bold flag or weight) | In and out | Never fails; the chain has a face; weight 1 to 1000 |
 | `FontResolverOptions` | In | Immutable; system fonts off; `AdditionalFaces` checked at construction |
 
 The signatures are listed in *System Design*.
 
 Exceptions: a null argument is `ArgumentNullException`; a chain without a face given to `FontResolver`, and
-`AdditionalFaces` that hold a null face, are `ArgumentException`; the only
+`AdditionalFaces` that hold a null face, are `ArgumentException`; a weight outside 1 to 1000 is
+`ArgumentOutOfRangeException`; the only
 exception that a lookup throws for a valid call is `OperationCanceledException` from `FontResolver.Resolve` when its
 token is canceled during the scan of the additional directories. A face of a chain whose embedded font is damaged would
 report `InvalidDataException` from the header it is asked for; the packages guarantee that they are not.
@@ -73,16 +73,21 @@ standard one, a chain of one font, a chain with a theme font in front). `GlyphFa
 receives the chain with every call, so two renderers with different chains do not influence each other and nothing is
 global.
 
-**Design and style matching** is defined once, in `FontFallbackChain`: the design of a face is monospace when the font
+**Design and style matching** is defined once, in `SystemFontCatalog` (see its design), and the units of this subsystem
+use it: the design of a face is monospace when the font
 says it is fixed pitch, serif when its classification says serif, and sans-serif otherwise (including when the font does
-not say, as Noto Sans Math and Noto Sans Symbols 2 do not); a stage offers the face with the smallest design mismatch,
-then the smallest difference of the bold and italic flags, the first of equals winning. The flags are those of the
-face, so a style override (`FontFace.WithStyle`) is what the choice sees. The same rule gives the default face of the
-first stage and the candidates for a character. `GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)`
-runs the same choice for a font that is only described by its flags (a consumer that parsed the font itself): the
+not say, as Noto Sans Math and Noto Sans Symbols 2 do not); a stage offers a face of the requested design (any face
+when the stage has none), chosen by the italic state first and then the weight in the order of CSS Fonts Level 4, the
+first of equals winning; the bold flag stands for the weight 700 and no flag for 400. The weight and the italic flag are
+those of the face, so a style override (`FontFace.WithStyle`) is what the choice sees. The same rule gives the default
+face of the first stage and the candidates for a character. `GetCandidates(bool serif, bool fixedPitch, bool bold, bool
+italic)` (and its weight overload)
+runs the same choice for a font that is only described by its traits (a consumer that parsed the font itself): the
 design is monospace when `fixedPitch`, otherwise serif when `serif`, otherwise sans-serif, exactly as for a face of
 those traits, and nothing is excluded because there is no primary face; the two overloads share one cached
-selection by design and style.
+selection by design, weight, and italic flag. The resolver chooses within a family by the same matching, and reports
+the weight of the face that it chose as `ResolvedFont.Weight`; a request with a bold flag and the same request with the
+weight 700 or 400 are one request, including in its cache.
 
 **Same data, not references.** A face of a font file that is read twice is two objects, and a font that is handed over
 as two copies of the same bytes is two arrays. `FontFace` is a value (see the FontFace design): equal faces have the
@@ -148,8 +153,9 @@ in a **bounded** least-recently-used cache (see *FontResolver*, *Request cache*)
 without a lookup and a long-lived resolver cannot grow without limit.
 
 **Threading:** every type is immutable or guards its one-time work (the directory scan runs under a lock, the request
-cache of the resolver under a lock of its own, and the best-face cache of the chain is a `ConcurrentDictionary` of at
-most twelve entries); all members may be called from any number of threads.
+cache of the resolver under a lock of its own, and the best-face cache of the chain is a `ConcurrentDictionary` with one
+entry for each design, weight, and italic flag that was asked for, at most 6,000); all members may be called from any
+number of threads.
 
 ### Consumer Integration
 

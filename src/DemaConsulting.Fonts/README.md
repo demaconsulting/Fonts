@@ -30,14 +30,43 @@ Console.WriteLine(face.Sha256);        // matches the checksum in the provenance
 Console.WriteLine(LiberationFonts.Collection.LicenseText);
 ```
 
-- `FontFace`: family, bold and italic flags, file name, SPDX license identifier, length, SHA-256 checksum, and
+- `FontFace`: family, weight (1 to 1000) and italic flag (`IsBold` is `Weight >= 600`), file name, SPDX license
+  identifier, length, SHA-256 checksum, and
   `Open()` for a read-only stream of the font file; from the font itself the subfamily, weight class, fixed pitch,
   serif, and embedding permission, and `Covers(codePoint)`, which says whether the face has a glyph for a character.
-- `FontCollection`: the faces, `Find(family, bold, italic)` (exact style, family compared ignoring case, `null` when
-  missing), the license text, and the provenance document.
+- `FontCollection`: the faces, `Find(family, bold, italic)` (exact style flags, family compared ignoring case, `null`
+  when missing), `Find(family, weight, italic)` (the exact weight, for families with several weights such as Light and
+  Regular), the license text, and the provenance document.
 
 Selecting fonts (the fallback chain, the face that draws a character, and a CSS font-family list resolved to a face) is
 part of this library, see *Selecting Fonts* below. Shaping text is not: consumers do that themselves.
+
+## Selecting By Weight
+
+Every selection can be asked for a weight from 1 to 1000 instead of the bold flag (`bold: true` is 700, `bold: false` is
+400): `SystemFontCatalog.FindInFamily` and `FindBestMatch`, `FontFallbackChain.FindDefault` and `GetCandidates`, and
+`FontResolver.Resolve`, whose `ResolvedFont` reports the `Weight` of the face that it chose. Within a family the nearest
+face is chosen by the font matching of CSS Fonts Level 4: the italic state first, then the weight (from 400 to 500: up
+to 500, then lighter, then heavier; below 400: lighter, then heavier; above 500: heavier, then lighter). A weight
+outside 1 to 1000 throws `ArgumentOutOfRangeException`.
+
+```csharp
+using DemaConsulting.Fonts;
+
+// Label the files of a theme by weight; WithStyle(weight, italic) changes what selection sees, not the font
+FontFace[] theme =
+[
+    FontFace.FromFile("fonts/Brand-Light.ttf").WithFamily("Brand").WithStyle(300, false),
+    FontFace.FromFile("fonts/Brand-Regular.ttf").WithFamily("Brand").WithStyle(400, false),
+    FontFace.FromFile("fonts/Brand-Bold.ttf").WithFamily("Brand").WithStyle(700, false),
+];
+FontFace? semibold = SystemFontCatalog.FindInFamily(theme, "Brand", 600, italic: false);   // the 700 face
+```
+
+The calls with the bold flag keep working and give the same faces for the families with one face of each bold and italic
+combination. Two behaviors differ for families that have several faces of one flag combination (the nearest to 400 or
+700 is chosen, not the first one found) and for families that lack the exact style (the italic state is matched first);
+see the user guide.
 
 ## Using a Font of Your Own
 
@@ -151,9 +180,9 @@ token, and only when a lookup reaches the scan of an additional directory.
 A consumer that holds a font of its own (not a `FontFace`) and knows its design and style asks for the fallback list
 with `chain.GetCandidates(serif, fixedPitch, bold, italic)`: the same list that a face with those traits gets.
 
-**The resolver caches the requests that it answers** (the exact family-list text, bold, and italic), but the cache is
-bounded: `FontResolverOptions.MaxCachedRequests` entries at most (1,024 by default; `0` disables the cache), the least
-recently used entry is dropped when it is full, and a list longer than 4,096 characters is never cached. The cache
+**The resolver caches the requests that it answers** (the exact family-list text, the weight, and italic), but the cache
+is bounded: `FontResolverOptions.MaxCachedRequests` entries at most (1,024 by default; `0` disables the cache), the
+least recently used entry is dropped when it is full, and a list longer than 4,096 characters is never cached. The cache
 changes no result, so a long-lived resolver can resolve family lists from untrusted input without its memory growing
 beyond that bound.
 
@@ -215,7 +244,7 @@ too, with `chain.Append(brandFaces)`. A face of the chain or of the named faces 
 alias (a real `Segoe UI`) is found instead of the alias when `MapCommonAliasesToBundled` is on.
 
 **Faces are values.** Two faces are equal (`Equals`, `GetHashCode`, and `IEquatable<FontFace>`) when they have the same
-face index, the same family (ignoring case), the same bold and italic flags, and the same font data: the embedded
+face index, the same family (ignoring case), the same weight and italic flag, and the same font data: the embedded
 resource of the same assembly, the same file path (compared ignoring case on Windows and macOS), or bytes with the same
 SHA-256 checksum and length, whichever object or array they are made from. The hash code reads no data. A face and its
 `WithFamily` or `WithStyle` copy are different values over the same font data (`OriginalFamily` keeps the name that the
@@ -247,23 +276,26 @@ All packages share one version, so a font package always depends on the core pac
 | --- | --- | --- |
 | [DemaConsulting.Fonts][core] | Core API, no font data | MIT |
 | [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces) | OFL-1.1-RFN |
+| [DemaConsulting.Fonts.Montserrat][mont] | Montserrat (6 faces, Light to ExtraBold) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math | OFL-1.1-no-RFN |
-| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans (Regular, Bold, Italic, Bold Italic) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji (monochrome) Regular | OFL-1.1-no-RFN |
 
 ## License
 
 The code of this package is licensed under the MIT License, and the package contains no font data. The fonts of the font
 packages are licensed under the SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for Liberation, `OFL-1.1-no-RFN` for the
-Noto fonts); each font package declares that license, ships the license text and a provenance document, and returns them
-from code: `FontCollection.LicenseText` is the license text of the fonts of a collection, `FontCollection.Provenance`
-the provenance document, and `FontFace.License` the SPDX identifier of one face. The core package has no license text
-accessor of its own: its MIT license is declared in the package metadata and in the `LICENSE` file of the repository.
+Noto fonts and Montserrat); each font package declares that license, ships the license text and a provenance document,
+and returns them from code: `FontCollection.LicenseText` is the license text of the fonts of a collection,
+`FontCollection.Provenance` the provenance document, and `FontFace.License` the SPDX identifier of one face. The core
+package has no license text accessor of its own: its MIT license is declared in the package metadata and in the
+`LICENSE` file of the repository.
 
 [link-repo]: https://github.com/demaconsulting/Fonts
 [core]: https://www.nuget.org/packages/DemaConsulting.Fonts
 [lib]: https://www.nuget.org/packages/DemaConsulting.Fonts.Liberation
+[mont]: https://www.nuget.org/packages/DemaConsulting.Fonts.Montserrat
 [sym]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSymbols
 [math]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoMath
 [sans]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSans

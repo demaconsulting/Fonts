@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/DemaConsulting.Fonts.Liberation/DemaConsulting.Fonts.Liberation.csproj" />
+    <Project Path="src/DemaConsulting.Fonts.Montserrat/DemaConsulting.Fonts.Montserrat.csproj" />
     <Project Path="src/DemaConsulting.Fonts.NotoEmoji/DemaConsulting.Fonts.NotoEmoji.csproj" />
     <Project Path="src/DemaConsulting.Fonts.NotoMath/DemaConsulting.Fonts.NotoMath.csproj" />
     <Project Path="src/DemaConsulting.Fonts.NotoSans/DemaConsulting.Fonts.NotoSans.csproj" />
@@ -9,6 +10,7 @@
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/DemaConsulting.Fonts.Liberation.Tests/DemaConsulting.Fonts.Liberation.Tests.csproj" />
+    <Project Path="test/DemaConsulting.Fonts.Montserrat.Tests/DemaConsulting.Fonts.Montserrat.Tests.csproj" />
     <Project Path="test/DemaConsulting.Fonts.NotoEmoji.Tests/DemaConsulting.Fonts.NotoEmoji.Tests.csproj" />
     <Project Path="test/DemaConsulting.Fonts.NotoMath.Tests/DemaConsulting.Fonts.NotoMath.Tests.csproj" />
     <Project Path="test/DemaConsulting.Fonts.NotoSans.Tests/DemaConsulting.Fonts.NotoSans.Tests.csproj" />

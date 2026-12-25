@@ -34,7 +34,7 @@ package OtsDependencies {
     }
 
     part def NotoSansData {
-        doc /* Runtime OTS item: the Noto Sans 2.015 Regular font (1 TrueType face, a static instance of the upstream variable font, SIL Open Font License 1.1), embedded in DemaConsulting.Fonts.NotoSans. */
+        doc /* Runtime OTS item: the Noto Sans 2.015 Regular, Bold, Italic, and Bold Italic fonts (4 TrueType faces, the unmodified static files of the upstream release, SIL Open Font License 1.1), embedded in DemaConsulting.Fonts.NotoSans. */
 
         metadata info : SoftwareInfo {
             designFiles = ("docs/design/ots/noto-sans.md");
@@ -50,6 +50,16 @@ package OtsDependencies {
             designFiles = ("docs/design/ots/noto-emoji.md");
             verificationFiles = ("docs/verification/ots/noto-emoji.md");
             requirementFiles = ("docs/reqstream/ots/noto-emoji.yaml");
+        }
+    }
+
+    part def MontserratData {
+        doc /* Runtime OTS item: the Montserrat 7.222 Light, Regular, Bold, ExtraBold, Italic, and Bold Italic fonts (6 TrueType faces, the unmodified static files of the upstream tag, SIL Open Font License 1.1), embedded in DemaConsulting.Fonts.Montserrat. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/montserrat.md");
+            verificationFiles = ("docs/verification/ots/montserrat.md");
+            requirementFiles = ("docs/reqstream/ots/montserrat.yaml");
         }
     }
 }

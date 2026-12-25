@@ -41,9 +41,9 @@ anything but a canceled token or a null argument, and the same tree must always 
 **Test**: `FontDiscovery_Directories_ScanThenFindInFamily_ChoosesTheClosestStyleOfTheScannedFaces`
 
 Scans two folders (a regular face in the first; a bold face and a second regular face of the same family in the second)
-and looks the family up: the exact style is found, a bold italic request finds the bold face (one flag off, against two
-for the regular faces), and a regular request finds the first of the two equal regular faces, the one in the earlier
-root.
+and looks the family up: the exact style is found, a bold italic request finds the bold face (the family has no italic
+face, so the whole family is used and the bold face is the nearest to 700), and a regular request finds the first of the
+two equal regular faces, the one in the earlier root.
 
 #### Fonts-FontDiscovery-Directories: Hostile Tree
 
@@ -77,6 +77,16 @@ is, and a monospace request finds nothing because no monospace family is present
 
 The two scenarios above are also the evidence that the matching works on what the scanner produces: the exact search
 with the tie rule, and the generic tier.
+
+#### Fonts-FontDiscovery-WeightMatching: Scan, Then Match By Weight
+
+**Test**: `FontDiscovery_Directories_ScanThenFindInFamilyByWeight_ChoosesTheNearestWeightOfTheScannedFaces`
+
+Scans a folder with four fonts of one family whose weight classes are 300 (Light), 400 (Regular), 600 (Semibold), and
+900 (Black), and looks the family up by weight: the scan has read the weight classes (the faces have the weights 300,
+400, 600, and 900), 600 finds the Semibold face, 700 and 1000 find the Black face (a request from 700 goes to the
+heavier weights first, and from 1000 down to 900), 100 finds the Light face, and the flags give Regular and, as 700 is
+the weight that bold stands for, Black and not Semibold.
 
 #### Fonts-FontDiscovery-EmbeddableOnly: Restricted Faces In A Collection
 

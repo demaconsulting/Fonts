@@ -69,7 +69,8 @@ and that `Length` equals the length of `ReadAllBytes()`.
 **Test**: `Fonts_SystemIntegration_FindFace_ReturnsExactStyleMatch`
 
 Finds a bold face with the family name in a different case, then asserts that an unavailable style (italic, not bold)
-and an unknown family both give `null`, so no face is synthesized.
+and an unknown family both give `null`, so no face is synthesized, and the same by weight: the faces of the weights 700
+(bold) and 400 are found exactly, and a weight that the sample family lacks (300), and an italic regular, give `null`.
 
 ### Integration: License and Provenance
 
@@ -160,6 +161,24 @@ the font declares is still `OriginalFamily`, that the original face is unchanged
 those of the font, that the copy is the same font data but not equal to the original, and that a white-space name is
 refused. They are the evidence of `Fonts-Core-FaceIdentity` and `Fonts-Core-FaceFamilyAlias`.
 
+### Integration: Selection By Weight
+
+**Tests**: `Fonts_SystemIntegration_WeightSelection_ThemeFamily_ResolvesTheNearestWeight`,
+`Fonts_SystemIntegration_WeightSelection_BoldFlagCalls_EqualTheWeightCalls`
+
+The first test builds a theme family `Theme` from the Real Liberation Sans Regular and Bold files, labeled by
+`WithFamily` and `WithStyle` as the weights 300, 400, 700, and 900, registers it as additional faces of a resolver over
+the Liberation chain, and resolves the list `Missing, Theme, serif` for the weights 1, 200, 300, 399, 400, 500, 600,
+700, 800, 900, and 1000: the result is always the theme family from `AdditionalFace`, without a failure, with the weight
+that the matching order of CSS Fonts Level 4 gives (1 to 399 give 300, 400 and 500 give 400, 600 and 700 give 700, 800
+to 1000 give 900). A bundled family has the weights 400 and 700 only, so 300 and 500 give Liberation Sans Regular, 600
+and 900 give Liberation Sans Bold, and the keyword `serif` with the weight 800 and italic gives Liberation Serif Bold
+Italic; a weight of 0 is refused. The second test finds each of the twelve Liberation faces by its flags and by the
+weight 700 or 400 in the collection and through the resolver, and asserts that all four give the face itself (and the
+resolver an equal result), that the weight of a bundled face is 700 or 400, and that the default faces of the chain
+agree for the flags and the weights. They are the evidence of `Fonts-Core-WeightSelection`: the new calls are the weight
+calls, and the calls with the flags keep their results.
+
 ### Integration: Embeddable
 
 **Test**: `Fonts_SystemIntegration_Embeddable_RestrictedLicenseFont_IsNotEmbeddable`
@@ -192,7 +211,7 @@ a list. The real system fonts are verified by the catalog unit tests, which hold
 **Tests**: `Fonts_SystemIntegration_StandardChain_FamilyNamesMatchTheStandardOrder`,
 `Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages`
 
-Builds the standard chain from the collections of all five font packages and asserts that it has six stages and 17 faces
+Builds the standard chain from the collections of all five font packages and asserts that it has six stages and 20 faces
 and that the family names of the packages are exactly the names of `FontFallbackChain.StandardFamilyOrder` (so a rename
 in a data package fails here); then builds it in the reverse order and without the math package, and from two packages
 only, and asserts that the order of the arguments does not change the chain and that a package that is not given is
@@ -227,7 +246,7 @@ that the space is in the run of Liberation Sans, never in the run of Noto Emoji 
 `Fonts_SystemIntegration_FallbackChain_AppendedFontFile_ResolvesWhatTheBundledFontsLack`
 
 With the Liberation Sans Regular face as the primary face and the standard chain, asserts which face draws each
-character of the ordering table and, separately, which families of the 17 real fonts cover it. The expectations were
+character of the ordering table and, separately, which families of the 20 real fonts cover it. The expectations were
 verified against the fonts themselves, and they differ from what one might expect, so the observations are recorded
 here:
 
