@@ -12,7 +12,7 @@ dotnet add package DemaConsulting.Fonts.NotoSans
 
 Targets .NET Standard 2.0 (runs on .NET Framework and on .NET 10 and 11) and depends on `DemaConsulting.Fonts`. It
 targets .NET Standard 2.0 only, on purpose: the fonts are embedded in the assembly, so every additional target framework
-would embed another copy and multiply the package size (about 1.8 MB now, about 5.4 MB with the three target frameworks
+would embed another copy and multiply the package size (about 1.7 MB now, about 5.1 MB with the three target frameworks
 of the core package).
 
 ## Getting Started

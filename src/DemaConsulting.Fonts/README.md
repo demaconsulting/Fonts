@@ -278,7 +278,7 @@ All packages share one version, so a font package always depends on the core pac
 | [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces) | OFL-1.1-RFN |
 | [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math | OFL-1.1-no-RFN |
-| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans (Regular, Bold, Italic, Bold Italic) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji (monochrome) Regular | OFL-1.1-no-RFN |
 
 ## License

@@ -34,7 +34,7 @@ namespace DemaConsulting.Fonts.NotoSans;
 ///     </para>
 ///     <para>
 ///         Why only .NET Standard 2.0: the fonts are embedded in the assembly, so every additional target framework
-///         would embed another copy and multiply the package size (about 1.8 MB now, about 5.4 MB with three target
+///         would embed another copy and multiply the package size (about 1.7 MB now, about 5.1 MB with three target
 ///         frameworks); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11.
 ///     </para>
 /// </remarks>

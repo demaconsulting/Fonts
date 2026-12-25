@@ -155,11 +155,15 @@ public class NotoSansTests
     }
 
     /// <summary>
-    ///     Validates that the license text that ships is the SIL Open Font License with the copyright notice.
+    ///     Validates that the license text that ships is the SIL Open Font License with the copyright notice, and that
+    ///     every font carries that copyright notice in its name table.
     /// </summary>
     [Fact]
     public void NotoSans_License_Text_IsOpenFontLicenseWithCopyrightNotice()
     {
+        // Arrange
+        const string copyright = "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)";
+
         // Act
         var text = NotoSansFonts.Collection.LicenseText;
 
@@ -167,6 +171,8 @@ public class NotoSansTests
         Assert.Multiple(
             () => Assert.Contains("SIL OPEN FONT LICENSE Version 1.1", text, StringComparison.Ordinal),
             () => Assert.Contains("PERMISSION & CONDITIONS", text, StringComparison.Ordinal),
-            () => Assert.Contains("Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)", text, StringComparison.Ordinal));
+            () => Assert.Contains(copyright, text, StringComparison.Ordinal),
+            () => Assert.All(NotoSansFonts.Collection.Faces, face =>
+                Assert.Equal(copyright, FontTestSupport.Read(face).GetName(0))));
     }
 }
