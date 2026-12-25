@@ -1,0 +1,48 @@
+---
+schema: sbommark-decoration/1
+# The third-party fonts that the assembly embeds as resources (thirdparty/Montserrat-{Light,Regular,Bold,ExtraBold,
+# Italic,BoldItalic}.ttf; see thirdparty/PROVENANCE.md for their provenance). The restore graph cannot show them: the
+# files are compiled into the assembly, so they have no package of their own. The license and attribution that
+# OFL.txt and PROVENANCE.md give are the evidence; this file only records them in the SBOM, so that every consumer of
+# the package inherits them through the embedded SBOM. The fonts have the kind "data". The license text also ships as
+# licenses/thirdparty/OFL.txt in the package.
+#
+# The six font files are the unmodified static files of the upstream tag v7.222. The license is the SIL Open Font
+# License 1.1 without a Reserved Font Name (SPDX OFL-1.1-no-RFN); OFL.txt states no Reserved Font Name.
+components:
+  - id: montserrat
+    name: "Montserrat"
+    version: "7.222"
+    kind: data
+    purl: "pkg:generic/montserrat@7.222"
+    supplier: {organization: "The Montserrat Project Authors", url: "https://github.com/JulietaUla/Montserrat"}
+    manufacturer:
+      organization: "The Montserrat Project Authors"
+      url: "https://github.com/JulietaUla/Montserrat"
+    homepage: "https://github.com/JulietaUla/Montserrat"
+    source: "https://github.com/JulietaUla/Montserrat/releases/tag/v7.222"
+    copyright: "Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)"
+    description: >-
+      The Montserrat TrueType fonts Light, Regular, Bold, ExtraBold, Italic, and Bold Italic (Montserrat-Light.ttf,
+      Montserrat-Regular.ttf, Montserrat-Bold.ttf, Montserrat-ExtraBold.ttf, Montserrat-Italic.ttf, and
+      Montserrat-BoldItalic.ttf), the unmodified static files of the upstream tag v7.222, embedded as resources. The
+      license text states no Reserved Font Name.
+    license: "OFL-1.1-no-RFN"
+    concluded-license: "OFL-1.1-no-RFN"
+    dependencies-complete: true
+overrides:
+  # The package: its declared license is the OFL-1.1-no-RFN expression of its nuspec. The reviewed concluded license
+  # is the AND of the MIT license of the wrapper code (the repository LICENSE) and the SIL Open Font License of the
+  # fonts that the assembly embeds.
+  - match: {name: "DemaConsulting.Fonts.Montserrat"}
+    concluded-license: "MIT AND OFL-1.1-no-RFN"
+  # The core library that this package depends on is a first-party package of the same release with the license of its
+  # own nuspec (MIT), not the license of this package.
+  - match: {name: "DemaConsulting.Fonts"}
+    license: "MIT"
+    concluded-license: "MIT"
+relationships:
+  - from: subject
+    type: contains
+    to: montserrat
+    comment: "Embedded as the resources Fonts.Montserrat-Light.ttf, -Regular.ttf, -Bold.ttf, -ExtraBold.ttf, -Italic.ttf, and -BoldItalic.ttf"

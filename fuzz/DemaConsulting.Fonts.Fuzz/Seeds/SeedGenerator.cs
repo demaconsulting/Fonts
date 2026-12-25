@@ -14,7 +14,7 @@ namespace DemaConsulting.Fonts.Fuzz.Seeds;
 ///         no file.
 ///     </para>
 ///     <para>
-///         The 20 bundled fonts are too big to commit and too slow to fuzz (a million bytes, mostly outlines that the
+///         The 26 bundled fonts are too big to commit and too slow to fuzz (a million bytes, mostly outlines that the
 ///         library never reads), so each one is <em>stripped</em>: the tables that the library reads (<c>head</c>,
 ///         <c>maxp</c>, <c>hhea</c>, <c>name</c>, <c>OS/2</c>, <c>post</c>, <c>cmap</c>) are kept byte for byte, and the
 ///         outline and metrics tables (<c>hmtx</c>, <c>loca</c>, <c>glyf</c>) are replaced by four-byte stubs so that the

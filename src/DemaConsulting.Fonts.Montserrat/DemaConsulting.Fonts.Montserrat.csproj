@@ -1,0 +1,95 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The fonts are embedded in the assembly, so a single target framework keeps them from being embedded once per
+         target framework; .NET Standard 2.0 loads on every runtime that the core library supports. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+
+    <!-- NuGet Package Configuration (the settings shared by all packages are in ..\Directory.Build.props) -->
+    <PackageId>DemaConsulting.Fonts.Montserrat</PackageId>
+    <Title>Fonts: Montserrat</Title>
+    <Description>The Montserrat fonts (version 7.222: Light, Regular, Bold, ExtraBold, Italic, and Bold Italic) as embedded TrueType resources, with the license text and a provenance document. The files are the unmodified static files of the upstream release; the provenance document records the source, the tag, and the checksum of every file.</Description>
+    <PackageLicenseExpression>OFL-1.1-no-RFN</PackageLicenseExpression>
+    <PackageTags>fonts;font;montserrat;truetype;ttf;ofl;embedded-resources;dotnet-library</PackageTags>
+
+    <!-- ApiMark landing text (see ..\Directory.Build.props for the shared API documentation settings) -->
+    <ApiMarkLibraryDescription>The Montserrat fonts (7.222) as six TrueType files embedded in this assembly: Light (weight 300), Regular (400), Bold (700), ExtraBold (800), Italic (400, italic), and Bold Italic (700, italic). MontserratFonts exposes the faces as static properties and as one FontCollection, which also returns the license text and the provenance document. The files are the unmodified static files of the upstream tag v7.222, byte for byte; the provenance document records the source, the tag, the commit and the checksum of every file. Because Bold (700) and ExtraBold (800) are both bold, and Light (300) and Regular (400) are both not bold, select the faces by weight: FontCollection.Find(family, weight, italic) returns each face exactly, and SystemFontCatalog.FindInFamily or FontResolver.Resolve with a weight pick the nearest face for any other weight (600 gives Bold, 500 gives Regular, 900 gives ExtraBold, 200 gives Light). Coverage (approximate; FontFace.Covers is the authoritative per-code-point query; all six faces map the same 970 characters): all of Basic Latin, Latin-1 Supplement, and Latin Extended-A, the complete Vietnamese alphabet with its tone marks, the basic Cyrillic letters (U+0400 to U+045F: Russian, Ukrainian, Belarusian, Bulgarian, Serbian, Macedonian), and common punctuation, currency, arrow, and mathematical symbols; no Greek letters (four symbols only), Arabic, Hebrew, Thai, CJK or emoji. SIL Open Font License 1.1.
+
+Install: `dotnet add package DemaConsulting.Fonts.Montserrat` (targets .NET Standard 2.0, so it runs on .NET Framework and on .NET 10 and 11; depends on DemaConsulting.Fonts). Why only .NET Standard 2.0: the fonts are embedded in the assembly, so every additional target framework would embed another copy of them and multiply the package size (about 1.7 MB now, about 5.1 MB with the three target frameworks of the core package); one .NET Standard 2.0 assembly loads on .NET Framework and on .NET 10 and 11.
+
+License: the package declares `OFL-1.1-no-RFN`, the SIL Open Font License 1.1 of the fonts (they state no Reserved Font Name); its few lines of code are MIT-licensed like the repository (the embedded SBOM records MIT AND OFL-1.1-no-RFN), and the core package DemaConsulting.Fonts is MIT and contains no fonts. Get the license text from code with `MontserratFonts.Collection.LicenseText`, the provenance (source, tag, commit and the SHA-256 of every file) with `MontserratFonts.Collection.Provenance`, and the SPDX identifier of a face with `FontFace.License`.
+
+```csharp
+using System;
+using System.IO;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Montserrat;
+
+// Open the bytes of a face
+using Stream stream = MontserratFonts.Light.Open();
+Console.WriteLine($"{MontserratFonts.Light.FileName}: {MontserratFonts.Light.Length} bytes");
+
+// Find a face by family, weight, and style
+FontFace? extraBold = MontserratFonts.Collection.Find(MontserratFonts.Family, 800, italic: false);
+Console.WriteLine(extraBold?.FileName); // Montserrat-ExtraBold.ttf
+
+// Or by the bold and italic flags: Bold (700) is the bold face, Regular (400) the regular face
+FontFace? bold = MontserratFonts.Collection.Find(MontserratFonts.Family, bold: true, italic: false);
+Console.WriteLine(bold?.FileName); // Montserrat-Bold.ttf
+
+// The license text that must accompany the font when you redistribute it
+Console.WriteLine(MontserratFonts.Collection.LicenseText);
+```
+
+Choose a face for any weight: the lookup takes the nearest weight of the family (the CSS rules), so a request for 600 gives Bold and a request for 200 gives Light.
+
+```csharp
+using System;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Montserrat;
+
+FontFace? semiBold = SystemFontCatalog.FindInFamily(MontserratFonts.Collection.Faces, MontserratFonts.Family, 600, false);
+Console.WriteLine(semiBold?.FileName); // Montserrat-Bold.ttf
+```
+
+Embed a face in a PDF: pass the font file to your PDF library as bytes (or as a stream) and use the metadata for the font name, the style and your own notices.
+
+```csharp
+using System;
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Montserrat;
+
+FontFace face = MontserratFonts.ExtraBold;
+byte[] fontBytes = face.ReadAllBytes();   // or: using Stream stream = face.Open();
+Console.WriteLine($"Embed {face.FileName} (weight {face.Weight}): {fontBytes.Length} bytes, SHA-256 {face.Sha256}, license {face.License}");
+// pdf.AddTrueTypeFont(fontBytes, "Montserrat-ExtraBold");  // the call of your PDF library
+```
+
+Where to start: `MontserratFonts` (the six faces, the family name and `Collection`).</ApiMarkLibraryDescription>
+  </PropertyGroup>
+
+  <!-- The core library (FontFace, FontCollection); a package dependency of the same version -->
+  <ItemGroup>
+    <ProjectReference Include="..\DemaConsulting.Fonts\DemaConsulting.Fonts.csproj" />
+  </ItemGroup>
+
+  <!-- The fonts, the license text, and the provenance document are embedded as resources with fixed names. -->
+  <ItemGroup>
+    <EmbeddedResource Include="thirdparty\*.ttf"
+                      LogicalName="DemaConsulting.Fonts.Montserrat.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="thirdparty\OFL.txt"
+                      LogicalName="DemaConsulting.Fonts.Montserrat.License.txt" />
+    <EmbeddedResource Include="thirdparty\PROVENANCE.md"
+                      LogicalName="DemaConsulting.Fonts.Montserrat.Provenance.md" />
+  </ItemGroup>
+
+  <!-- The license text and the provenance document are also packed as plain files under licenses/ (keeping their
+       folder structure below thirdparty/), so that they can be read without loading the assembly. The font itself is
+       only in the assembly. The package path uses a forward slash: NuGet does not normalize a backslash on Linux, where
+       the zip entries became "licenses//thirdparty/..." instead of "licenses/thirdparty/...". -->
+  <ItemGroup>
+    <None Update="thirdparty/OFL.txt" Pack="true" PackagePath="licenses/" />
+    <None Update="thirdparty/PROVENANCE.md" Pack="true" PackagePath="licenses/" />
+  </ItemGroup>
+
+</Project>
