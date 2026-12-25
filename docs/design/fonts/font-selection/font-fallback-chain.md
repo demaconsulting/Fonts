@@ -119,5 +119,5 @@ state and the `LoadBundledFallback` switch of its font catalog. The differences 
   `FontFace.IsSameData`, whatever the family and the style override), not only by reference.
 - `GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)` is new: it gives the candidates for a font that
   the caller has no `FontFace` for, because CanvasNet holds a parsed font of its own with those flags.
-- The weight overloads of `FindDefault` and `GetCandidates` (version 0.2.0) are new, and the choice inside a stage is
+- The weight overloads of `FindDefault` and `GetCandidates` are new, and the choice inside a stage is
   the matching of `SystemFontCatalog` instead of the score of design mismatch plus differing flags.

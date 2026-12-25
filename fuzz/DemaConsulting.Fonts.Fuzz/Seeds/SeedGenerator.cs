@@ -537,14 +537,17 @@ internal static class SeedGenerator
     /// </summary>
     /// <param name="corpusRoot">The folder that holds the corpus folder of each target.</param>
     /// <param name="target">The name of the target.</param>
-    /// <param name="name">The name of the seed, without the extension.</param>
+    /// <param name="name">
+    ///     The name of the seed, without the extension. The file name is always lower case, so that regenerating
+    ///     on a case-sensitive file system rewrites the committed seeds and does not add duplicates.
+    /// </param>
     /// <param name="bytes">The content of the seed.</param>
     /// <returns>1.</returns>
     private static int Write(string corpusRoot, string target, string name, byte[] bytes)
     {
         var folder = Path.Join(corpusRoot, target);
         Directory.CreateDirectory(folder);
-        File.WriteAllBytes(Path.Join(folder, name + ".seed"), bytes);
+        File.WriteAllBytes(Path.Join(folder, name.ToLowerInvariant() + ".seed"), bytes);
         return 1;
     }
 }

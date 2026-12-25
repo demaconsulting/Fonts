@@ -165,8 +165,8 @@ cancellation, and the copy of the options are unchanged. The differences are:
 - The one-time scan uses an `object` lock; `System.Threading.Lock` does not exist on .NET Standard 2.0. Faces of the
   directories are the faces of one scan, so they are shared by the requests of a resolver and not between resolvers
   (CanvasNet cached loaded fonts by path).
-- The constructor `FontResolver` is unchanged; the weight overload of `Resolve` and `ResolvedFont.Weight` (version
-  0.2.0) are new, and the style choice within a family is the matching of `SystemFontCatalog` (see its design for the
+- The constructor `FontResolver` is unchanged; the weight overload of `Resolve` and `ResolvedFont.Weight` are new, and
+  the style choice within a family is the matching of `SystemFontCatalog` (see its design for the
   two corners that differ from the earlier "fewest differing flags" rule).
 - The installed faces come from `SystemFontCatalog.Faces` (CanvasNet: `SystemFontCatalog.Fonts`); an internal
   constructor takes the installed faces as an argument so that the step is tested without depending on the machine.

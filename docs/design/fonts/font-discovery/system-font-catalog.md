@@ -153,7 +153,7 @@ lists, the two-tier matching, the tie rule, and the lazy once-per-process build 
   packages itself).
 - The shared lock for the bundled-font cache (`System.Threading.Lock`, which does not exist on .NET Standard 2.0) is
   gone with the cache; the lazy build keeps `Lazy<T>` with `ExecutionAndPublication`.
-- The weight overloads of `FindBestMatch` and `FindInFamily`, and the CSS Fonts Level 4 matching behind all four
-  (version 0.2.0 of this library), are new; they replace the "fewest differing flags" score of the source, with the two
+- The weight overloads of `FindBestMatch` and `FindInFamily`, and the CSS Fonts Level 4 matching behind all four,
+  are new; they replace the "fewest differing flags" score of the source, with the two
   corners that *The matching of the flag overloads* describes.
 - The class documentation states the opt-in explicitly, and the ApiMark page carries an example of opting in.
