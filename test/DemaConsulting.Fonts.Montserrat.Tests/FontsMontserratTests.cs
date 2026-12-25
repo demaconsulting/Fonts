@@ -203,24 +203,33 @@ public class FontsMontserratTests
     }
 
     /// <summary>
-    ///     Validates that every face covers the characters of the Vietnamese alphabet and the basic Cyrillic letters,
-    ///     which the package promises, and that no face has Greek letters.
+    ///     Validates that every face covers Latin-1 Supplement, Latin Extended-A, the Vietnamese alphabet, and the basic
+    ///     Cyrillic letters, which the package promises, and that no face has Greek letters.
     /// </summary>
     [Fact]
-    public void FontsMontserrat_SystemIntegration_Coverage_EveryFaceCoversVietnameseAndCyrillic()
+    public void FontsMontserrat_SystemIntegration_Coverage_EveryFaceCoversLatinVietnameseAndCyrillic()
     {
-        // Arrange: a Vietnamese sentence ("Tiếng Việt"), the Russian alphabet, and the Ukrainian letters
-        const string vietnamese = "Ti\u1EBFng Vi\u1EC7t \u01A0 \u01B0 \u0110 \u0111 \u0102 \u0103";
-        const string russian = "\u0410\u0411\u0412\u0413\u0414\u0415\u0401\u0416\u0417\u0418\u0419\u041A\u041B\u041C\u041D\u041E\u041F\u0420\u0421\u0422\u0423\u0424\u0425\u0426\u0427\u0428\u0429\u042A\u042B\u042C\u042D\u042E\u042F\u0430\u0431\u0432\u0433\u0434\u0435\u0451\u0436\u0437\u0438\u0439\u043A\u043B\u043C\u043D\u043E\u043F\u0440\u0441\u0442\u0443\u0444\u0445\u0446\u0447\u0448\u0449\u044A\u044B\u044C\u044D\u044E\u044F";
-        const string ukrainian = "\u0404\u0406\u0407\u0490\u0454\u0456\u0457\u0491";
+        // Arrange: the promised characters (through the public Covers query of the face) and the Greek letters
+        var promised = Enumerable.Range(0xA0, 0xFF - 0xA0 + 1)                 // Latin-1 Supplement
+            .Concat(Enumerable.Range(0x100, 0x17F - 0x100 + 1))                // Latin Extended-A
+            .Concat(Enumerable.Range(0x400, 0x45F - 0x400 + 1))                // basic Cyrillic letters
+            .Concat(Enumerable.Range(0x1EA0, 0x1EF9 - 0x1EA0 + 1))             // Vietnamese tone marks
+            .Concat(new[] { 0x1A0, 0x1A1, 0x1AF, 0x1B0 })                      // Vietnamese horn letters
+            .ToArray();
+        var greek = Enumerable.Range(0x391, 0x3A9 - 0x391 + 1).Concat(Enumerable.Range(0x3B1, 0x3C9 - 0x3B1 + 1))
+            .Where(c => c != 0x3A2 && c != 0x394 && c != 0x3A9 && c != 0x3BC && c != 0x3C0)  // the four letters that are mapped as symbols
+            .ToArray();
 
-        // Act / Assert: every character of the three texts is covered; Greek alpha is not
+        // Act / Assert: every promised character is covered, and no Greek letter is
         Assert.All(MontserratFonts.Collection.Faces, face =>
+        {
+            var notCovered = promised.Where(codePoint => !face.Covers(codePoint)).ToArray();
+            var unexpected = greek.Where(face.Covers).ToArray();
             Assert.Multiple(
-                () => Assert.All((vietnamese + russian + ukrainian).Where(c => c != ' '), c => Assert.True(face.Covers(c), face.FileName + " lacks U+" + ((int)c).ToString("X4", System.Globalization.CultureInfo.InvariantCulture))),
-                () => Assert.False(face.Covers(0x3B1), face.FileName + " unexpectedly maps Greek alpha")));
+                () => Assert.Empty(notCovered),
+                () => Assert.Empty(unexpected));
+        });
     }
-
     /// <summary>
     ///     Validates that the bytes of every face hash to the checksum that the provenance document records.
     /// </summary>

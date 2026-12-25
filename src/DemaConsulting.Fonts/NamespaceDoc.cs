@@ -5,8 +5,8 @@ namespace DemaConsulting.Fonts;
 ///     package, read from a font file, or read from bytes), gives read-only access to its bytes, and reads its style,
 ///     weight, embedding permission, and character coverage from the font; <c>FontCollection</c> groups faces, finds one
 ///     by family and style or weight, and carries the license text and the provenance document of the fonts. This package contains
-///     no font data; the font packages (<c>DemaConsulting.Fonts.Liberation</c>, <c>DemaConsulting.Fonts.NotoSymbols</c>,
-///     <c>DemaConsulting.Fonts.NotoMath</c>, <c>DemaConsulting.Fonts.NotoSans</c>, and
+///     no font data; the font packages (<c>DemaConsulting.Fonts.Liberation</c>, <c>DemaConsulting.Fonts.Montserrat</c>,
+///     <c>DemaConsulting.Fonts.NotoSymbols</c>, <c>DemaConsulting.Fonts.NotoMath</c>, <c>DemaConsulting.Fonts.NotoSans</c>, and
 ///     <c>DemaConsulting.Fonts.NotoEmoji</c>) depend on it and provide the fonts.
 /// </summary>
 /// <remarks>

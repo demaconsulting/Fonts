@@ -45,4 +45,5 @@ relationships:
   - from: subject
     type: contains
     to: montserrat
-    comment: "Embedded as the resources Fonts.Montserrat-Light.ttf, -Regular.ttf, -Bold.ttf, -ExtraBold.ttf, -Italic.ttf, and -BoldItalic.ttf"
+    comment: "Embedded as the resources Fonts.Montserrat-Light.ttf, -Regular.ttf, -Bold.ttf, -ExtraBold.ttf,
+      -Italic.ttf, and -BoldItalic.ttf"

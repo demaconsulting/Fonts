@@ -21,49 +21,56 @@
     <!-- The font packages -->
     <text x="0" y="118" font-size="14" font-weight="600" fill="#4c1d95">Font packages (one version, fonts embedded in each assembly)</text>
     <g font-size="12" fill="#5b21b6" text-anchor="middle">
-      <rect x="0" y="128" width="168" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-      <text x="84" y="152" font-size="14" font-weight="600" fill="#4c1d95">Liberation</text>
-      <text x="84" y="170">Sans, Serif, Mono</text>
-      <text x="84" y="186">12 faces</text>
-      <text x="84" y="210">.ttf + license</text>
-      <text x="84" y="226">+ provenance</text>
+      <rect x="0" y="128" width="140" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <text x="70" y="152" font-size="14" font-weight="600" fill="#4c1d95">Liberation</text>
+      <text x="70" y="170">Sans, Serif, Mono</text>
+      <text x="70" y="186">12 faces</text>
+      <text x="70" y="210">.ttf + license</text>
+      <text x="70" y="226">+ provenance</text>
 
-      <rect x="178" y="128" width="168" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-      <text x="262" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoSymbols</text>
-      <text x="262" y="170">Symbols, Symbols 2</text>
-      <text x="262" y="186">2 faces</text>
-      <text x="262" y="210">.ttf + license</text>
-      <text x="262" y="226">+ provenance</text>
+      <rect x="148" y="128" width="140" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <text x="218" y="152" font-size="14" font-weight="600" fill="#4c1d95">Montserrat</text>
+      <text x="218" y="170">Light to ExtraBold</text>
+      <text x="218" y="186">6 faces</text>
+      <text x="218" y="210">.ttf + license</text>
+      <text x="218" y="226">+ provenance</text>
 
-      <rect x="356" y="128" width="168" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-      <text x="440" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoMath</text>
-      <text x="440" y="170">Noto Sans Math</text>
-      <text x="440" y="186">1 face</text>
-      <text x="440" y="210">.ttf + license</text>
-      <text x="440" y="226">+ provenance</text>
+      <rect x="296" y="128" width="140" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <text x="366" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoSymbols</text>
+      <text x="366" y="170">Symbols, Symbols 2</text>
+      <text x="366" y="186">2 faces</text>
+      <text x="366" y="210">.ttf + license</text>
+      <text x="366" y="226">+ provenance</text>
 
-      <rect x="534" y="128" width="168" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-      <text x="618" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoSans</text>
-      <text x="618" y="170">Noto Sans</text>
-      <text x="618" y="186">4 faces</text>
-      <text x="618" y="210">.ttf + license</text>
-      <text x="618" y="226">+ provenance</text>
+      <rect x="444" y="128" width="140" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <text x="514" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoMath</text>
+      <text x="514" y="170">Noto Sans Math</text>
+      <text x="514" y="186">1 face</text>
+      <text x="514" y="210">.ttf + license</text>
+      <text x="514" y="226">+ provenance</text>
 
-      <rect x="712" y="128" width="168" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-      <text x="796" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoEmoji</text>
-      <text x="796" y="170">Noto Emoji, monochrome</text>
-      <text x="796" y="186">1 face</text>
-      <text x="796" y="210">.ttf + license</text>
-      <text x="796" y="226">+ provenance</text>
+      <rect x="592" y="128" width="140" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <text x="662" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoSans</text>
+      <text x="662" y="170">Noto Sans</text>
+      <text x="662" y="186">4 faces</text>
+      <text x="662" y="210">.ttf + license</text>
+      <text x="662" y="226">+ provenance</text>
+
+      <rect x="740" y="128" width="140" height="112" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+      <text x="810" y="152" font-size="14" font-weight="600" fill="#4c1d95">NotoEmoji</text>
+      <text x="810" y="170">Noto Emoji (mono)</text>
+      <text x="810" y="186">1 face</text>
+      <text x="810" y="210">.ttf + license</text>
+      <text x="810" y="226">+ provenance</text>
     </g>
-
     <!-- Arrows from each font package to the core library -->
     <g stroke="#475569" stroke-width="2">
-      <line x1="84" y1="244" x2="84" y2="304" marker-end="url(#a)"/>
-      <line x1="262" y1="244" x2="262" y2="304" marker-end="url(#a)"/>
-      <line x1="440" y1="244" x2="440" y2="304" marker-end="url(#a)"/>
-      <line x1="618" y1="244" x2="618" y2="304" marker-end="url(#a)"/>
-      <line x1="796" y1="244" x2="796" y2="304" marker-end="url(#a)"/>
+      <line x1="70" y1="244" x2="70" y2="304" marker-end="url(#a)"/>
+      <line x1="218" y1="244" x2="218" y2="304" marker-end="url(#a)"/>
+      <line x1="366" y1="244" x2="366" y2="304" marker-end="url(#a)"/>
+      <line x1="514" y1="244" x2="514" y2="304" marker-end="url(#a)"/>
+      <line x1="662" y1="244" x2="662" y2="304" marker-end="url(#a)"/>
+      <line x1="810" y1="244" x2="810" y2="304" marker-end="url(#a)"/>
     </g>
 
     <!-- The core library -->
@@ -72,12 +79,12 @@
     <g font-size="12" fill="#1e3a8a" text-anchor="middle">
       <rect x="40" y="346" width="380" height="76" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
       <text x="230" y="372" font-size="14" font-weight="600" fill="#1e3a8a">FontFace</text>
-      <text x="230" y="392">family, bold, italic, file name, license</text>
+      <text x="230" y="392">family, weight, bold, italic, file name</text>
       <text x="230" y="408">Open() read-only stream, Length, Sha256</text>
 
       <rect x="460" y="346" width="380" height="76" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
       <text x="650" y="372" font-size="14" font-weight="600" fill="#1e3a8a">FontCollection</text>
-      <text x="650" y="392">Faces, Find(family, bold, italic)</text>
+      <text x="650" y="392">Faces, Find(family, weight, italic)</text>
       <text x="650" y="408">LicenseText, Provenance</text>
     </g>
   </g>

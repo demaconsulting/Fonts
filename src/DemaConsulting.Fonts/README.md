@@ -276,6 +276,7 @@ All packages share one version, so a font package always depends on the core pac
 | --- | --- | --- |
 | [DemaConsulting.Fonts][core] | Core API, no font data | MIT |
 | [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces) | OFL-1.1-RFN |
+| [DemaConsulting.Fonts.Montserrat][mont] | Montserrat (6 faces, Light to ExtraBold) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Noto Sans Symbols 2 | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans (Regular, Bold, Italic, Bold Italic) | OFL-1.1-no-RFN |
@@ -285,14 +286,16 @@ All packages share one version, so a font package always depends on the core pac
 
 The code of this package is licensed under the MIT License, and the package contains no font data. The fonts of the font
 packages are licensed under the SIL Open Font License 1.1 (SPDX `OFL-1.1-RFN` for Liberation, `OFL-1.1-no-RFN` for the
-Noto fonts); each font package declares that license, ships the license text and a provenance document, and returns them
-from code: `FontCollection.LicenseText` is the license text of the fonts of a collection, `FontCollection.Provenance`
-the provenance document, and `FontFace.License` the SPDX identifier of one face. The core package has no license text
-accessor of its own: its MIT license is declared in the package metadata and in the `LICENSE` file of the repository.
+Noto fonts and Montserrat); each font package declares that license, ships the license text and a provenance document,
+and returns them from code: `FontCollection.LicenseText` is the license text of the fonts of a collection,
+`FontCollection.Provenance` the provenance document, and `FontFace.License` the SPDX identifier of one face. The core
+package has no license text accessor of its own: its MIT license is declared in the package metadata and in the
+`LICENSE` file of the repository.
 
 [link-repo]: https://github.com/demaconsulting/Fonts
 [core]: https://www.nuget.org/packages/DemaConsulting.Fonts
 [lib]: https://www.nuget.org/packages/DemaConsulting.Fonts.Liberation
+[mont]: https://www.nuget.org/packages/DemaConsulting.Fonts.Montserrat
 [sym]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSymbols
 [math]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoMath
 [sans]: https://www.nuget.org/packages/DemaConsulting.Fonts.NotoSans

@@ -8,7 +8,7 @@ the license text, and the provenance document live.
 ## Purpose
 
 This document is the user guide for Fonts, DEMA Consulting's single source of bundled fonts for .NET libraries. Fonts is
-one repository that builds six NuGet packages with one shared version: the core library `DemaConsulting.Fonts` and five
+one repository that builds seven NuGet packages with one shared version: the core library `DemaConsulting.Fonts` and six
 font packages that embed OFL-licensed fonts as resources of their own assemblies. Libraries such as
 PrintMark and CanvasNet use the packages instead of bundling their own copies of the same fonts.
 
@@ -18,7 +18,8 @@ This user guide covers:
 
 - Choosing and installing the packages
 - Basic usage and examples
-- API reference of the core types and the Liberation, Noto Emoji, Noto Math, Noto Sans, and Noto Symbols font packages
+- API reference of the core types and the Liberation, Montserrat, Noto Emoji, Noto Math, Noto Sans, and Noto Symbols
+  font packages
 - Font selection: the fallback chain, glyph fallback, and the font resolver, with the opt-in to system fonts
 - Licensing and attribution when you redistribute the fonts
 
@@ -54,6 +55,7 @@ font package installs the core library too. Install only the fonts that you need
 | --- | --- | --- |
 | `DemaConsulting.Fonts` | Core API (faces, collections, discovery, font selection); contains no font data | MIT |
 | `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1-RFN |
+| `DemaConsulting.Fonts.Montserrat` | Montserrat, 6 faces from Light to ExtraBold (7.222) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular, Bold, Italic, and Bold Italic (2.015) | OFL-1.1-no-RFN |
@@ -473,6 +475,29 @@ however many distinct lists arrive.
 | `SansFamily`, `SerifFamily`, `MonoFamily` | The family names as constants for `Find` |
 | `Collection` | All twelve faces, with the license text and the provenance |
 
+### MontserratFonts
+
+`MontserratFonts` (namespace `DemaConsulting.Fonts.Montserrat`, static class) has these members:
+
+| Member | Description |
+| --- | --- |
+| `Light` | The Montserrat Light face (7.222, weight 300) |
+| `Regular` | The Montserrat Regular face (weight 400) |
+| `Bold` | The Montserrat Bold face (weight 700) |
+| `ExtraBold` | The Montserrat ExtraBold face (weight 800) |
+| `Italic` | The Montserrat Italic face (weight 400, italic) |
+| `BoldItalic` | The Montserrat Bold Italic face (weight 700, italic) |
+| `Family` | The family name as a constant for `Find` |
+| `Collection` | The six faces in the order above, with the license text and the provenance |
+
+The six font files are the unmodified static files of the upstream tag `v7.222`; the provenance document records the
+project, the tag, the commit, the source of every file, and the checksum of every file. Light and Regular both have the
+bold flag off, and Bold and ExtraBold both have it on, so choose a face by its weight:
+`Find(MontserratFonts.Family, 300, false)` gives Light, `Find(MontserratFonts.Family, 800, false)` gives ExtraBold, and
+the overload with the bold flag gives Bold and Regular (the faces of the weights 700 and 400). A weight that the family
+lacks gives the nearest face in the selection of the core library (see *Selecting By Weight*): 600 gives Bold, 500 gives
+Regular, 900 gives ExtraBold, and 200 gives Light.
+
 ### NotoEmojiFonts
 
 `NotoEmojiFonts` (namespace `DemaConsulting.Fonts.NotoEmoji`, static class) has these members:
@@ -535,6 +560,7 @@ happens to cover are not part of the promise.
 | Package | Promised coverage |
 | --- | --- |
 | `DemaConsulting.Fonts.Liberation` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
+| `DemaConsulting.Fonts.Montserrat` | Every face: ASCII, Latin-1, Latin Extended-A, Vietnamese, U+0400-U+045F |
 | `DemaConsulting.Fonts.NotoEmoji` | Cross mark U+274C, check mark button U+2705, U+1F600, U+1F44D, U+2764, U+1F525 |
 | `DemaConsulting.Fonts.NotoMath` | ∑ U+2211, ∫ U+222B, ≤ U+2264, ≥ U+2265 |
 | `DemaConsulting.Fonts.NotoSans` | Every face maps all printable ASCII characters (U+0020 to U+007E) |
@@ -546,6 +572,10 @@ character maps, approximate); in short:
 - **`DemaConsulting.Fonts.Liberation`**: all of Basic Latin, Latin-1 Supplement, Latin Extended-A and -B, IPA
   Extensions, Cyrillic, and Greek Extended; nearly all of Greek and Coptic and Hebrew; parts of General Punctuation,
   Currency Symbols, Box Drawing, and Geometric Shapes; no Arabic, Indic, Thai, CJK, or emoji
+- **`DemaConsulting.Fonts.Montserrat`**: all of Basic Latin, Latin-1 Supplement, and Latin Extended-A, the complete
+  Vietnamese alphabet, and the basic Cyrillic letters; parts of Latin Extended-B (75 of 208), Latin Extended Additional,
+  Cyrillic (219 of 256), General Punctuation, Currency Symbols, Arrows, and Mathematical Operators; no Greek letters
+  (four symbols only), Arabic, Hebrew, Thai, CJK, or emoji
 - **`DemaConsulting.Fonts.NotoSans`**: all of Basic Latin, Latin-1 Supplement, Latin Extended-A, -B, -C, -E, and -F, IPA
   Extensions, Cyrillic with its Supplement and Extended-A and -B, Devanagari, General Punctuation, Currency Symbols,
   and Letterlike Symbols; nearly all of Greek and Coptic; no Arabic, Hebrew, Thai, CJK, or emoji
@@ -816,13 +846,38 @@ bool found = cache.ContainsKey(b);                        // true: the same font
 bool original = cache.ContainsKey(FontFace.FromBytes(bytes, "Brand-Regular.ttf"));   // false: another family
 ```
 
+## Example 11: Choose Light and ExtraBold from Montserrat
+
+Montserrat has faces that the bold flag cannot name: Light (300) and ExtraBold (800). Choose them by weight. A weight
+that the family does not have gives the nearest face, so a request for 600 gives Bold:
+
+```csharp
+using DemaConsulting.Fonts;
+using DemaConsulting.Fonts.Montserrat;
+
+// Exactly the face of that weight (null when the family has none)
+FontFace? light = MontserratFonts.Collection.Find(MontserratFonts.Family, 300, italic: false);
+FontFace? extraBold = MontserratFonts.Collection.Find(MontserratFonts.Family, 800, italic: false);
+Console.WriteLine($"{light?.FileName}, {extraBold?.FileName}");   // Montserrat-Light.ttf, Montserrat-ExtraBold.ttf
+
+// The nearest face for any other weight
+FontFace? semiBold = SystemFontCatalog.FindInFamily(MontserratFonts.Collection.Faces, MontserratFonts.Family, 600, false);
+Console.WriteLine(semiBold?.FileName);   // Montserrat-Bold.ttf
+
+// A resolver gives the same answer for a CSS family list; the faces of Montserrat are the bundled chain here
+var resolver = new FontResolver(new FontFallbackChain(new[] { MontserratFonts.Collection }));
+ResolvedFont title = resolver.Resolve("Montserrat, sans-serif", 800, italic: false, out string? failure);
+Console.WriteLine($"{title.Face.FileName}, weight {title.Weight}");   // Montserrat-ExtraBold.ttf, weight 800
+```
+
 # Licensing and Attribution
 
 The code of the packages is licensed under the MIT License. The fonts are licensed under the SIL Open Font License 1.1,
 which allows you to use, embed, and redistribute the fonts with your software provided that the copyright notices and
 the license text accompany them and that you do not sell the fonts by themselves. The SPDX expression of the Liberation
 package is `OFL-1.1-RFN` (the license reserves the font names Liberation, Arimo, Tinos, and Cousine), and that of the
-four Noto packages is `OFL-1.1-no-RFN` (their license texts reserve no font name). The fonts are embedded as the
+four Noto packages and of the Montserrat package is `OFL-1.1-no-RFN` (their license texts reserve no font name; the
+copyright line of Montserrat is "Copyright 2011 The Montserrat Project Authors"). The fonts are embedded as the
 upstream files (so the Reserved Font Names of Liberation do not restrict you).
 
 - Every font package returns the license text from `Collection.LicenseText` and contains it as a file under `licenses/`
