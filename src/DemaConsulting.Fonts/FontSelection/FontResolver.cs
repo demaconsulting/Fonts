@@ -3,7 +3,7 @@ namespace DemaConsulting.Fonts;
 /// <summary>
 ///     Resolves a CSS <c>font-family</c> list and the bold and italic flags to a font face, deterministically and
 ///     without ever failing for any text: the default face of the fallback chain (the Liberation Sans of the standard
-///     chain) is the last resort. The only exception that <see cref="Resolve"/> throws for a valid call is the
+///     chain) is the last resort. The only exception that <see cref="Resolve(string?, int, bool, out string?)"/> throws for a valid call is the
 ///     <see cref="OperationCanceledException"/> of a canceled scan of the additional directories (see Directories).
 /// </summary>
 /// <remarks>
@@ -15,7 +15,7 @@ namespace DemaConsulting.Fonts;
 ///         <b>Order.</b> The list is read from left to right and the first family that resolves wins. For each
 ///         family: (1) a CSS generic keyword (<c>sans-serif</c>, <c>serif</c>, <c>monospace</c>, ...; see
 ///         <see cref="GenericFontFamilies"/>) resolves to the default face of that design from the chain
-///         (<see cref="FontFallbackChain.FindDefault"/>, for the standard chain the Liberation font); (2) otherwise the
+///         (<see cref="FontFallbackChain.FindDefault(bool, bool, int, bool)"/>, for the standard chain the Liberation font); (2) otherwise the
 ///         family is looked up by exact name (ignoring case) among the
 ///         <see cref="FontResolverOptions.AdditionalFaces"/>, the named faces of the caller (a theme or brand font); (3)
 ///         then, only when <see cref="FontResolverOptions.MapCommonAliasesToBundled"/> is set and the family is a common
@@ -27,7 +27,7 @@ namespace DemaConsulting.Fonts;
 ///         among the faces of the chain itself, by family name (for the standard chain: <c>Liberation Sans</c>,
 ///         <c>Liberation Serif</c>, <c>Liberation Mono</c>, <c>Noto Sans</c>, and so on). The first match wins. A family
 ///         that is found nowhere is skipped, and an empty list, or a list that is exhausted, resolves to the default
-///         sans-serif face of the chain. The generic substitution of <see cref="SystemFontCatalog.FindBestMatch"/> is
+///         sans-serif face of the chain. The generic substitution of <see cref="SystemFontCatalog.FindBestMatch(string?, int, bool, bool, bool, bool)"/> is
 ///         deliberately not used, because it would make the result depend on what the host has installed. Generic
 ///         keywords always resolve to the chain first (CSS reserves those names), so a font family literally named
 ///         <c>serif</c> or <c>monospace</c> in a directory, among the additional faces, or among the installed fonts is
@@ -38,17 +38,21 @@ namespace DemaConsulting.Fonts;
 ///         only when a list names its family. It is never the default face, never the target of a generic keyword or alias,
 ///         and not part of the glyph fallback of the chain, so registering a brand font does not change what
 ///         <c>serif</c> or <c>monospace</c> mean (unlike <see cref="FontFallbackChain.Prepend"/>, which makes a face the
-///         default). The face that <see cref="Resolve"/> returns is the face that the caller then passes as
+///         default). The face that <see cref="Resolve(string?, int, bool, out string?)"/> returns is the face that the caller then passes as
 ///         <c>primary</c> to <see cref="GlyphFallback.Resolve"/>, so a requested named face is tried first for every
 ///         character; a named face that was not requested takes part in glyph fallback only when the caller adds it to the
 ///         chain with <see cref="FontFallbackChain.Append"/>.
 ///     </para>
 ///     <para>
-///         <b>Style.</b> Within a family the face whose bold and italic flags differ from the request least wins, and
-///         the first one found wins a tie (see <see cref="SystemFontCatalog.FindInFamily"/>); a family that lacks the
-///         requested style is used as it is. The flags are those of <see cref="FontFace.IsBold"/> and
-///         <see cref="FontFace.IsItalic"/>, so a face that <see cref="FontFace.WithStyle"/> restyled is found for the
-///         style that it was given. <see cref="ResolvedFont.Bold"/> and <see cref="ResolvedFont.Italic"/> tell
+///         <b>Style.</b> Within a family the face whose italic state and weight are closest to the request wins, by the
+///         matching of CSS Fonts Level 4 (see
+///         <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, int, bool, bool)"/>: the italic
+///         state is matched first, then the weight, nearest first; the first of two equal faces wins); a family that
+///         lacks the requested style is used as it is. The flags of the <c>bold</c> overload stand for the weights 700
+///         and 400, so a family with one face of each style gives the face that the flags name. The weight and the
+///         italic flag are those of <see cref="FontFace.Weight"/> and <see cref="FontFace.IsItalic"/>, so a face that
+///         <see cref="FontFace.WithStyle(int, bool)"/> restyled is found for the style that it was given.
+///         <see cref="ResolvedFont.Bold"/>, <see cref="ResolvedFont.Weight"/> and <see cref="ResolvedFont.Italic"/> tell
 ///         the style of the face that was chosen.
 ///     </para>
 ///     <para>
@@ -61,7 +65,7 @@ namespace DemaConsulting.Fonts;
 ///     </para>
 ///     <para>
 ///         <b>Failure reporting.</b> A request that names a family that is found nowhere is reported through the
-///         <c>failure</c> output of <see cref="Resolve"/> (<c>no such font family was found</c>) when no later family in
+///         <c>failure</c> output of <see cref="Resolve(string?, int, bool, out string?)"/> (<c>no such font family was found</c>) when no later family in
 ///         the list was met either. A face that is found is not opened by the resolver, so a font file that has vanished
 ///         after the scan is reported by the consumer when it reads the face (an <see cref="IOException"/> from
 ///         <see cref="FontFace.Open"/>).
@@ -78,8 +82,9 @@ namespace DemaConsulting.Fonts;
 ///     <para>
 ///         <b>Request cache.</b> The resolver caches the result of the requests it has answered, so a repeated request
 ///         is answered without a lookup. There is one entry for each distinct combination of the exact family-list text
-///         (compared character for character, so two spellings of one list are two entries), the bold flag, and the
-///         italic flag, and a request that found nothing is cached as well. <b>The cache is bounded</b>: it holds at
+///         (compared character for character, so two spellings of one list are two entries), the weight, and the
+///         italic flag (the bold flag of the <c>bold</c> overload is the weight 700, and no bold flag is 400, so
+///         <c>bold: true</c> and weight 700 share one entry), and a request that found nothing is cached as well. <b>The cache is bounded</b>: it holds at
 ///         most <see cref="FontResolverOptions.MaxCachedRequests"/> entries (1,024 by default; 0 disables the cache).
 ///         When it is full, the entry that was used least recently is dropped to make room for a new one (a
 ///         least-recently-used cache), so a request that is repeated stays and one that is not repeated goes. A family
@@ -234,12 +239,12 @@ public sealed class FontResolver
     ///     The fallback chain whose faces are the bundled fonts: the source of the generic keywords and the last resort. Use
     ///     <see cref="FontFallbackChain.CreateStandard(FontCollection[])"/> with the collections of the font packages you
     ///     ship. Must not be <see langword="null"/> and must offer a default face (see
-    ///     <see cref="FontFallbackChain.FindDefault"/>), so it must not be empty.
+    ///     <see cref="FontFallbackChain.FindDefault(bool, bool, int, bool)"/>), so it must not be empty.
     /// </param>
     /// <param name="options">The options, or <see langword="null"/> for the defaults (the chain only).</param>
     /// <param name="cancellationToken">
     ///     A token that cancels the scan of the additional directories: while the scan runs (on the first lookup that
-    ///     needs it) a canceled token makes <see cref="Resolve"/> throw <see cref="OperationCanceledException"/>, and
+    ///     needs it) a canceled token makes <c>Resolve</c> throw <see cref="OperationCanceledException"/>, and
     ///     the scan is not kept, so a later call scans again.
     /// </param>
     /// <exception cref="ArgumentNullException">
@@ -326,12 +331,46 @@ public sealed class FontResolver
     /// </param>
     /// <returns>The face; never <see langword="null"/>, because the default face of the chain is the last resort.</returns>
     /// <exception cref="OperationCanceledException">Thrown when the token of the resolver is canceled while the additional directories are scanned.</exception>
-    public ResolvedFont Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)
+    public ResolvedFont Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure) =>
+        Resolve(cssFamilyList, bold ? FontFace.BoldWeight : FontFace.RegularWeight, italic, out failure);
+
+    /// <summary>
+    ///     Resolves a family list, a weight, and the italic flag to a font face.
+    /// </summary>
+    /// <param name="cssFamilyList">
+    ///     The CSS family list (<c>"Montserrat", Arial, sans-serif</c>); <see langword="null"/>, empty or white
+    ///     space means the default, the sans-serif default face of the chain.
+    /// </param>
+    /// <param name="weight">
+    ///     The requested weight from 1 to 1000 (400 regular, 700 bold; 300 light, 800 extra bold, as in the CSS
+    ///     <c>font-weight</c> property).
+    /// </param>
+    /// <param name="italic">Whether an italic (or oblique) face is requested.</param>
+    /// <param name="failure">
+    ///     Receives <see langword="null"/> when the request was met (or named no family); otherwise a short reason
+    ///     the default face was used instead - <c>no such font family was found</c>.
+    /// </param>
+    /// <returns>
+    ///     The face; never <see langword="null"/>, because the default face of the chain is the last resort. Within the
+    ///     family that was found, the face is the nearest to the request by the matching of CSS Fonts Level 4 (the italic
+    ///     state first, then the weight; see
+    ///     <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, int, bool, bool)"/>); the weight
+    ///     that was chosen is <see cref="ResolvedFont.Weight"/>.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="weight"/> is less than 1 or more than 1000.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when the token of the resolver is canceled while the additional directories are scanned.</exception>
+    /// <remarks>
+    ///     The weight overload of <see cref="Resolve(string?, bool, bool, out string?)"/>, which delegates here with 700
+    ///     for <c>bold: true</c> and 400 for <c>bold: false</c>, so the two share one cache entry for a request. A
+    ///     weight outside the scale is a programming error and is refused before anything is resolved.
+    /// </remarks>
+    public ResolvedFont Resolve(string? cssFamilyList, int weight, bool italic, out string? failure)
     {
+        FontFace.RequireWeight(weight, nameof(weight));
         var text = cssFamilyList ?? string.Empty;
         var resolution = _cache is null || text.Length > MaxCachedListLength
-            ? ResolveUncached(text, bold, italic)
-            : ResolveCached(_cache, text, bold, italic);
+            ? ResolveUncached(text, weight, italic)
+            : ResolveCached(_cache, text, weight, italic);
         failure = resolution.Failure;
         return resolution.Font;
     }
@@ -342,12 +381,12 @@ public sealed class FontResolver
     /// </summary>
     /// <param name="cache">The request cache.</param>
     /// <param name="cssFamilyList">The family list; not longer than <see cref="MaxCachedListLength"/>.</param>
-    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="weight">The requested weight.</param>
     /// <param name="italic">Whether italic is requested.</param>
     /// <returns>The resolution.</returns>
-    private Resolution ResolveCached(RequestCache cache, string cssFamilyList, bool bold, bool italic)
+    private Resolution ResolveCached(RequestCache cache, string cssFamilyList, int weight, bool italic)
     {
-        var key = (cssFamilyList, bold, italic);
+        var key = (cssFamilyList, weight, italic);
         if (cache.TryGet(key, out var cached))
         {
             return cached;
@@ -355,7 +394,7 @@ public sealed class FontResolver
 
         // A canceled scan throws here, before anything is stored. Two threads that miss together both resolve (the result
         // is deterministic, so they agree) and the first store wins, as in GetOrAdd.
-        var resolution = ResolveUncached(cssFamilyList, bold, italic);
+        var resolution = ResolveUncached(cssFamilyList, weight, italic);
         return cache.Add(key, resolution);
     }
 
@@ -364,13 +403,13 @@ public sealed class FontResolver
     /// </summary>
     /// <param name="serif">Whether the serif design is requested.</param>
     /// <param name="fixedPitch">Whether the monospace design is requested.</param>
-    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="weight">The requested weight.</param>
     /// <param name="italic">Whether italic is requested.</param>
     /// <returns>The face.</returns>
-    private ResolvedFont Bundled(bool serif, bool fixedPitch, bool bold, bool italic)
+    private ResolvedFont Bundled(bool serif, bool fixedPitch, int weight, bool italic)
     {
         // The constructor proved that the chain has a default face
-        var face = _chain.FindDefault(serif, fixedPitch, bold, italic)!;
+        var face = _chain.FindDefault(serif, fixedPitch, weight, italic)!;
         return new ResolvedFont(face, face.Family, FontSource.Bundled, face.IsBold, face.IsItalic);
     }
 
@@ -378,14 +417,14 @@ public sealed class FontResolver
     ///     Resolves a family list that is not in the cache.
     /// </summary>
     /// <param name="cssFamilyList">The family list.</param>
-    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="weight">The requested weight.</param>
     /// <param name="italic">Whether italic is requested.</param>
     /// <returns>The resolution.</returns>
-    private Resolution ResolveUncached(string cssFamilyList, bool bold, bool italic)
+    private Resolution ResolveUncached(string cssFamilyList, int weight, bool italic)
     {
         string? firstFailure = null;
         foreach (var resolved in GenericFontFamilies.SplitFamilyList(cssFamilyList)
-                     .Select(family => TryResolveFamily(family, bold, italic)))
+                     .Select(family => TryResolveFamily(family, weight, italic)))
         {
             if (resolved is not null)
             {
@@ -396,7 +435,7 @@ public sealed class FontResolver
         }
 
         // Nothing named was met: the default, with the reason when a family was asked for
-        return new Resolution(Bundled(serif: false, fixedPitch: false, bold, italic), firstFailure);
+        return new Resolution(Bundled(serif: false, fixedPitch: false, weight, italic), firstFailure);
     }
 
     /// <summary>
@@ -404,20 +443,20 @@ public sealed class FontResolver
     ///     (when enabled), the additional directories, the installed fonts, then the chain.
     /// </summary>
     /// <param name="family">The family name.</param>
-    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="weight">The requested weight.</param>
     /// <param name="italic">Whether italic is requested.</param>
     /// <returns>The face, or <see langword="null"/> when the family is not found.</returns>
-    private ResolvedFont? TryResolveFamily(string family, bool bold, bool italic)
+    private ResolvedFont? TryResolveFamily(string family, int weight, bool italic)
     {
         // CSS reserves the generic keywords, so they win over everything, including a face of that name
         if (GenericFontFamilies.TryClassify(family, includeCommonAliases: false, out var serif, out var fixedPitch))
         {
-            return Bundled(serif, fixedPitch, bold, italic);
+            return Bundled(serif, fixedPitch, weight, italic);
         }
 
         // The faces that the caller named are never filtered: the caller supplied them and reports the problem
         if (_additionalFaces.Length > 0
-            && SystemFontCatalog.FindInFamily(_additionalFaces, family, bold, italic) is { } named)
+            && SystemFontCatalog.FindInFamilyCore(_additionalFaces, family, weight, italic, embeddableOnly: false) is { } named)
         {
             return From(named, FontSource.AdditionalFace);
         }
@@ -426,36 +465,36 @@ public sealed class FontResolver
         // that has this very family name (a font that the caller appended) is more specific than the alias
         if (_mapAliases && GenericFontFamilies.TryClassify(family, includeCommonAliases: true, out serif, out fixedPitch))
         {
-            return SystemFontCatalog.FindInFamily(_chain.Faces, family, bold, italic) is { } chainFace
+            return SystemFontCatalog.FindInFamilyCore(_chain.Faces, family, weight, italic, embeddableOnly: false) is { } chainFace
                 ? From(chainFace, FontSource.Bundled)
-                : Bundled(serif, fixedPitch, bold, italic);
+                : Bundled(serif, fixedPitch, weight, italic);
         }
 
-        return TryResolveNamed(family, bold, italic);
+        return TryResolveNamed(family, weight, italic);
     }
 
     /// <summary>
     ///     Looks a family up by name: the additional directories, then the installed fonts, then the chain.
     /// </summary>
     /// <param name="family">The family name.</param>
-    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="weight">The requested weight.</param>
     /// <param name="italic">Whether italic is requested.</param>
     /// <returns>The face, or <see langword="null"/> when the family is not found.</returns>
-    private ResolvedFont? TryResolveNamed(string family, bool bold, bool italic)
+    private ResolvedFont? TryResolveNamed(string family, int weight, bool italic)
     {
         if (_directories.Length > 0
-            && SystemFontCatalog.FindInFamily(DirectoryFaces(), family, bold, italic, _embeddableOnly) is { } fromDirectory)
+            && SystemFontCatalog.FindInFamilyCore(DirectoryFaces(), family, weight, italic, _embeddableOnly) is { } fromDirectory)
         {
             return From(fromDirectory, FontSource.AdditionalDirectory);
         }
 
         if (_useSystemFonts
-            && SystemFontCatalog.FindInFamily(_systemFaces(), family, bold, italic, _embeddableOnly) is { } installed)
+            && SystemFontCatalog.FindInFamilyCore(_systemFaces(), family, weight, italic, _embeddableOnly) is { } installed)
         {
             return From(installed, FontSource.System);
         }
 
-        return SystemFontCatalog.FindInFamily(_chain.Faces, family, bold, italic) is { } bundled
+        return SystemFontCatalog.FindInFamilyCore(_chain.Faces, family, weight, italic, embeddableOnly: false) is { } bundled
             ? From(bundled, FontSource.Bundled)
             : null;
     }
@@ -533,7 +572,7 @@ public sealed class FontResolver
         private readonly int _capacity;
 
         /// <summary>The nodes by request.</summary>
-        private readonly Dictionary<(string Family, bool Bold, bool Italic), LinkedListNode<Entry>> _nodes = new();
+        private readonly Dictionary<(string Family, int Weight, bool Italic), LinkedListNode<Entry>> _nodes = new();
 
         /// <summary>The entries, the most recently used first.</summary>
         private readonly LinkedList<Entry> _order = new();
@@ -567,7 +606,7 @@ public sealed class FontResolver
         /// <param name="key">The request.</param>
         /// <param name="resolution">Receives the resolution when found.</param>
         /// <returns><see langword="true"/> when the request is in the cache.</returns>
-        public bool TryGet((string Family, bool Bold, bool Italic) key, out Resolution resolution)
+        public bool TryGet((string Family, int Weight, bool Italic) key, out Resolution resolution)
         {
             lock (_lock)
             {
@@ -590,7 +629,7 @@ public sealed class FontResolver
         /// <param name="key">The request.</param>
         /// <param name="resolution">The resolution.</param>
         /// <returns>The resolution that the cache now holds for the request.</returns>
-        public Resolution Add((string Family, bool Bold, bool Italic) key, Resolution resolution)
+        public Resolution Add((string Family, int Weight, bool Italic) key, Resolution resolution)
         {
             lock (_lock)
             {
@@ -638,6 +677,6 @@ public sealed class FontResolver
         /// </summary>
         /// <param name="Key">The request.</param>
         /// <param name="Resolution">The resolution.</param>
-        private readonly record struct Entry((string Family, bool Bold, bool Italic) Key, Resolution Resolution);
+        private readonly record struct Entry((string Family, int Weight, bool Italic) Key, Resolution Resolution);
     }
 }

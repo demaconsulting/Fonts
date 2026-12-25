@@ -1,3 +1,5 @@
+using DemaConsulting.Fonts.TestSupport;
+
 namespace DemaConsulting.Fonts.Tests;
 
 /// <summary>
@@ -125,17 +127,19 @@ public class FontResolverTests
     /// <summary>
     ///     Proves the order of the lookup for a named family: the additional directories (in the order given), then the
     ///     installed fonts (only when enabled), then the family names of the chain - and that the closest style wins within
-    ///     a source, with the first face found winning a tie.
+    ///     a source (the italic state first, then the weight), with the first face found winning a tie.
     /// </summary>
     [Fact]
     public void FontResolver_Resolve_NamedFamily_SearchesDirectoriesThenSystemThenTheChain()
     {
-        // Arrange: two directories and an installed-font list; bold italic is one flag from either serif face, so the
-        // first directory wins the tie
+        // Arrange: two directories and an installed-font list; for bold italic the italic face wins, whatever the
+        // order of the directories (the italic state is matched first), and for plain bold two equal faces tie, so the
+        // first directory wins
         using var first = new TempFontDirectory();
         using var second = new TempFontDirectory();
         first.Write(SelectionTestFonts.Font("Liberation Serif", bold: true, serif: true), "bold.ttf");
         second.Write(SelectionTestFonts.Font("Liberation Serif", italic: true, serif: true), "italic.ttf");
+        second.Write(SelectionTestFonts.Font("Liberation Serif", bold: true, serif: true), "bold-second.ttf");
         var systemFaces = new[]
         {
             SelectionTestFonts.Face("Liberation Serif", italic: true, serif: true, name: "system-italic.ttf"),
@@ -159,15 +163,20 @@ public class FontResolverTests
         var fromFirst = directoriesFirst.Resolve("liberation serif", true, true, out var firstFailure);
         var fromSecond = directoriesSecond.Resolve("Liberation Serif", true, true, out _);
         var exactItalic = directoriesFirst.Resolve("Liberation Serif", false, true, out _);
+        var boldFirst = directoriesFirst.Resolve("Liberation Serif", true, false, out _);
+        var boldSecond = directoriesSecond.Resolve("Liberation Serif", true, false, out _);
         var installed = systemOnly.Resolve("Liberation Mono", false, false, out var systemFailure);
         var installedAbsent = systemOnly.Resolve("Liberation Sans", false, false, out _);
         var bundledName = bundledOnly.Resolve("Liberation Mono", true, false, out var bundledFailure);
 
-        // Assert: directories come first in the order given, then the installed fonts
-        Assert.Equal((FontSource.AdditionalDirectory, true, false), (fromFirst.Source, fromFirst.Bold, fromFirst.Italic));
+        // Assert: directories come first, the italic state is matched first, and the first of two equal faces in the
+        // order of the directories wins
+        Assert.Equal((FontSource.AdditionalDirectory, false, true), (fromFirst.Source, fromFirst.Bold, fromFirst.Italic));
         Assert.Null(firstFailure);
         Assert.Equal((FontSource.AdditionalDirectory, false, true), (fromSecond.Source, fromSecond.Bold, fromSecond.Italic));
         Assert.Equal((FontSource.AdditionalDirectory, false, true), (exactItalic.Source, exactItalic.Bold, exactItalic.Italic));
+        Assert.Equal(Path.GetFullPath(first.Path), Path.GetDirectoryName(boldFirst.Face.FilePath));
+        Assert.Equal(Path.GetFullPath(second.Path), Path.GetDirectoryName(boldSecond.Face.FilePath));
         Assert.Equal((FontSource.System, "Liberation Mono"), (installed.Source, installed.Family));
         Assert.True(installed.Face.IsFixedPitch);
         Assert.Same(systemFaces[1], installed.Face);
@@ -908,5 +917,173 @@ public class FontResolverTests
         // Act / Assert: equal members compare equal, and a different source does not
         Assert.Equal(new ResolvedFont(face, "Some Font", FontSource.System, false, true), new ResolvedFont(face, "Some Font", FontSource.System, false, true));
         Assert.NotEqual(new ResolvedFont(face, "Some Font", FontSource.System, false, true), new ResolvedFont(face, "Some Font", FontSource.Bundled, false, true));
+    }
+
+    /// <summary>
+    ///     Builds the faces of a theme family "Brand" of the weights 300, 400, 700, 800, and an italic 400, each labeled by
+    ///     <see cref="FontFace.WithStyle(int, bool)"/>.
+    /// </summary>
+    /// <returns>The faces, in the order light, regular, bold, extra bold, italic.</returns>
+    private static FontFace[] BrandFaces() =>
+    [
+        SelectionTestFonts.Face("Original", name: "brand-300.ttf", codePoints: [0x61]).WithFamily("Brand").WithStyle(300, false),
+        SelectionTestFonts.Face("Original", name: "brand-400.ttf", codePoints: [0x62]).WithFamily("Brand").WithStyle(400, false),
+        SelectionTestFonts.Face("Original", name: "brand-700.ttf", codePoints: [0x63]).WithFamily("Brand").WithStyle(700, false),
+        SelectionTestFonts.Face("Original", name: "brand-800.ttf", codePoints: [0x64]).WithFamily("Brand").WithStyle(800, false),
+        SelectionTestFonts.Face("Original", name: "brand-400i.ttf", codePoints: [0x65]).WithFamily("Brand").WithStyle(400, true),
+    ];
+
+    /// <summary>
+    ///     Proves that a weight selects, within the family that was found, the face that the matching order of the weights
+    ///     picks, in every source of faces: the additional faces, the additional directories, the installed fonts, and the
+    ///     chain, and for the generic keywords and the common aliases that resolve to the chain.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_Weight_ChoosesTheNearestWeightOfTheFamily()
+    {
+        // Arrange: the family Brand as additional faces; as installed faces; in a directory (weight classes 300 and 800);
+        // appended to the chain; and the standard chain for the keywords
+        var brand = BrandFaces();
+        using var directory = new TempFontDirectory();
+        foreach (var weightClass in new[] { 300, 800 })
+        {
+            var builder = SyntheticFontBuilder.MinimalValid();
+            builder.AddTable("name", SyntheticFontBuilder.Name(new[]
+            {
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 1, "Folder"),
+                new SyntheticFontBuilder.NameRecord(3, 1, 0x0409, 2, "Regular"),
+            }));
+            builder.AddTable("OS/2", SyntheticFontBuilder.Os2(weightClass, weightClass >= 600 ? 0x20 : 0x40));
+            builder.AddTable("post", SyntheticFontBuilder.Post(0));
+            directory.Write(builder.Build(), $"folder-{weightClass}.ttf");
+        }
+
+        var named = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = brand });
+        var installed = new FontResolver(Chain, new FontResolverOptions { UseSystemFonts = true }, default, () => brand);
+        var fromDirectory = new FontResolver(Chain, new FontResolverOptions { AdditionalDirectories = [directory.Path] });
+        var inChain = new FontResolver(Chain.Append(brand));
+        var aliased = new FontResolver(Chain.Append(brand), new FontResolverOptions { MapCommonAliasesToBundled = true });
+
+        // Act / Assert: the additional faces and the installed fonts give the matching order of the weights
+        foreach (var resolver in new[] { named, installed, inChain })
+        {
+            Assert.Multiple(
+                () => Assert.Equal(300, resolver.Resolve("Brand", 300, false, out _).Weight),
+                () => Assert.Equal(400, resolver.Resolve("brand", 400, false, out _).Weight),
+                () => Assert.Equal(400, resolver.Resolve("Brand", 500, false, out _).Weight),
+                () => Assert.Equal(700, resolver.Resolve("Brand", 600, false, out _).Weight),
+                () => Assert.Equal(800, resolver.Resolve("Brand", 900, false, out _).Weight),
+                () => Assert.Equal(300, resolver.Resolve("Brand", 100, false, out _).Weight),
+                () => Assert.Equal((400, true), (resolver.Resolve("Brand", 800, true, out _).Weight, resolver.Resolve("Brand", 800, true, out _).Italic)));
+        }
+
+        // Assert: the directory faces have the weights that the fonts declare; the generic keyword resolves to the chain
+        Assert.Multiple(
+            () => Assert.Equal(300, fromDirectory.Resolve("Folder", 400, false, out _).Weight),
+            () => Assert.Equal(800, fromDirectory.Resolve("Folder", 700, false, out _).Weight),
+            () => Assert.Equal(FontSource.AdditionalDirectory, fromDirectory.Resolve("Folder", 700, false, out _).Source),
+            () => Assert.Equal(400, new FontResolver(Chain).Resolve("serif", 300, false, out _).Weight),
+            () => Assert.Equal(700, new FontResolver(Chain).Resolve("sans-serif", 900, false, out _).Weight),
+            () => Assert.Equal(700, aliased.Resolve("Arial", 600, false, out _).Weight),
+            () => Assert.Equal(300, aliased.Resolve("Brand", 300, false, out _).Weight));
+    }
+
+    /// <summary>
+    ///     Proves that the weight of the face that was chosen is reported as the weight of the result, which may differ
+    ///     from the weight that was requested, together with the bold flag that follows it.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_Weight_ReportsTheWeightOfTheChosenFace()
+    {
+        // Arrange
+        var resolver = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = BrandFaces() });
+
+        // Act
+        var exact = resolver.Resolve("Brand", 800, false, out var exactFailure);
+        var other = resolver.Resolve("Brand", 650, false, out _);
+        var light = resolver.Resolve("Brand", 300, false, out _);
+
+        // Assert: the result carries the weight of its face, the flag of the face, and no failure
+        Assert.Multiple(
+            () => Assert.Equal((800, true), (exact.Weight, exact.Bold)),
+            () => Assert.Null(exactFailure),
+            () => Assert.Equal(exact.Face.Weight, exact.Weight),
+            () => Assert.Equal((700, true), (other.Weight, other.Bold)),
+            () => Assert.Equal((300, false), (light.Weight, light.Bold)),
+            () => Assert.Equal(FontSource.AdditionalFace, light.Source));
+    }
+
+    /// <summary>
+    ///     Proves that for the families of the standard chain, which have one face of each bold and italic combination,
+    ///     the calls with the bold flag and the calls with the weights 700 and 400 resolve to the same faces, for every
+    ///     list, flag, and weight that stands for the flag.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_WeightAndBoldFlag_GiveTheSameResultsForSingleWeightFamilies()
+    {
+        // Arrange: lists that name the keywords, a family of the chain, an alias, an unknown family, and nothing
+        var resolver = new FontResolver(Chain, new FontResolverOptions { MapCommonAliasesToBundled = true });
+        var lists = new string?[] { null, "serif", "monospace", "Liberation Serif", "Arial, sans-serif", "Missing, Liberation Mono", "Noto Sans" };
+
+        foreach (var list in lists)
+        {
+            foreach (var bold in new[] { false, true })
+            {
+                foreach (var italic in new[] { false, true })
+                {
+                    // Act
+                    var byFlag = resolver.Resolve(list, bold, italic, out var flagFailure);
+                    var byWeight = resolver.Resolve(list, bold ? 700 : 400, italic, out var weightFailure);
+
+                    // Assert: the same resolution and the same failure
+                    Assert.Equal(byFlag, byWeight);
+                    Assert.Equal(flagFailure, weightFailure);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Proves that a request with a bold flag and the same request with the weight 700 (400 without the flag) share one
+    ///     entry of the request cache, and that other weights have entries of their own.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_BoldFlagAndEquivalentWeight_ShareOneCacheEntry()
+    {
+        // Arrange
+        var resolver = new FontResolver(Chain, new FontResolverOptions { AdditionalFaces = BrandFaces() });
+
+        // Act / Assert: bold true and 700 are one request, false and 400 are one request, 300 is another
+        resolver.Resolve("Brand", true, false, out _);
+        Assert.Equal(1, resolver.CachedRequestCount);
+        resolver.Resolve("Brand", 700, false, out _);
+        Assert.Equal(1, resolver.CachedRequestCount);
+        resolver.Resolve("Brand", false, false, out _);
+        resolver.Resolve("Brand", 400, false, out _);
+        Assert.Equal(2, resolver.CachedRequestCount);
+        resolver.Resolve("Brand", 300, false, out _);
+        resolver.Resolve("Brand", 301, false, out _);
+        Assert.Equal(4, resolver.CachedRequestCount);
+    }
+
+    /// <summary>
+    ///     Proves that a weight outside 1 to 1000 is refused with ArgumentOutOfRangeException, also when the cache is
+    ///     disabled or the list is empty, and that the bounds are accepted.
+    /// </summary>
+    [Fact]
+    public void FontResolver_Resolve_InvalidWeight_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        var cached = new FontResolver(Chain);
+        var uncached = new FontResolver(Chain, new FontResolverOptions { MaxCachedRequests = 0 });
+
+        // Act / Assert
+        Assert.Multiple(
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => cached.Resolve("serif", 0, false, out _)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => cached.Resolve(null, 1001, false, out _)),
+            () => Assert.Throws<ArgumentOutOfRangeException>(() => uncached.Resolve("Brand", -1, true, out _)),
+            () => Assert.Equal(0, cached.CachedRequestCount),
+            () => Assert.Equal("Liberation Sans", cached.Resolve(null, 1, false, out _).Family),
+            () => Assert.Equal("Liberation Sans", uncached.Resolve(null, 1000, false, out _).Family));
     }
 }

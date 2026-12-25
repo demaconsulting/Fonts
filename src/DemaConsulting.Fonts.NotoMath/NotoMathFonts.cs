@@ -49,7 +49,7 @@ public static class NotoMathFonts
     ///     Gets the collection of the Noto Math faces (one), with the license text and the provenance document.
     /// </summary>
     /// <remarks>
-    ///     Use <see cref="FontCollection.Find"/> with <see cref="MathFamily"/> to select the face; it exists in the
+    ///     Use <see cref="FontCollection.Find(string, bool, bool)"/> with <see cref="MathFamily"/> to select the face; it exists in the
     ///     Regular style only.
     /// </remarks>
     public static FontCollection Collection { get; } = new FontCollection(

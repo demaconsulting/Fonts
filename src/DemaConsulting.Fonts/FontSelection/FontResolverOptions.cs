@@ -40,7 +40,7 @@ public sealed record FontResolverOptions
     ///     <para>
     ///     A face is found when a family list names its <see cref="FontFace.Family"/> (compared ignoring case; use
     ///     <see cref="FontFace.WithFamily"/> to give a face the name that the documents use and
-    ///     <see cref="FontFace.WithStyle"/> to give it the style of its slot), in the style that is closest
+    ///     <see cref="FontFace.WithStyle(int, bool)"/> to give it the style of its slot), in the style that is closest
     ///     to the request, the first face of equal closeness winning, exactly as in the other sources. The result has the
     ///     source <see cref="FontSource.AdditionalFace"/>.
     ///     </para>

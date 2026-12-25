@@ -38,6 +38,41 @@ public class FontSelectionTests
     }
 
     /// <summary>
+    ///     Validates that the weight that a family list resolves to decides the fallback face for a character that the
+    ///     primary face lacks: a light primary gets the light face of a wide-coverage family, an extra bold primary the
+    ///     extra bold one.
+    /// </summary>
+    [Fact]
+    public void FontSelection_ResolveWeightThenFallback_TheFallbackFaceHasTheNearestWeight()
+    {
+        // Arrange: a theme family of a light and an extra bold face that cover only "a"; a chain that appends a family of
+        // the weights 300, 400, and 800 that cover U+4E2D
+        var themeLight = SelectionTestFonts.Face("Original", name: "theme-300.ttf", codePoints: [0x61]).WithFamily("Theme").WithStyle(300, false);
+        var themeHeavy = SelectionTestFonts.Face("Original", name: "theme-800.ttf", codePoints: [0x61, 0x62]).WithFamily("Theme").WithStyle(800, false);
+        var wide = new[]
+        {
+            SelectionTestFonts.Face("Wide", name: "wide-300.ttf", codePoints: [0x4E2D, 0x61]).WithStyle(300, false),
+            SelectionTestFonts.Face("Wide", name: "wide-400.ttf", codePoints: [0x4E2D, 0x62]),
+            SelectionTestFonts.Face("Wide", name: "wide-800.ttf", codePoints: [0x4E2D, 0x63]).WithStyle(800, false),
+        };
+        var chain = SelectionTestFonts.StandardChain().Append(wide);
+        var resolver = new FontResolver(chain, new FontResolverOptions { AdditionalFaces = [themeLight, themeHeavy] });
+
+        // Act: resolve the theme family in three weights, and ask the chain for the character that the theme lacks
+        var light = resolver.Resolve("Theme", 300, false, out _);
+        var heavy = resolver.Resolve("Theme", 900, false, out _);
+        var lightFallback = GlyphFallback.Resolve(light.Face, 0x4E2D, chain);
+        var heavyFallback = GlyphFallback.Resolve(heavy.Face, 0x4E2D, chain);
+
+        // Assert: the theme faces have the nearest weights, and the fallback follows the weight of the primary face
+        Assert.Multiple(
+            () => Assert.Equal(300, light.Weight),
+            () => Assert.Equal(800, heavy.Weight),
+            () => Assert.Equal(("Wide", 300, true), (lightFallback.Face.Family, lightFallback.Face.Weight, lightFallback.IsCovered)),
+            () => Assert.Equal(("Wide", 800, true), (heavyFallback.Face.Family, heavyFallback.Face.Weight, heavyFallback.IsCovered)));
+    }
+
+    /// <summary>
     ///     Validates that faces appended to the chain extend the fallback after the standard stages and leave the standard
     ///     result alone: a character that only a brand font covers is found there, and a character that a standard stage
     ///     covers still resolves to the standard stage.

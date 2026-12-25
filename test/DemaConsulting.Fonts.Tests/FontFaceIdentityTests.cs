@@ -135,7 +135,7 @@ public class FontFaceIdentityTests
 
     /// <summary>
     ///     Validates the rule for the style: the bold and italic flags are part of the identity, whether they come from the
-    ///     font or from <see cref="FontFace.WithStyle"/>, and the order of the calls does not matter.
+    ///     font or from <see cref="FontFace.WithStyle(bool, bool)"/>, and the order of the calls does not matter.
     /// </summary>
     [Fact]
     public void FontFace_Equals_Style_IsPartOfTheIdentity()

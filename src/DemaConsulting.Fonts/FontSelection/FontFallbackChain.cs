@@ -10,8 +10,10 @@ namespace DemaConsulting.Fonts;
 ///     <para>
 ///         <b>Stages.</b> A chain is a list of <i>stages</i>; a stage is a group of faces of one design family (all the
 ///         styles of Noto Sans, or the twelve Liberation faces). For a request, a stage offers <i>one</i> face: the one
-///         whose design (sans-serif, serif, or monospace) and style (bold, italic) are closest to the face the caller
-///         chose, the first of equals winning. The candidates of a chain are therefore the best face of each stage, in
+///         whose design (sans-serif, serif, or monospace) is the requested one and whose italic state and weight are
+///         closest to the face the caller chose (the matching of CSS Fonts Level 4, see
+///         <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, int, bool, bool)"/>), the first of
+///         equals winning. The candidates of a chain are therefore the best face of each stage, in
 ///         stage order, without the chosen face itself (see <see cref="GetCandidates(FontFace)"/>).
 ///     </para>
 ///     <para>
@@ -32,8 +34,9 @@ namespace DemaConsulting.Fonts;
 ///     </para>
 ///     <para>
 ///         <b>Thread safety</b>: a chain is immutable and every member may be called concurrently. The per-request
-///         selection is cached in a <see cref="ConcurrentDictionary{TKey, TValue}"/> of at most twelve entries (three
-///         designs, bold, italic).
+///         selection is cached in a <see cref="ConcurrentDictionary{TKey, TValue}"/> with one entry for each distinct
+///         design, weight, and italic flag that was asked for (at most 6,000 entries: three designs, weights 1 to 1000,
+///         italic or not; twelve when only the bold and italic flags are used).
 ///     </para>
 /// </remarks>
 /// <example>
@@ -86,9 +89,9 @@ public sealed class FontFallbackChain
     private readonly FontFace[][] _stages;
 
     /// <summary>
-    ///     The best face of each stage, by design, bold flag, and italic flag of the request.
+    ///     The best face of each stage, by design, weight, and italic flag of the request.
     /// </summary>
-    private readonly ConcurrentDictionary<(FaceDesign Design, bool Bold, bool Italic), FontFace[]> _best = new();
+    private readonly ConcurrentDictionary<(FaceDesign Design, int Weight, bool Italic), FontFace[]> _best = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="FontFallbackChain"/> class from stages.
@@ -247,7 +250,7 @@ public sealed class FontFallbackChain
     ///     <c>Segoe UI</c> does not hide a face of the chain with that family name): a font that should be found
     ///     by name first and take part in no fallback belongs in <see cref="FontResolverOptions.AdditionalFaces"/>. A
     ///     face whose font data the chain holds already is not added again, whatever its family or style
-    ///     (<see cref="FontFace.WithFamily"/>, <see cref="FontFace.WithStyle"/>): the chain would add the same glyphs
+    ///     (<see cref="FontFace.WithFamily"/>, <see cref="FontFace.WithStyle(int, bool)"/>): the chain would add the same glyphs
     ///     twice.
     /// </remarks>
     public FontFallbackChain Append(IEnumerable<FontFace> faces)
@@ -271,7 +274,7 @@ public sealed class FontFallbackChain
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="faces"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="faces"/> contains a <see langword="null"/> face.</exception>
     /// <remarks>
-    ///     The first stage of a chain also supplies <see cref="FindDefault"/>, so a face that is prepended becomes the
+    ///     The first stage of a chain also supplies <see cref="FindDefault(bool, bool, int, bool)"/>, so a face that is prepended becomes the
     ///     default face of a <see cref="FontResolver"/> that uses the chain, and the face that every generic keyword
     ///     (<c>serif</c>, <c>sans-serif</c>, <c>monospace</c>) resolves to when its design is the closest. To make a font
     ///     findable by name without that effect, register it in <see cref="FontResolverOptions.AdditionalFaces"/> instead.
@@ -290,18 +293,42 @@ public sealed class FontFallbackChain
     /// <param name="bold"><see langword="true"/> to prefer a bold face.</param>
     /// <param name="italic"><see langword="true"/> to prefer an italic face.</param>
     /// <returns>
-    ///     The face of the first stage whose design matches, then whose bold and italic flags differ least (the first of
+    ///     The face of the first stage whose design matches, then whose italic state and weight are the closest (a bold
+    ///     flag stands for the weight 700, no bold flag for 400; see the weight overload; the first of
     ///     equals wins); <see langword="null"/> when the chain is empty. For the standard chain that holds the Liberation
     ///     package, this is the Liberation Sans, Serif, or Mono face of the style.
     /// </returns>
-    public FontFace? FindDefault(bool serif, bool fixedPitch, bool bold, bool italic)
+    public FontFace? FindDefault(bool serif, bool fixedPitch, bool bold, bool italic) =>
+        FindDefault(serif, fixedPitch, bold ? FontFace.BoldWeight : FontFace.RegularWeight, italic);
+
+    /// <summary>
+    ///     Finds the face of the first stage of the chain that is closest to a design, a weight, and an italic flag: the
+    ///     default face.
+    /// </summary>
+    /// <param name="serif"><see langword="true"/> to prefer a serif design.</param>
+    /// <param name="fixedPitch"><see langword="true"/> to prefer a monospace design; wins over <paramref name="serif"/>.</param>
+    /// <param name="weight">The requested weight from 1 to 1000 (400 regular, 700 bold).</param>
+    /// <param name="italic"><see langword="true"/> to prefer an italic face.</param>
+    /// <returns>
+    ///     The face of the first stage whose design matches, then whose italic state and weight are the closest by the
+    ///     matching of CSS Fonts Level 4 (see
+    ///     <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, int, bool, bool)"/>; the first of
+    ///     equals wins); <see langword="null"/> when the chain is empty.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="weight"/> is less than 1 or more than 1000.</exception>
+    /// <remarks>
+    ///     The weight overload of <see cref="FindDefault(bool, bool, bool, bool)"/>, which delegates here with 700 for
+    ///     <c>bold: true</c> and 400 for <c>bold: false</c>.
+    /// </remarks>
+    public FontFace? FindDefault(bool serif, bool fixedPitch, int weight, bool italic)
     {
+        FontFace.RequireWeight(weight, nameof(weight));
         if (_stages.Length == 0)
         {
             return null;
         }
 
-        return Choose(_stages[0], DesignOf(serif, fixedPitch), bold, italic);
+        return Choose(_stages[0], DesignOf(serif, fixedPitch), weight, italic);
     }
 
     /// <summary>
@@ -312,8 +339,8 @@ public sealed class FontFallbackChain
     /// <returns>
     ///     At most one face for each stage, in stage order. The design of <paramref name="primary"/> is monospace when
     ///     <see cref="FontFace.IsFixedPitch"/> is true, serif when <see cref="FontFace.IsSerif"/> is true, and sans-serif
-    ///     otherwise (including when the face does not say); a stage chooses the face of that design whose bold and italic
-    ///     flags differ least from those of <paramref name="primary"/>, the first of equals winning. A stage whose choice
+    ///     otherwise); a stage chooses the face of that design whose italic state and <see cref="FontFace.Weight"/> are
+    ///     closest to those of <paramref name="primary"/> (the matching of CSS Fonts Level 4), the first of equals winning. A stage whose choice
     ///     is <paramref name="primary"/> itself (the same face of the same font data, whatever its family or style
     ///     override) offers nothing.
     /// </returns>
@@ -344,7 +371,7 @@ public sealed class FontFallbackChain
     /// <remarks>
     ///     For a caller whose font is not a <see cref="FontFace"/>, such as a font that its own library loaded from bytes
     ///     (CanvasNet holds a parsed font), and that reads the flags from that font. The choice is the one that
-    ///     <see cref="FindDefault"/> makes for the first stage, made for every stage. Never throws.
+    ///     <see cref="FindDefault(bool, bool, bool, bool)"/> makes for the first stage, made for every stage. Never throws.
     /// </remarks>
     /// <example>
     ///     <code language="csharp">
@@ -357,51 +384,75 @@ public sealed class FontFallbackChain
     /// </code>
     /// </example>
     public IReadOnlyList<FontFace> GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic) =>
-        BestFaces(DesignOf(serif, fixedPitch), bold, italic).ToList().AsReadOnly();
+        BestFaces(DesignOf(serif, fixedPitch), bold ? FontFace.BoldWeight : FontFace.RegularWeight, italic)
+            .ToList().AsReadOnly();
+
+    /// <summary>
+    ///     Gets the faces to try, in order, for a character that a font lacks, when the caller has no
+    ///     <see cref="FontFace"/> for that font but knows its design, weight, and style: the best face of each stage.
+    /// </summary>
+    /// <param name="serif"><see langword="true"/> when the font is a serif design.</param>
+    /// <param name="fixedPitch"><see langword="true"/> when the font is a monospace design; wins over <paramref name="serif"/>.</param>
+    /// <param name="weight">The weight of the font from 1 to 1000 (400 regular, 700 bold).</param>
+    /// <param name="italic"><see langword="true"/> when the font is italic.</param>
+    /// <returns>
+    ///     The list that <see cref="GetCandidates(FontFace)"/> returns for a primary face that is not in the chain and
+    ///     has these traits: at most one face for each stage, in stage order, chosen by the design and then by the
+    ///     italic state and the weight in the matching of CSS Fonts Level 4. Nothing is excluded, because there is no
+    ///     primary face to skip.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="weight"/> is less than 1 or more than 1000.</exception>
+    /// <remarks>
+    ///     The weight overload of <see cref="GetCandidates(bool, bool, bool, bool)"/>, which delegates here with 700 for
+    ///     <c>bold: true</c> and 400 for <c>bold: false</c>. A font that is a Light (300) or an ExtraBold (800) face asks
+    ///     for the same weight here, so the stage offers its own nearest weight.
+    /// </remarks>
+    public IReadOnlyList<FontFace> GetCandidates(bool serif, bool fixedPitch, int weight, bool italic)
+    {
+        FontFace.RequireWeight(weight, nameof(weight));
+        return BestFaces(DesignOf(serif, fixedPitch), weight, italic).ToList().AsReadOnly();
+    }
 
     /// <summary>
     ///     Gets the best face of every stage for the design and the style of a face, without removing the face itself.
     /// </summary>
     /// <param name="primary">The face that the caller chose.</param>
     /// <returns>The best face of each stage, in stage order; shared and not to be changed.</returns>
-    internal FontFace[] BestFaces(FontFace primary) => BestFaces(DesignOf(primary), primary.IsBold, primary.IsItalic);
+    internal FontFace[] BestFaces(FontFace primary) => BestFaces(DesignOf(primary), primary.Weight, primary.IsItalic);
 
     /// <summary>
-    ///     Gets the best face of every stage for a design and a style.
+    ///     Gets the best face of every stage for a design, a weight, and an italic flag.
     /// </summary>
     /// <param name="design">The design.</param>
-    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="weight">The requested weight, 1 to 1000.</param>
     /// <param name="italic">Whether italic is requested.</param>
     /// <returns>The best face of each stage, in stage order; shared and not to be changed.</returns>
-    private FontFace[] BestFaces(FaceDesign design, bool bold, bool italic) =>
+    private FontFace[] BestFaces(FaceDesign design, int weight, bool italic) =>
         _best.GetOrAdd(
-            (design, bold, italic),
-            key => _stages.Select(stage => Choose(stage, key.Design, key.Bold, key.Italic)).ToArray());
+            (design, weight, italic),
+            key => _stages.Select(stage => Choose(stage, key.Design, key.Weight, key.Italic)).ToArray());
 
     /// <summary>
-    ///     Chooses the face of a stage that is closest to a design and a style.
+    ///     Chooses the face of a stage that is closest to a design, a weight, and an italic flag.
     /// </summary>
     /// <param name="stage">The faces of the stage; not empty.</param>
     /// <param name="design">The design that is requested.</param>
-    /// <param name="bold">Whether bold is requested.</param>
+    /// <param name="weight">The requested weight, 1 to 1000.</param>
     /// <param name="italic">Whether italic is requested.</param>
-    /// <returns>The face with the smallest design mismatch, then the smallest style difference; the first of equals.</returns>
-    private static FontFace Choose(FontFace[] stage, FaceDesign design, bool bold, bool italic)
+    /// <returns>
+    ///     A face of the requested design when the stage has one (otherwise any face of the stage), and among those the
+    ///     face that the matching of <see cref="SystemFontCatalog"/> chooses for the italic state and the weight; the
+    ///     first of equals.
+    /// </returns>
+    private static FontFace Choose(FontFace[] stage, FaceDesign design, int weight, bool italic)
     {
-        var best = stage[0];
-        var bestScore = int.MaxValue;
-        foreach (var face in stage)
-        {
-            // The design counts more than the style: a mismatch of design outweighs any style difference (two flags)
-            var score = (DesignOf(face) == design ? 0 : 4) + (face.IsBold != bold ? 1 : 0) + (face.IsItalic != italic ? 1 : 0);
-            if (score < bestScore)
-            {
-                best = face;
-                bestScore = score;
-            }
-        }
+        // The design counts more than the style: a mismatch of design outweighs any difference of weight or italic, so
+        // the faces of the design are the candidates, unless the stage has none
+        var ofDesign = stage.Where(face => DesignOf(face) == design).ToList();
+        var candidates = ofDesign.Count > 0 ? ofDesign : stage.ToList();
 
-        return best;
+        // The constructor of a stage never makes an empty one, so a face is always chosen
+        return SystemFontCatalog.SelectNearest(candidates, weight, italic)!;
     }
 
     /// <summary>

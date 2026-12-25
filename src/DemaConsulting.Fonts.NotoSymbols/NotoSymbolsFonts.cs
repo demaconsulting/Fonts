@@ -61,7 +61,7 @@ public static class NotoSymbolsFonts
     ///     Gets the collection of both Noto Symbols faces, with the license text and the provenance document.
     /// </summary>
     /// <remarks>
-    ///     The faces are listed in the order Symbols, Symbols 2. Use <see cref="FontCollection.Find"/> with one of the
+    ///     The faces are listed in the order Symbols, Symbols 2. Use <see cref="FontCollection.Find(string, bool, bool)"/> with one of the
     ///     family constants to select a face; both exist in the Regular style only.
     /// </remarks>
     public static FontCollection Collection { get; } = new FontCollection(

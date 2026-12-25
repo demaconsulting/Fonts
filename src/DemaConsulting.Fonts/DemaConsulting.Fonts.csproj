@@ -142,7 +142,21 @@ foreach (GlyphRun run in GlyphFallback.SplitRuns(brand.Face, "a \u221D b", chain
 }
 ```
 
-Where to start: `FontCollection` (find a face, read the license text and the provenance), `FontFace` (open the font data, read its length and SHA-256 checksum, describe a font of your own, name it with `WithFamily` and `WithStyle`, ask which characters it covers; faces are values with `Equals`), `FontDirectoryScanner` (the fonts of a folder), `SystemFontCatalog` (opt-in system fonts), `FontFallbackChain` (the fallback order), `GlyphFallback` (the face that draws a character, and the runs of a text), and `FontResolver` (a CSS font-family list resolved to a face; theme fonts as `FontResolverOptions.AdditionalFaces`).</ApiMarkLibraryDescription>
+Select fonts by weight as well as by the bold flag. Every face has a `Weight` from 1 to 1000 (`IsBold` is a weight of 600 or more); `FontResolver.Resolve`, `SystemFontCatalog.FindInFamily` and `FindBestMatch`, and `FontFallbackChain.FindDefault` and `GetCandidates` accept a weight in place of the bold flag (`bold: true` is 700, `bold: false` is 400) and choose, within a family, the nearest face by the font matching of CSS Fonts Level 4: the italic state first, then the weight, so a request for 600 in a family of 400 and 700 gives 700. `FontCollection.Find(family, weight, italic)` is the exact lookup. `WithStyle(weight, italic)` labels a font file of a theme with its weight, and `ResolvedFont.Weight` reports the weight that was chosen.
+
+```csharp
+using DemaConsulting.Fonts;
+
+FontFace[] theme =
+[
+    FontFace.FromFile("fonts/Brand-Light.ttf").WithFamily("Brand").WithStyle(300, false),
+    FontFace.FromFile("fonts/Brand-Regular.ttf").WithFamily("Brand").WithStyle(400, false),
+    FontFace.FromFile("fonts/Brand-Bold.ttf").WithFamily("Brand").WithStyle(700, false),
+];
+FontFace? semibold = SystemFontCatalog.FindInFamily(theme, "Brand", 600, italic: false);   // the 700 face
+```
+
+Where to start: `FontCollection` (find a face by flags or by exact weight, read the license text and the provenance), `FontFace` (open the font data, read its length and SHA-256 checksum, its `Weight`, describe a font of your own, name it with `WithFamily` and `WithStyle`, ask which characters it covers; faces are values with `Equals`), `FontDirectoryScanner` (the fonts of a folder), `SystemFontCatalog` (opt-in system fonts, and the weight matching of CSS Fonts Level 4), `FontFallbackChain` (the fallback order), `GlyphFallback` (the face that draws a character, and the runs of a text), and `FontResolver` (a CSS font-family list resolved to a face by flags or by weight; theme fonts as `FontResolverOptions.AdditionalFaces`).</ApiMarkLibraryDescription>
   </PropertyGroup>
 
   <!-- Build Tool Dependencies that only this project needs -->

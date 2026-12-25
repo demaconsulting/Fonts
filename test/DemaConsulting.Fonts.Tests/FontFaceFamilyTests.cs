@@ -5,7 +5,7 @@ namespace DemaConsulting.Fonts.Tests;
 
 /// <summary>
 ///     Unit tests for the family and style override of <see cref="FontFace"/>: <see cref="FontFace.WithFamily"/>,
-///     <see cref="FontFace.WithStyle"/>, and <see cref="FontFace.OriginalFamily"/>.
+///     <see cref="FontFace.WithStyle(bool, bool)"/>, and <see cref="FontFace.OriginalFamily"/>.
 /// </summary>
 public class FontFaceFamilyTests
 {
@@ -222,8 +222,8 @@ public class FontFaceFamilyTests
     }
 
     /// <summary>
-    ///     Validates that the style override is what selection sees: <see cref="FontCollection.Find"/> and
-    ///     <see cref="SystemFontCatalog.FindInFamily"/> match the flags of the override, not those of the font file.
+    ///     Validates that the style override is what selection sees: <see cref="FontCollection.Find(string, bool, bool)"/> and
+    ///     <see cref="SystemFontCatalog.FindInFamily(IReadOnlyList{FontFace}, string, bool, bool, bool)"/> match the flags of the override, not those of the font file.
     /// </summary>
     [Fact]
     public void FontFace_WithStyle_Override_IsHonoredByFindAndFindInFamily()
