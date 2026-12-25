@@ -209,8 +209,8 @@ public class FontFaceRobustnessTests
         // Arrange / Act: create a face over a copy of each bundled font
         var faces = Fonts.Value.Select(font => (font.Name, Face: FontFace.FromBytes(font.Data, font.Name))).ToList();
 
-        // Assert: 17 faces, each with a family name and coverage of at least one letter
-        Assert.Equal(17, faces.Count);
+        // Assert: 20 faces, each with a family name and coverage of at least one letter
+        Assert.Equal(20, faces.Count);
         Assert.All(faces, face => Assert.False(string.IsNullOrEmpty(face.Face.Family), face.Name));
         Assert.Contains(faces, face => face.Face.Covers(0x41));
     }

@@ -82,9 +82,9 @@ public class FontFaceDifferentialTests
             Directory.Delete(directory, true);
         }
 
-        // Assert: nothing differs, and there were 17 fonts to compare
+        // Assert: nothing differs, and there were 20 fonts to compare
         Assert.True(mismatches.Count == 0, Describe(mismatches));
-        Assert.Equal(17, BundledFontData.Faces.Count);
+        Assert.Equal(20, BundledFontData.Faces.Count);
     }
 
     /// <summary>

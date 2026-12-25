@@ -9,7 +9,7 @@ namespace DemaConsulting.Fonts.Tests;
 /// <summary>
 ///     System-level tests of the font selection with the real font packages: the standard fallback chain is built from the
 ///     collections of all five packages and the characters that decide the order of the chain are resolved to the faces that
-///     really cover them. The expectations were verified against the fonts themselves (the character maps of the 17 files);
+///     really cover them. The expectations were verified against the fonts themselves (the character maps of the 20 files);
 ///     where they differ from what one might expect, the tests say why.
 /// </summary>
 /// <remarks>
@@ -43,7 +43,7 @@ public class FontsFallbackChainTests
         // Assert
         Assert.Multiple(
             () => Assert.Equal(6, chain.StageCount),
-            () => Assert.Equal(17, chain.Faces.Count),
+            () => Assert.Equal(20, chain.Faces.Count),
             () => Assert.Equal(FontFallbackChain.StandardFamilyOrder, chain.Faces.Select(face => face.Family).Distinct()),
             () => Assert.Equal(
                 ["Liberation Sans", "Liberation Serif", "Liberation Mono", "Noto Sans", "Noto Sans Math", "Noto Sans Symbols", "Noto Sans Symbols 2", "Noto Emoji"],
@@ -110,7 +110,7 @@ public class FontsFallbackChainTests
     }
 
     /// <summary>
-    ///     Validates the coverage of the 17 real fonts for the characters of the acceptance table: which families cover
+    ///     Validates the coverage of the 20 real fonts for the characters of the acceptance table: which families cover
     ///     each one, in chain order. This is the evidence for the order of the chain: where several families cover a
     ///     character, the earliest stage draws it.
     /// </summary>

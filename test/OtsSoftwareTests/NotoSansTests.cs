@@ -4,11 +4,12 @@ using DemaConsulting.Fonts.TestSupport;
 namespace OtsSoftwareTests;
 
 /// <summary>
-///     Integration tests that prove the Noto Sans font that ships in the DemaConsulting.Fonts.NotoSans package is what
-///     the package promises: the face is a valid, embeddable TrueType font of the right family and style, it covers the
-///     printable ASCII characters, and it is byte-identical to the checksum in the provenance document (the file is a
-///     derived instance that cannot be reproduced bit for bit, so the recorded checksum is the contract). The tests
-///     read the embedded font file of the package, so they test exactly the file that ships.
+///     Integration tests that prove the Noto Sans fonts that ship in the DemaConsulting.Fonts.NotoSans package are what
+///     the package promises: every face is a valid, embeddable TrueType font of the right family, weight, and style, it
+///     covers the printable ASCII characters, and it is byte-identical to the checksum in the provenance document (the
+///     files are the unmodified static files of the upstream release, so the recorded checksums are those of the
+///     upstream files). The tests read the embedded font files of the package, so they test exactly the files that
+///     ship.
 /// </summary>
 public class NotoSansTests
 {
@@ -24,24 +25,37 @@ public class NotoSansTests
     private const string UpstreamLicenseSha256 = "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a";
 
     /// <summary>
-    ///     Validates that the face parses as an embeddable TrueType font with the expected family and style names.
+    ///     The SHA-256 checksum of the release archive <c>NotoSans-v2.015.zip</c> that the fonts come from, as the
+    ///     provenance document records it.
+    /// </summary>
+    private const string ArchiveSha256 = "0C34DF072A3FA7EFBB7CBF34950E1F971A4447CFFE365D3A359E2D4089B958F5";
+
+    /// <summary>
+    ///     Validates that every face parses as an embeddable TrueType font with the expected family and style names.
     /// </summary>
     [Fact]
     public void NotoSans_Load_EachFace_ParsesAsEmbeddableTrueType()
     {
-        // Act / Assert: read the face
+        // Act / Assert: read each face
         Assert.All(NotoSansFonts.Collection.Faces, face =>
         {
             var font = FontTestSupport.Read(face);
+            var styleName = (face.IsBold, face.IsItalic) switch
+            {
+                (true, true) => "Bold Italic",
+                (true, false) => "Bold",
+                (false, true) => "Italic",
+                _ => "Regular",
+            };
 
             Assert.Multiple(
                 () => Assert.All(RequiredTables, table => Assert.True(font.HasTable(table), face.FileName + " lacks " + table)),
 
-                // The instancer removes the variation tables: a static font must not have them
-                () => Assert.All(new[] { "fvar", "gvar", "avar", "HVAR" }, table => Assert.False(font.HasTable(table), face.FileName + " still has " + table)),
+                // The files are static: a variable font would have the variation tables
+                () => Assert.All(new[] { "fvar", "gvar", "avar", "HVAR" }, table => Assert.False(font.HasTable(table), face.FileName + " has " + table)),
                 () => Assert.True(font.UnitsPerEm > 0),
                 () => Assert.Equal(face.Family, font.FamilyName),
-                () => Assert.Equal("Regular", font.StyleName),
+                () => Assert.Equal(styleName, font.StyleName),
 
                 // fsType 0: installable embedding, so the font may be embedded and subset in documents
                 () => Assert.Equal(0, font.EmbeddingFlags));
@@ -49,7 +63,7 @@ public class NotoSansTests
     }
 
     /// <summary>
-    ///     Validates that the weight, macStyle, and selection flags of the face say Regular.
+    ///     Validates that the weight, macStyle, and selection flags of every face say the weight and style of the face.
     /// </summary>
     [Fact]
     public void NotoSans_Load_EachFace_StyleMatchesFaceFlags()
@@ -59,35 +73,34 @@ public class NotoSansTests
         {
             var font = FontTestSupport.Read(face);
             Assert.Multiple(
-                () => Assert.Equal(400, font.WeightClass),
-                () => Assert.False(font.HeadBold),
-                () => Assert.False(font.HeadItalic),
-                () => Assert.Equal(0, font.SelectionFlags & 0x0020),
-                () => Assert.Equal(0, font.SelectionFlags & 0x0001));
+                () => Assert.Equal(face.Weight, font.WeightClass),
+                () => Assert.Equal(face.IsBold, font.HeadBold),
+                () => Assert.Equal(face.IsItalic, font.HeadItalic),
+                () => Assert.Equal(face.IsItalic, (font.SelectionFlags & 0x0001) != 0),
+                () => Assert.Equal(face.IsBold, (font.SelectionFlags & 0x0020) != 0));
         });
     }
 
     /// <summary>
-    ///     Validates that the face has a glyph for each printable ASCII character, and that the reader reports a
+    ///     Validates that every face has a glyph for each printable ASCII character, and that the reader reports a
     ///     character that the font does not cover as missing.
     /// </summary>
     [Fact]
     public void NotoSans_Coverage_Face_CoversPrintableAscii()
     {
-        // Arrange
-        var font = FontTestSupport.Read(NotoSansFonts.Regular);
-
-        // Act: the printable ASCII characters that the font does not map
-        var missing = Enumerable.Range(0x20, 0x7E - 0x20 + 1).Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
-
-        // Assert: nothing is missing; as a negative control, an emoji is not in the font
-        Assert.Multiple(
-            () => Assert.Empty(missing),
-            () => Assert.False(font.HasGlyph(0x1F600), "The font unexpectedly maps U+1F600"));
+        // Act / Assert: nothing is missing from any face; as a negative control, an emoji is not in the font
+        Assert.All(NotoSansFonts.Collection.Faces, face =>
+        {
+            var font = FontTestSupport.Read(face);
+            var missing = Enumerable.Range(0x20, 0x7E - 0x20 + 1).Where(codePoint => !font.HasGlyph(codePoint)).ToArray();
+            Assert.Multiple(
+                () => Assert.Empty(missing),
+                () => Assert.False(font.HasGlyph(0x1F600), face.FileName + " unexpectedly maps U+1F600"));
+        });
     }
 
     /// <summary>
-    ///     Validates that the embedded font file is byte-identical to the checksum in the provenance document.
+    ///     Validates that every embedded font file is byte-identical to the checksum in the provenance document.
     /// </summary>
     [Fact]
     public void NotoSans_Provenance_EachFace_Sha256MatchesRecordedChecksum()
@@ -95,9 +108,9 @@ public class NotoSansTests
         // Arrange: the checksums that the provenance document records, by file name
         var recorded = FontTestSupport.ParseChecksums(NotoSansFonts.Collection.Provenance);
 
-        // Act / Assert: one checksum is recorded, and the embedded file hashes to its recorded value
+        // Act / Assert: one checksum per face is recorded, and each embedded file hashes to its recorded value
         Assert.Multiple(
-            () => Assert.Single(recorded),
+            () => Assert.Equal(4, recorded.Count),
             () => Assert.All(NotoSansFonts.Collection.Faces, face =>
             {
                 Assert.True(recorded.TryGetValue(face.FileName, out var expected), face.FileName + " is not in the provenance");
@@ -106,21 +119,22 @@ public class NotoSansTests
     }
 
     /// <summary>
-    ///     Validates that the provenance document discloses that the file is derived from the variable font, with the
-    ///     command and the source.
+    ///     Validates that the provenance document discloses that the files are the unmodified static files of the
+    ///     upstream release, with the archive, its checksum, and the path of every file in it.
     /// </summary>
     [Fact]
-    public void NotoSans_Provenance_Document_DisclosesDerivationFromVariableFont()
+    public void NotoSans_Provenance_Document_DisclosesUnmodifiedUpstreamFiles()
     {
         // Act
         var text = NotoSansFonts.Collection.Provenance;
 
-        // Assert: the derivation is stated, with the exact command and the source variable font
+        // Assert: the release and the archive with its checksum, the build, the statement, and the path of each file
         Assert.Multiple(
-            () => Assert.Contains("derived", text, StringComparison.OrdinalIgnoreCase),
-            () => Assert.Contains("python -m fontTools.varLib.instancer \"NotoSans[wdth,wght].ttf\" wght=400 wdth=100 -o NotoSans-Regular.ttf --update-name-table", text, StringComparison.Ordinal),
-            () => Assert.Contains("2984c575fdce412ee02b2baaba67672b9a9434d8", text, StringComparison.Ordinal),
-            () => Assert.Contains("not bit for bit", text, StringComparison.Ordinal));
+            () => Assert.Contains("https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSans-v2.015/NotoSans-v2.015.zip", text, StringComparison.Ordinal),
+            () => Assert.Contains(ArchiveSha256, text, StringComparison.Ordinal),
+            () => Assert.Contains("unmodified", text, StringComparison.OrdinalIgnoreCase),
+            () => Assert.All(NotoSansFonts.Collection.Faces, face =>
+                Assert.Contains("NotoSans/full/ttf/" + face.FileName, text, StringComparison.Ordinal)));
     }
 
     /// <summary>

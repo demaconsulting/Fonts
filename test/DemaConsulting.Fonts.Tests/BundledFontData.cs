@@ -7,7 +7,7 @@ using DemaConsulting.Fonts.NotoSymbols;
 namespace DemaConsulting.Fonts.Tests;
 
 /// <summary>
-///     The 17 fonts of the five font packages, as real font data for the tests that damage fonts or compare the readers
+///     The 20 fonts of the five font packages, as real font data for the tests that damage fonts or compare the readers
 ///     with an independent reader.
 /// </summary>
 /// <remarks>
