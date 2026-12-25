@@ -70,6 +70,20 @@ sections:
               - FontDiscovery_Directories_ScanThenFindInFamily_ChoosesTheClosestStyleOfTheScannedFaces
               - FontDiscovery_SystemFonts_CatalogBuildThenMatch_UsesTheScannerAndBothTiers
 
+          - id: Fonts-FontDiscovery-WeightMatching
+            title: >-
+              The FontDiscovery subsystem shall find, among discovered faces, the face of a requested family whose
+              italic state and weight are nearest to a requested weight and italic flag in the order of the font
+              matching of CSS Fonts Level 4, for the faces that a scan found as for any other faces.
+            justification: |
+              A folder or a machine can hold a family in several weights (Light, Regular, Semibold, Bold, Black), and
+              a style sheet asks for a weight that the family often lacks; the answer must be the face that the CSS
+              algorithm gives, whichever way the faces were found.
+            children:
+              - Fonts-SystemFontCatalog-WeightMatching
+            tests:
+              - FontDiscovery_Directories_ScanThenFindInFamilyByWeight_ChoosesTheNearestWeightOfTheScannedFaces
+
           - id: Fonts-FontDiscovery-EmbeddableOnly
             title: >-
               The FontDiscovery subsystem shall, when the caller asks for embeddable faces only, treat a discovered face

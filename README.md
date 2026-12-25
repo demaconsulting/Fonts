@@ -25,9 +25,9 @@ Fonts provides:
 - 🔤 **Liberation Fonts**: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic (12 faces)
 - 🧩 **Noto Fonts**: Noto Sans, Noto Sans Math, Noto Sans Symbols and Symbols 2, and monochrome Noto Emoji in separate
   packages, so an application takes only the fonts it needs
-- 🧱 **Small Core API**: `FontFace` (family, style, file name, license, length, SHA-256, read-only stream; for a font
-  from a package, from a file, or from bytes: weight, serif, fixed pitch, embedding permission, and which characters it
-  covers) and `FontCollection` (faces, `Find` by family and style, license text, provenance)
+- 🧱 **Small Core API**: `FontFace` (family, style, weight, file name, license, length, SHA-256, read-only stream; for a
+  font from a package, from a file, or from bytes: serif, fixed pitch, embedding permission, and which characters it
+  covers) and `FontCollection` (faces, `Find` by family and style or weight, license text, provenance)
 - 📦 **Embedded Resources**: the fonts are resources of the package assembly, so no file-system access or installed
   fonts are needed
 - 🔎 **Font Discovery**: `FontDirectoryScanner` describes the fonts of a folder (deterministic, bounded, link-safe);
@@ -35,7 +35,8 @@ Fonts provides:
   fonts whose license allows embedding
 - 🔀 **Font Selection**: `FontFallbackChain` assembles the fonts you ship into one deterministic fallback chain
   (Liberation, Noto Sans, Math, Symbols, Emoji), `GlyphFallback` finds the face that draws a character the chosen face
-  lacks, and `FontResolver` resolves a CSS `font-family` list to a face; selection only, shaping stays in your renderer
+  lacks, and `FontResolver` resolves a CSS `font-family` list and a weight (or the bold flag) to a face, choosing the
+  nearest weight of a family by the CSS font matching; selection only, shaping stays in your renderer
 - 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream
   variable font, and its provenance says so); tests prove the SHA-256 of every file
 - 📜 **License and Provenance Included**: the SIL Open Font License text and a provenance document ship in every font
@@ -153,6 +154,11 @@ foreach (GlyphRun run in GlyphFallback.SplitRuns(brand.Face, "Status \u2713 \u4E
     }
 }
 ```
+
+Selection also works by weight (1 to 1000): `themed.Resolve("Brand", 600, italic: false, out _)` gives the face of the
+family that the CSS font matching picks for 600 (an exact 600, else the next heavier weight, then lighter ones), and
+`ResolvedFont.Weight` reports the weight of the face that was chosen; `bold: true` is the weight 700 and `bold: false`
+is 400, so existing calls keep working. `WithStyle(300, false)` labels a theme font file as a light font.
 
 ## API Reference
 

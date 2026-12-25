@@ -53,6 +53,16 @@ a text that holds a letter, a math symbol, a dingbat, an emoji, and an ideograph
 letter is drawn by the primary face and the others by Noto Sans Math, Noto Sans Symbols 2, and Noto Emoji; the ideograph
 is not covered and `FindMissing` lists exactly it.
 
+#### Fonts-FontSelection-ResolveWeight: Resolve By Weight, Then Fallback
+
+**Test**: `FontSelection_ResolveWeightThenFallback_TheFallbackFaceHasTheNearestWeight`
+
+Registers a theme family of a light (300) and an extra bold (800) face as additional faces, appends a family of the
+weights 300, 400, and 800 with ideograph coverage to the standard chain, and resolves the theme family for 300 and 900:
+the weights of the result are 300 and 800; the glyph fallback for an ideograph that the theme faces lack then gives the
+light face of the appended family for the light primary and its extra bold face for the extra bold primary, so the text
+keeps its weight where the font changes.
+
 #### Fonts-FontSelection-FallbackChain, -FallbackExtend, and -GlyphFallback: Added Faces
 
 **Test**: `FontSelection_AppendedFace_ExtendsTheFallbackAfterTheStandardStages`
@@ -127,3 +137,7 @@ and no host-dependent input. The records are kept here so that the trace is hone
   described by flags are verified by
   `FontFallbackChain_GetCandidates_DesignAndStyle_EqualThoseOfAPrimaryFaceWithThoseTraits` (all sixteen combinations,
   for the synthetic and the real chain).
+- `Fonts-FontSelection-ResolveWeight`: the matching of the weight within a family and a stage, the report of the weight,
+  the equivalence of the bold flag and the weights 700 and 400, the cache, and the validation of the weight are verified
+  by the unit tests of `Fonts-FontResolver-Weight` and `Fonts-FontFallbackChain-Weight`; the subsystem test above shows
+  that they work together.

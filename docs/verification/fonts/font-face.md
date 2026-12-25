@@ -25,7 +25,7 @@ The `FontFace` unit is verified through unit tests that exercise each public mem
   no wall-clock assertion is made (the xUnit timeout is only a watchdog).
 
 `FontFace` has no dependencies that need mocking. Unit tests reside in `FontFaceTests.cs`,
-`FontFaceIdentityTests.cs`, `FontFaceFamilyTests.cs`, `FontFaceDifferentialTests.cs`, and
+`FontFaceIdentityTests.cs`, `FontFaceFamilyTests.cs`, `FontFaceWeightTests.cs`, `FontFaceDifferentialTests.cs`, and
 `FontFaceRobustnessTests.cs` within the `DemaConsulting.Fonts.Tests` project; the identity tests reach the internal
 sources through `InternalsVisibleTo` to prove that a comparison computes no checksum when it does not need one.
 
@@ -336,7 +336,8 @@ a collection accepts a face and its alias and refuses two different fonts with o
 `FontFace_WithStyle_Override_IsHonoredByFindAndFindInFamily`,
 `FontFace_WithStyle_InCollection_UsesTheOverrideForUniqueness`
 
-Assert that the restyled face has the given flags and the family, original family, subfamily name, weight, file name,
+Assert that the restyled face has the given flags and the family, original family, subfamily name, weight class, file
+name,
 checksum, bytes, and coverage of the original; that the same style returns the same face and that the index and the path
 of a collection file are kept; that the order of `WithFamily` and `WithStyle` does not matter; that a collection and
 `SystemFontCatalog.FindInFamily` find a face by the overridden style (two regular files restyled as bold and italic are
@@ -344,6 +345,56 @@ found for those styles and not for regular); and that the uniqueness rule of a c
 file in two styles is accepted, two files restyled into one style are refused). The resolver and the chain use the same
 flags and are verified by `FontResolver_Resolve_AdditionalFacesWithStyleOverride_AreMatchedByTheOverride` and
 `FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride`.
+
+**Tests**: `FontFace_WithStyle_Weight_ReturnsTheSameFontWithTheGivenWeight`,
+`FontFace_WithStyle_BoldFlag_ChangesTheWeightOnlyWhenTheFlagDiffers`,
+`FontFace_WithStyle_SameWeightAndItalic_ReturnsTheSameFace`
+
+Assert (in `FontFaceWeightTests.cs`) that `WithStyle(weight, italic)` gives a face with that weight and italic flag over
+the same data, keeping the family, the original family, the checksum, and the data identity, and equal to another face
+made the same way; that `WithStyle(bold, italic)` gives the weight 700 or 400 only when the flag differs from the face
+and keeps a Light (300) or an ExtraBold (800) face when the flag agrees; and that the same weight and italic flag return
+the same face object while another weight (301) or italic flag returns another.
+
+#### Fonts-FontFace-Weight: Weight
+
+**Tests**: `FontFace_Weight_EmbeddedFaceWithBoldFlag_IsSevenHundredOrFourHundred`,
+`FontFace_Weight_EmbeddedFaceWithWeight_IsTheDeclaredWeightAndBoldFollowsIt`
+
+Assert that the embedded constructor with a bold flag declares the weight 700 or 400, and that the constructor with a
+weight reports the declared weight for 1, 300, 400, 500, 599, 600, 700, 800, and 1000 with `IsBold` exactly at 600 and
+above, for a face whose resource is not a font (so that the weight is known without reading the font).
+
+**Tests**: `FontFace_Weight_FileAndBytesFaces_FollowTheWeightClassOfTheFont`,
+`FontFace_Weight_BoldFontWithLightClass_IsRaisedToSevenHundred`,
+`FontFace_Weight_WithStyleOverride_KeepsTheWeightClassOfTheFont`
+
+Build synthetic fonts whose `usWeightClass` is 300, 450, 700, and 800 (and one whose bold bit is set with the class 300)
+and assert that the face from bytes and from a file reports the class as `Weight`, that the bold-flagged font with a
+light class is 700 while its `WeightClass` stays 300, and that `WithStyle` changes `Weight` and never `WeightClass` or
+the subfamily name.
+
+**Test**: `FontFace_Weight_BundledFaces_EqualTheWeightClassOfTheFont`
+
+For every face of the five font packages asserts that the declared weight equals the weight class that the font itself
+declares and that `IsBold` is `Weight >= 600`, so that a declared weight can be trusted without reading the font.
+
+#### Fonts-FontFace-Identity: Weight
+
+**Test**: `FontFace_Equals_Weight_IsPartOfTheIdentity`
+
+Asserts that two faces over one resource with the same weight are equal with the same hash code, that another weight is
+not equal (300 and 400, 400 and 700, and a `WithStyle` copy), and that the constructor with the bold flag equals the
+constructor with the weight 700.
+
+#### Fonts-FontFace-Validation: Weight
+
+**Tests**: `FontFace_Weight_OutOfRange_ThrowsArgumentOutOfRangeException`,
+`FontFace_Constructor_WeightOverloadNullAndEmptyArguments_Throw`
+
+Assert that the embedded constructor and `WithStyle` refuse the weights 0, 1001, and a negative weight with
+`ArgumentOutOfRangeException` and accept 1 and 1000, and that the constructor with a weight validates the other
+arguments as the constructor with the bold flag does.
 
 #### Fonts-FontFace-Coverage: Character Map
 

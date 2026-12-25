@@ -12,12 +12,12 @@ The core library describes font faces and collections of them. It contains no fo
 library to describe and expose them. Applications use the same `FontFace` type for fonts of their own (a font file on
 disk or the bytes of one). The system consists of two units and two subsystems:
 
-- **FontFace Unit**: one font face, embedded, from a file, or from bytes: family, style flags, file name, SPDX license
-  identifier, the header metadata of the font (subfamily, weight class, fixed pitch, serif, embedding permission),
-  the question "does this face have a glyph for this character", and read-only access to the font file with its length
-  and SHA-256 checksum
-- **FontCollection Unit**: a named, immutable set of faces that finds a face by family and style and carries the license
-  text and the provenance document
+- **FontFace Unit**: one font face, embedded, from a file, or from bytes: family, weight and style flags, file name,
+  SPDX license identifier, the header metadata of the font (subfamily, weight class, fixed pitch, serif, embedding
+  permission), the question "does this face have a glyph for this character", and read-only access to the font file with
+  its length and SHA-256 checksum
+- **FontCollection Unit**: a named, immutable set of faces that finds a face by family and style or weight and carries
+  the license text and the provenance document
 - **SfntReading Subsystem** (internal): the reader of font files. It finds the tables of a TrueType or OpenType file and
   of every face of a TrueType Collection and reads the descriptive metadata and the character coverage of a face from
   them. It is the only code that knows the binary layout of a font file, and it treats every file as untrusted input:
@@ -26,12 +26,13 @@ disk or the bytes of one). The system consists of two units and two subsystems:
   `FontScanLimits`) finds the fonts in directory trees that the caller names, in a deterministic order, within bounds,
   tolerant of every failure and safe against links, and `SystemFontCatalog` is the **opt-in** discovery of the fonts
   that are installed on the operating system (nothing reads them until the caller asks) with the matching of a family
-  name and style, optionally only among faces whose license allows embedding. Everything found is a `FontFace`
+  name and style or weight (the matching of CSS Fonts Level 4), optionally only among faces whose license allows
+  embedding. Everything found is a `FontFace`
 - **FontSelection Subsystem**: the choice of fonts. `GenericFontFamilies` reads a CSS font-family list and classifies
   the generic keywords, `FontFallbackChain` assembles the fonts that a program ships into one deterministic chain
   (Liberation, Noto Sans, Noto Sans Math, Noto Sans Symbols, Noto Sans Symbols 2, Noto Emoji), `GlyphFallback` finds the
-  face that draws a character that the chosen face lacks, and `FontResolver` resolves a family list and the bold and
-  italic flags to a face. It selects faces and shapes no text
+  face that draws a character that the chosen face lacks, and `FontResolver` resolves a family list and a weight (or the
+  bold flag) and the italic flag to a face. It selects faces and shapes no text
 
 `FontCollection` uses `FontFace` (it holds faces and reads its own text resources through the same resource-opening
 code); `FontFace` uses the SfntReading subsystem to read the header of a font; the FontDiscovery subsystem uses
@@ -86,8 +87,11 @@ The system exposes the following public API, in the namespace `DemaConsulting.Fo
 applications:
 
 - **FontFace(Assembly assembly, string resourceName, string family, bool isBold, bool isItalic, string fileName, string
-  license)**: Constructor; describes a font file embedded as a manifest resource of `assembly`. Throws
-  `ArgumentNullException` for a null argument and `ArgumentException` for an empty string.
+  license)**, **FontFace(Assembly assembly, string resourceName, string family, int weight, bool isItalic, string
+  fileName, string license)**: Constructors; describe a font file embedded as a manifest resource of `assembly`, with a
+  bold flag (the weight 700, or 400) or with a weight from 1 to 1000. Throw
+  `ArgumentNullException` for a null argument, `ArgumentException` for an empty string, and
+  `ArgumentOutOfRangeException` for a weight outside 1 to 1000.
 - **FontFace.FromFile(string path, int faceIndex = 0)**, **FontFace.FromBytes(byte[] data, string name, int faceIndex =
   0)**: Describe one face of a font file on disk or of the bytes of a font file; the header is read at once; the bytes
   are copied. Malformed font data (also a face index that is not a face of the data) is `InvalidDataException`; a bad
@@ -95,13 +99,16 @@ applications:
   pass through for a file that cannot be read.
 - **FontFace.ReadFaces(string path)**, **FontFace.ReadFaces(byte[] data, string name)**: Every readable face of a font
   file or collection (at most 1024), each addressed by `FaceIndex`
-- **FontFace.Family, IsBold, IsItalic, FileName, License**: Read-only description of the face (`License` is
+- **FontFace.Family, Weight, IsBold, IsItalic, FileName, License**: Read-only description of the face (`Weight` is the
+  effective weight from 1 to 1000, and `IsBold` is `Weight >= 600`; `License` is
   `NOASSERTION` for a font from a file or from bytes)
-- **FontFace.OriginalFamily**, **FontFace.WithFamily(string family)**, **FontFace.WithStyle(bool bold, bool italic)**:
+- **FontFace.OriginalFamily**, **FontFace.WithFamily(string family)**, **FontFace.WithStyle(bool bold, bool italic)**,
+  **FontFace.WithStyle(int weight, bool italic)**:
   The family name that the face was created with; the same font data under another family name, or in another bold and
-  italic style, by which selection finds it (the two calls commute and read nothing)
+  italic style or weight, by which selection finds it (the calls commute and read nothing)
 - **FontFace.Equals**, **GetHashCode**, **IEquatable\<FontFace\>**: Equal for the same face index, family (ignoring
-  case), style, and font data; the hash code uses the face index, the family, and the style only
+  case), weight, italic flag, and font data; the hash code uses the face index, the family, the weight, and the italic
+  flag only
 - **FontFace.FaceIndex, FilePath**: The index of the face in its font file; the absolute path of its file (null for an
   embedded face and for a face from bytes)
 - **FontFace.SubfamilyName, WeightClass, IsFixedPitch, IsSerif, FsType, IsEmbeddable**: The header metadata of the font
@@ -119,10 +126,13 @@ applications:
 - **SystemFontCatalog.Faces**: The faces of the fonts that are installed on the operating system; the first read scans
   the well-known font directories, once per process (this is the opt-in)
 - **SystemFontCatalog.FindBestMatch(string? familyNameHint, bool bold, bool italic, bool serif, bool fixedPitch, bool
-  embeddableOnly = false)**: The face of the family in the closest style, else of the first present generic family;
-  `null` when there is none
+  embeddableOnly = false)**, **FindBestMatch(string? familyNameHint, int weight, bool italic, bool serif, bool
+  fixedPitch, bool embeddableOnly = false)**: The face of the family in the closest style (or the nearest weight), else
+  of the first present generic family; `null` when there is none
 - **SystemFontCatalog.FindInFamily(IReadOnlyList\<FontFace\> faces, string family, bool bold, bool italic, bool
-  embeddableOnly = false)**: The face of exactly that family (ignoring case) in the closest style, or `null`
+  embeddableOnly = false)**, **FindInFamily(IReadOnlyList\<FontFace\> faces, string family, int weight, bool italic,
+  bool embeddableOnly = false)**: The face of exactly that family (ignoring case) in the closest style, by the matching
+  of CSS Fonts Level 4 (the italic state first, then the nearest weight), or `null`
 - **GenericFontFamilies.SplitFamilyList(string? cssFontFamily)**, **GenericFontFamilies.TryClassify(string? familyName,
   bool includeCommonAliases, out bool serif, out bool fixedPitch)**: The names of a CSS font-family list (quotes and
   backslash escapes decoded) and the design that a generic keyword or common alias stands for; no input throws
@@ -135,10 +145,12 @@ applications:
   the description of a chain
 - **FontFallbackChain.Append(IEnumerable\<FontFace\>)**, **Prepend(IEnumerable\<FontFace\>)**: A new chain with the
   faces of a caller (one stage for each family) after or before the stages
-- **FontFallbackChain.FindDefault(bool serif, bool fixedPitch, bool bold, bool italic)**, **GetCandidates(FontFace
-  primary)**, **GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)**: The default face of the first
-  stage; the best face of each stage for the design and style of a face, or of a font that is only described by its
-  design and style flags
+- **FontFallbackChain.FindDefault(bool serif, bool fixedPitch, bool bold, bool italic)**, **FindDefault(bool serif, bool
+  fixedPitch, int weight, bool italic)**, **GetCandidates(FontFace
+  primary)**, **GetCandidates(bool serif, bool fixedPitch, bool bold, bool italic)**, **GetCandidates(bool serif, bool
+  fixedPitch, int weight, bool italic)**: The default face of the first
+  stage; the best face of each stage for the design, weight, and style of a face, or of a font that is only described
+  by its design and style flags or weight
 - **GlyphFallback.NeedsGlyph(int)**, **IsIgnorable(int)**: Whether a code point is expected to have a visible glyph;
   whether it is invisible and zero width
 - **GlyphFallback.Resolve(FontFace primary, int codePoint, FontFallbackChain chain)**: A `GlyphResolution` (the face and
@@ -147,8 +159,9 @@ applications:
   text, FontFallbackChain chain)**: The `GlyphRun` list (`Face`, `Start`, `Length`, `IsCovered`) of runs that each have
   one face
 - **FontResolver(FontFallbackChain bundled, FontResolverOptions? options = null, CancellationToken cancellationToken =
-  default)**, **Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)**: A `ResolvedFont` (face,
-  family, `FontSource`, style) for a family list; never fails
+  default)**, **Resolve(string? cssFamilyList, bool bold, bool italic, out string? failure)**, **Resolve(string?
+  cssFamilyList, int weight, bool italic, out string? failure)**: A `ResolvedFont` (face, family, `FontSource`, style,
+  and the `Weight` of the face) for a family list; never fails for the text, and refuses a weight outside 1 to 1000
 - **FontResolverOptions**: `AdditionalFaces` (the named faces of the caller, such as a theme font: found by family name
   and style, never the default, not filtered by `EmbeddableOnly`), `AdditionalDirectories`, `UseSystemFonts` (the
   opt-in, false by default), `MapCommonAliasesToBundled`, `ScanLimits`, `EmbeddableOnly`, `MaxCachedRequests` (the
@@ -161,10 +174,11 @@ applications:
 - **FontFace.ReadAllBytes()**: The font file as a new byte array
 - **FontCollection(string name, IEnumerable\<FontFace\> faces, Assembly assembly, string licenseResourceName, string
   provenanceResourceName)**: Constructor; rejects null arguments, empty strings, an empty or null-containing face list,
-  and two faces of the same family and style
+  and two faces of the same family, weight, and italic flag
 - **FontCollection.Name, Faces**: The display name and the faces in their supplied order
-- **FontCollection.Find(string family, bool bold, bool italic)**: The face with the family (ignoring case) and exact
-  style, or `null`
+- **FontCollection.Find(string family, bool bold, bool italic)**, **Find(string family, int weight, bool italic)**: The
+  face with the family (ignoring case) and exact style flags (the nearest to 700 or 400 when several faces have them),
+  or the exact weight, or `null`
 - **FontCollection.LicenseText, Provenance**: The text of the embedded license and provenance resources
 
 | Interface | Direction | Format | Constraints |
@@ -177,17 +191,17 @@ applications:
 | `FontFace.Length`, `FontFace.Sha256` | Outbound | `long`, lowercase hex `string` | Resource or file must exist |
 | `FontFace.SubfamilyName`, ... | Outbound | `string`, `int`, `bool`, `bool?` | Embedded face: a font |
 | `FontFace.Covers(...)` | Inbound/Outbound | `int` / `bool` | Any value; never throws |
-| `FontFace.WithFamily`, `WithStyle` | Inbound/Outbound | Name, flags / `FontFace` | Name: not null or blank |
+| `FontFace.WithFamily`, `WithStyle` | Inbound/Outbound | Name, style / `FontFace` | Name not blank; weight 1-1000 |
 | `FontFace.Equals`, `GetHashCode` | Outbound | `bool`, `int` | A file is never read; the hash reads no data |
 | `FontDirectoryScanner.Scan(...)` | Inbound/Outbound | Directories / faces | Roots in order; never fails on content |
 | `SystemFontCatalog.Faces` | Outbound | `IReadOnlyList<FontFace>` | Opt-in; scanned once per process |
 | `SystemFontCatalog.Find...` | Inbound/Outbound | Hint / `FontFace` or `null` | Two tiers; no bundled fonts |
 | `FontFallbackChain` factories | In and out | Collections or faces / chain | Fixed order; immutable |
 | `GlyphFallback.Resolve`, `FindMissing`, `SplitRuns` | In and out | Face, character or text, chain | No input throws |
-| `FontResolver.Resolve` | In and out | Family list, style / `ResolvedFont` | Never fails |
+| `FontResolver.Resolve` | In and out | Family list, flag or weight / `ResolvedFont` | Never fails; weight 1-1000 |
 | `GenericFontFamilies` split | In and out | CSS text / names | Any text |
-| `FontCollection(...)` | Inbound | Constructor call | At least one face; no duplicate family and style |
-| `FontCollection.Find(...)` | Inbound/Outbound | Method call / `FontFace` or `null` | Family non-null, non-empty |
+| `FontCollection(...)` | Inbound | Constructor call | At least one face; no duplicate weight and style |
+| `FontCollection.Find(...)` | Inbound/Outbound | Method call / `FontFace` or `null` | Family non-empty; weight 1-1000 |
 | `FontCollection.LicenseText`, `Provenance` | Outbound | UTF-8 `string` | Resource must exist |
 
 ## Dependencies
@@ -212,7 +226,7 @@ measures (IEC 62304 §5.3.3).
 1. **Input**: A font package passes the assembly, the resource name, and the description of each font to `FontFace`,
    then the faces and the names of the license and provenance resources to `FontCollection`
 2. **Validation**: Both constructors reject null arguments and empty strings; `FontCollection` also rejects an empty
-   face list, a null face, and two faces of the same family and style
+   face list, a null face, and two faces of the same family, weight, and italic flag
 3. **Storage**: The arguments are stored; no resource is read
 
 **Data path:**
@@ -225,8 +239,8 @@ measures (IEC 62304 §5.3.3).
    decoded as UTF-8 once and cached
 4. **Output**: A new read-only stream or byte array per request; the cached values otherwise
 
-**Find path:** `Find` compares the family (ignoring case) and both style flags with each face and returns the match or
-`null`; it never synthesizes or substitutes a face.
+**Find path:** `Find` compares the family (ignoring case) and the weight and italic flag (or both style flags) with each
+face and returns the match or `null`; it never synthesizes or substitutes a face.
 
 **Font file reading path (internal):** font bytes (or a stream) enter the SfntReading subsystem, which validates the
 table directory against the length of the data, then reads only the tables that it needs (names, style, coverage); the
@@ -280,9 +294,10 @@ does this for a whole text and groups the characters into runs of one face. No s
   the runtime through APIs that exist on .NET Standard 2.0 (`CharUnicodeInfo`, not `System.Text.Rune`), so that every
   supported runtime gives the same result (see the GlyphFallback design)
 - **Face identity is a value**: two `FontFace` objects are equal (`Equals` and `GetHashCode`) when they have the same
-  face index, family (ignoring case), bold and italic flags, and font data (the same embedded resource, the same file,
+  face index, family (ignoring case), weight, italic flag, and font data (the same embedded resource, the same file,
   or bytes with the same content); a file and bytes of equal content are different faces, because a file is never read
-  to decide it (see the FontFace design). The hash code uses the face index, the family, and the style only. The
+  to decide it (see the FontFace design). The hash code uses the face index, the family, the weight, and the italic flag
+  only. The
   fallback chain compares the font data alone to leave the chosen face (and its copies under another family or style)
   out of its own candidates (`Fonts-Core-FallbackChainSelf`), and a consumer uses the value to cache what it builds from
   a face (`Fonts-Core-FaceIdentity`)

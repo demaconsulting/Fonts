@@ -94,9 +94,10 @@ sections:
 
               - id: Fonts-FontResolver-Style
                 title: >-
-                  The FontResolver unit shall choose, within a family, the face whose bold and italic flags differ least
-                  from the request, the first found winning a tie, shall report the style of the face that it chose, and
-                  shall return an equal result for the same request.
+                  The FontResolver unit shall choose, within a family, the face whose italic state and weight are
+                  nearest to a request made with a bold flag (the weight 700, and 400 without the flag) and an italic
+                  flag, the first found winning a tie, shall report the style of the face that it chose, and shall
+                  return an equal result for the same request.
                 justification: |
                   A family rarely has every style; the closest face is the best that can be done without synthesizing
                   one, and the consumer needs to know what it got to decide whether to synthesize.
@@ -104,6 +105,28 @@ sections:
                   - FontResolver_Resolve_BoldAndItalic_SelectTheStyleVariant
                   - FontResolver_Resolve_FamilyOfALaterStage_IsFoundInTheChainWithItsActualStyle
                   - ResolvedFont_Equality_ComparesAllMembers
+
+              - id: Fonts-FontResolver-Weight
+                title: >-
+                  The FontResolver unit shall accept a weight from 1 to 1000 in place of the bold flag and choose,
+                  within the family that it found, in every source (the additional faces, the directories, the installed
+                  fonts, and the chain) and for a generic keyword or an alias, the face whose italic state and weight
+                  are nearest to the request in the order of the font matching of CSS Fonts Level 4, shall report the
+                  weight of the face that it chose as the weight of the result, shall answer a request with a bold flag
+                  exactly as the request with the weight 700 (400 without the flag), including in the memory of answered
+                  requests, and shall refuse a weight outside 1 to 1000 with ArgumentOutOfRangeException.
+                justification: |
+                  A style sheet asks for a font weight (300, 600, 800), and a document with a theme font family of
+                  several
+                  weights must get the weight that the CSS algorithm picks, reported so that the consumer can tell what
+                  it was given; the callers written for the bold flag keep their results, and the same request must not
+                  take two places in the cache.
+                tests:
+                  - FontResolver_Resolve_Weight_ChoosesTheNearestWeightOfTheFamily
+                  - FontResolver_Resolve_Weight_ReportsTheWeightOfTheChosenFace
+                  - FontResolver_Resolve_WeightAndBoldFlag_GiveTheSameResultsForSingleWeightFamilies
+                  - FontResolver_Resolve_BoldFlagAndEquivalentWeight_ShareOneCacheEntry
+                  - FontResolver_Resolve_InvalidWeight_ThrowsArgumentOutOfRangeException
 
               - id: Fonts-FontResolver-Options
                 title: >-

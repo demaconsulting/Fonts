@@ -79,17 +79,41 @@ sections:
           - id: Fonts-FontFace-Validation
             title: >-
               The FontFace class shall reject a null argument of the constructor and of the factory methods with
-              ArgumentNullException, an empty string argument with ArgumentException, and a negative face index with
-              ArgumentOutOfRangeException.
+              ArgumentNullException, an empty string argument with ArgumentException, a negative face index with
+              ArgumentOutOfRangeException, and a weight below 1 or above 1000, given to a constructor or to WithStyle,
+              with ArgumentOutOfRangeException.
             justification: |
               A face with a missing family, file name, license, or resource name could never work, and a data array or
               file path that is missing cannot be read; refusing them at the call reports the mistake where it was made.
+              The weight scale of the OpenType specification is 1 to 1000, and a weight outside it names no face.
             tests:
               - FontFace_Constructor_NullArguments_ThrowsArgumentNullException
               - FontFace_Constructor_EmptyStrings_ThrowsArgumentException
               - FontFace_FromBytes_InvalidArguments_ThrowArgumentExceptions
               - FontFace_ReadFaces_BytesInvalidArguments_ThrowArgumentExceptions
               - FontFace_FromFile_InvalidArguments_ThrowArgumentExceptions
+              - FontFace_Weight_OutOfRange_ThrowsArgumentOutOfRangeException
+
+          - id: Fonts-FontFace-Weight
+            title: >-
+              The FontFace class shall report the weight of a face as a number from 1 to 1000 (400 regular, 700 bold),
+              which is the weight that the creator of an embedded face declared (700 for a bold flag, 400 for none, or
+              the weight that was given) and, for a face from a file or from bytes, the weight class of the font, raised
+              to 700 when the font is bold with a lighter class; shall report the face as bold exactly when the weight
+              is 600 or more; and shall report the weight class that the font itself declares unchanged by any style
+              override.
+            justification: |
+              A family can have more than the regular and the bold weight (Light 300, ExtraBold 800), and a consumer
+              that selects a font by the weight of a style sheet needs the weight of every face; the bold flag stays as
+              the summary that the existing callers use. The weight class of the font is font data and keeps telling
+              what the file declares.
+            tests:
+              - FontFace_Weight_EmbeddedFaceWithBoldFlag_IsSevenHundredOrFourHundred
+              - FontFace_Weight_EmbeddedFaceWithWeight_IsTheDeclaredWeightAndBoldFollowsIt
+              - FontFace_Weight_FileAndBytesFaces_FollowTheWeightClassOfTheFont
+              - FontFace_Weight_BoldFontWithLightClass_IsRaisedToSevenHundred
+              - FontFace_Weight_BundledFaces_EqualTheWeightClassOfTheFont
+              - FontFace_Weight_WithStyleOverride_KeepsTheWeightClassOfTheFont
 
           - id: Fonts-FontFace-FromBytes
             title: >-
@@ -229,17 +253,18 @@ sections:
           - id: Fonts-FontFace-Identity
             title: >-
               The FontFace class shall be equal to another face (Equals, GetHashCode, IEquatable) when both have the
-              same face index, the same family (ignoring case), the same bold and italic flags, and the same font data:
+              same face index, the same family (ignoring case), the same weight and italic flag, and the same font data:
               the same embedded resource of the same assembly, the same file (the same absolute path, compared ignoring
               case on Windows and macOS), or bytes of the same length and the same SHA-256 checksum, whichever array
-              they came from; shall not be equal for another face index, family, style, resource, file, or content, nor
-              for a face from a file and a face from bytes; and shall give a hash code of the face index, the family
-              (ignoring case), and the style that equal faces share.
+              they came from; shall not be equal for another face index, family, weight, italic flag, resource, file, or
+              content, nor for a face from a file and a face from bytes; and shall give a hash code of the face index,
+              the family (ignoring case), the weight, and the italic flag that equal faces share.
             justification: |
               A consumer caches the objects of its renderer by face, and two copies of equal bytes under the same family
               and style are one face. A file is never read to decide the sameness (it can change, and a comparison must
               be cheap), so a file and bytes of equal content are different faces; the hash code never reads a file or
-              computes a checksum. The family and the style take part because they are what selection sees.
+              computes a checksum. The family, the weight, and the italic flag take part because they are what
+              selection sees.
             tests:
               - FontFace_Equals_ByObjectResourceFileMemberAndContent_IdentifiesTheSameFontFace
               - FontFace_Equals_BytesWithSameContent_AreEqualWithSameHash
@@ -248,6 +273,7 @@ sections:
               - FontFace_Equals_EmbeddedFaces_AreEqualByResource
               - FontFace_Equals_FamilyDifferingInCase_IsEqualWithSameHash
               - FontFace_Equals_Style_IsPartOfTheIdentity
+              - FontFace_Equals_Weight_IsPartOfTheIdentity
               - FontFace_Equals_PathsDifferingInCase_FollowThePlatformRule
               - FontFace_Equals_Resources_AreEqualByAssemblyAndName
               - FontFace_Equals_AsDictionaryAndHashSetKey_FindsTheSameFace
@@ -289,20 +315,25 @@ sections:
 
           - id: Fonts-FontFace-StyleOverride
             title: >-
-              The FontFace class shall return, from WithStyle, a face over the same font data with the bold and italic
-              flags that the caller gave and every other property unchanged, shall combine with WithFamily in either
-              order with the same result, and shall make every selection (the find in a collection, the match in a
-              family, the resolver, and the choice of a stage of a fallback chain for the style of a primary face) use
-              the overridden flags.
+              The FontFace class shall return, from WithStyle given bold and italic flags or given a weight and an
+              italic flag, a face over the same font data with that style and every other property unchanged (a bold
+              flag that differs from the face gives the weight 700 or 400 and a flag that agrees keeps the weight), the
+              same face when the style is already that of the face, shall combine with WithFamily in either order with
+              the same result, and shall make every selection (the find in a collection, the match in a family, the
+              resolver, and the choice of a stage of a fallback chain for the style of a primary face) use the
+              overridden weight and flags.
             justification: |
-              A theme assigns the style of a font by the slot (regular, bold, italic, bold italic) in which the file is
-              listed, whatever the font file declares; the override lets the caller say so without altering the font and
-              without reading it again.
+              A theme assigns the style of a font by the slot (regular, bold, italic, bold italic, or a light or black
+              weight) in which the file is listed, whatever the font file declares; the override lets the caller say so
+              without altering the font and without reading it again.
             tests:
               - FontFace_WithStyle_Flags_ReturnTheSameFontInTheGivenStyle
               - FontFace_WithStyle_SameStyleOrFileFace_ReturnsTheSameFaceOrKeepsTheDescription
               - FontFace_WithFamilyAndWithStyle_EitherOrder_GiveTheSameFace
               - FontFace_WithStyle_Override_IsHonoredByFindAndFindInFamily
               - FontFace_WithStyle_InCollection_UsesTheOverrideForUniqueness
+              - FontFace_WithStyle_Weight_ReturnsTheSameFontWithTheGivenWeight
+              - FontFace_WithStyle_BoldFlag_ChangesTheWeightOnlyWhenTheFlagDiffers
+              - FontFace_WithStyle_SameWeightAndItalic_ReturnsTheSameFace
               - FontResolver_Resolve_AdditionalFacesWithStyleOverride_AreMatchedByTheOverride
               - FontFallbackChain_GetCandidates_PrimaryWithStyleOverride_IsMatchedByTheOverride

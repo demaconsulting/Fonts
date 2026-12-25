@@ -50,11 +50,11 @@ sections:
               - id: Fonts-FontFallbackChain-Candidates
                 title: >-
                   The FontFallbackChain unit shall offer for a face, from each stage, the one face whose design
-                  (monospace when fixed pitch, serif when the font says so, otherwise sans-serif) and then whose bold
-                  and italic flags (those of the face, including a style override) are closest to those of the face, the
-                  first of equals winning, shall leave out a stage whose choice is the face itself (the same face of the
-                  same font data, whatever its family name or style override), and shall give the same answer on every
-                  thread.
+                  (monospace when fixed pitch, serif when the font says so, otherwise sans-serif) and then whose italic
+                  state and weight (those of the face, including a style override) are closest to those of the face,
+                  the first of equals winning, shall leave out a stage whose choice is the face itself (the same face of
+                  the same font data, whatever its family name or style override), and shall give the same answer on
+                  every thread.
                 justification: |
                   The fallback glyph of a bold serif text must come from a bold serif face where the chain has one; and
                   asking the face that just failed again is wasted work and, for a face that is read twice or that has
@@ -79,3 +79,24 @@ sections:
                 tests:
                   - FontFallbackChain_GetCandidates_DesignAndStyle_EqualThoseOfAPrimaryFaceWithThoseTraits
                   - FontFallbackChain_GetCandidates_DesignAndStyle_StartWithTheDefaultFace
+
+              - id: Fonts-FontFallbackChain-Weight
+                title: >-
+                  The FontFallbackChain unit shall accept a weight from 1 to 1000 in place of the bold flag where it
+                  chooses a face by a design and a style (the default face of the first stage, and the candidates of
+                  each stage for a design, a weight, and an italic flag), choosing in a stage the face of the design
+                  (any face when the stage has none of it) whose italic state and weight are nearest to the request in
+                  the order of the font matching of CSS Fonts Level 4, offering for a face the stage faces that are
+                  nearest to the weight of that face, answering a request with a bold flag as the request with the
+                  weight 700 (400 without the flag), and refusing a weight outside 1 to 1000 with
+                  ArgumentOutOfRangeException.
+                justification: |
+                  A theme or a font with a light or a black weight asks for the fallback glyph in its own weight, and a
+                  stage with several weights of one family (Noto Sans Regular and Bold, Montserrat Light to ExtraBold)
+                  must give the face that matches that weight; the callers written for the bold flag must not change.
+                tests:
+                  - FontFallbackChain_FindDefault_Weight_ChoosesTheNearestWeightOfTheDesign
+                  - FontFallbackChain_GetCandidates_Weight_OffersTheNearestWeightOfEachStage
+                  - FontFallbackChain_GetCandidates_PrimaryFace_UsesTheWeightOfThePrimary
+                  - FontFallbackChain_BoldFlagCalls_EqualTheCallsWithTheWeights700And400
+                  - FontFallbackChain_Weight_OutOfRange_ThrowsArgumentOutOfRangeException

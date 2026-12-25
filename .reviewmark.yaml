@@ -124,6 +124,7 @@ reviews:
       - "test/DemaConsulting.Fonts.Tests/FontFaceTests.cs"                  # unit tests
       - "test/DemaConsulting.Fonts.Tests/FontFaceIdentityTests.cs"          # identity tests (Equals, GetHashCode)
       - "test/DemaConsulting.Fonts.Tests/FontFaceFamilyTests.cs"            # family and style override tests
+      - "test/DemaConsulting.Fonts.Tests/FontFaceWeightTests.cs"            # weight tests (Weight, WithStyle)
       - "test/DemaConsulting.Fonts.Tests/FontFaceDifferentialTests.cs"      # differential tests (independent reader)
       - "test/DemaConsulting.Fonts.Tests/FontFaceRobustnessTests.cs"        # seeded robustness tests
       - "test/DemaConsulting.Fonts.Tests/SfntReading/TtcVersionTests.cs"    # collection header version tests
@@ -294,6 +295,7 @@ reviews:
       - "docs/verification/fonts/font-discovery/system-font-catalog.md"     # unit verification
       - "src/DemaConsulting.Fonts/FontDiscovery/SystemFontCatalog.cs"       # unit source
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogTests.cs"  # unit tests
+      - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogWeightTests.cs"  # weight matching tests
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/SystemFontCatalogRealDiscoveryTests.cs"  # real file system tests
       - "test/DemaConsulting.Fonts.Tests/FontDiscovery/DiscoveryTestFonts.cs"  # synthetic fonts, temp directories
       - "test/DemaConsulting.Fonts.Tests/BundledFontData.cs"                # the bundled fonts as test data

@@ -104,6 +104,27 @@ The bold and italic requests select the style variant and the result reports it;
 result (the same object while the cache holds it); a family that lacks the style is used with the style it has, and the
 result says so; and the result record compares by all members.
 
+##### Fonts-FontResolver-Weight: The Weight Overload
+
+**Tests**: `FontResolver_Resolve_Weight_ChoosesTheNearestWeightOfTheFamily`,
+`FontResolver_Resolve_Weight_ReportsTheWeightOfTheChosenFace`,
+`FontResolver_Resolve_WeightAndBoldFlag_GiveTheSameResultsForSingleWeightFamilies`,
+`FontResolver_Resolve_BoldFlagAndEquivalentWeight_ShareOneCacheEntry`,
+`FontResolver_Resolve_InvalidWeight_ThrowsArgumentOutOfRangeException`
+
+A theme family of the weights 300, 400, 700, 800, and an italic 400 is resolved as additional faces, as installed faces
+(through the internal seam), and as a family appended to the chain, for the weights 300, 400, 500, 600, 900, and 100,
+with the weight that the matching order gives (500 gives 400, 600 gives 700, 900 gives 800, 100 gives 300), and for an
+italic request with the only italic face; a directory with fonts of the weight classes 300 and 800 gives the weight that
+the fonts declare (400 gives 300, 700 gives 800) with the source `AdditionalDirectory`; the keywords and an alias
+resolve to the weight of the chain (300 gives 400 and 900 gives 700 for Liberation); the result carries the weight and
+the bold flag of the face that was chosen (a request for 650 gives 700, bold) and no failure; for the keywords, an
+alias, a family of the chain, an unknown family, and the empty list, in the four combinations of bold and italic, the
+call with the bold flag and the call with the weight 700 or 400 give equal results and equal failure reasons; the call
+with `bold: true` and the call with 700 leave one entry in the request cache, `false` and 400 one more, and 300 and 301
+one each; and the weights 0, 1001, and -1 are refused with `ArgumentOutOfRangeException` before anything is cached (also
+with the cache disabled), while 1 and 1000 are accepted.
+
 ##### Fonts-FontResolver-Options: Opt-In, Embeddable Only, Arguments
 
 **Tests**: `FontResolver_Resolve_SystemFontsDisabled_NeverAsksForTheInstalledFaces`,
@@ -160,6 +181,7 @@ the cache holds exactly eight afterwards. A negative size (also `int.MinValue`) 
 - **`Fonts-FontResolver-NamedFaces`**: six tests above
 - **`Fonts-FontResolver-Cancellation`**: three tests above
 - **`Fonts-FontResolver-Style`**: three tests above
+- **`Fonts-FontResolver-Weight`**: five tests above
 - **`Fonts-FontResolver-Options`**: seven tests above
 - **`Fonts-FontResolver-Failure`**: one test above
 - **`Fonts-FontResolver-RequestCache`**: six tests above
