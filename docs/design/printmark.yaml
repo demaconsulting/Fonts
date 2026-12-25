@@ -33,6 +33,8 @@ parts:
       - fonts/font-selection/font-resolver.md
       - fonts-liberation.md
       - fonts-liberation/liberation-fonts.md
+      - fonts-montserrat.md
+      - fonts-montserrat/montserrat-fonts.md
       - fonts-noto-emoji.md
       - fonts-noto-emoji/noto-emoji-fonts.md
       - fonts-noto-math.md
@@ -43,6 +45,7 @@ parts:
       - fonts-noto-symbols/noto-symbols-fonts.md
       - ots.md
       - ots/liberation-fonts.md
+      - ots/montserrat.md
       - ots/noto-emoji.md
       - ots/noto-sans-math.md
       - ots/noto-sans.md

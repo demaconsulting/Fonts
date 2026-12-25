@@ -405,7 +405,8 @@ sections:
         justification: |
           A character that is drawn as the missing-glyph box without any diagnostic is a defect that the reader of a
           document cannot see coming. The real fonts decide which characters are covered, so the order of the chain
-          is verified against the character maps of the 20 shipped fonts.
+          is verified against the character maps of the 20 fonts of the standard chain (Montserrat is not a
+          standard family and is not part of the chain).
         children:
           - Fonts-FontSelection-GlyphFallback
           - Fonts-FontSelection-FallbackCandidates

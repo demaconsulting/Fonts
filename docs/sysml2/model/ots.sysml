@@ -52,4 +52,14 @@ package OtsDependencies {
             requirementFiles = ("docs/reqstream/ots/noto-emoji.yaml");
         }
     }
+
+    part def MontserratData {
+        doc /* Runtime OTS item: the Montserrat 7.222 Light, Regular, Bold, ExtraBold, Italic, and Bold Italic fonts (6 TrueType faces, the unmodified static files of the upstream tag, SIL Open Font License 1.1), embedded in DemaConsulting.Fonts.Montserrat. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/montserrat.md");
+            verificationFiles = ("docs/verification/ots/montserrat.md");
+            requirementFiles = ("docs/reqstream/ots/montserrat.yaml");
+        }
+    }
 }

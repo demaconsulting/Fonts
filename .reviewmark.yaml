@@ -465,6 +465,67 @@ reviews:
       - "src/DemaConsulting.Fonts.Liberation/NamespaceDoc.cs"               # namespace documentation (ApiMark)
       - "test/DemaConsulting.Fonts.Liberation.Tests/LiberationFontsTests.cs"  # unit tests
 
+  # FontsMontserrat-Architecture Review (one per system): the Montserrat font package
+  - id: FontsMontserrat-Architecture
+    title: Review that FontsMontserrat Architecture Satisfies Requirements
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "README.md"
+      - "docs/user_guide/**/*.md"
+    paths:
+      - "docs/reqstream/fonts-montserrat.yaml"                              # system requirements
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-montserrat.md"                                   # system design
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-montserrat.md"                             # system verification
+      - "test/DemaConsulting.Fonts.Montserrat.Tests/FontsMontserratTests.cs"  # integration tests
+
+  # FontsMontserrat-Design Review (one per system)
+  - id: FontsMontserrat-Design
+    title: Review that FontsMontserrat Design is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-montserrat.yaml"
+    paths:
+      - "docs/design/introduction.md"                                       # design introduction
+      - "docs/design/fonts-montserrat.md"                                   # system design
+      - "docs/design/fonts-montserrat/**/*.md"                              # all system design documents
+      - "docs/design/ots.md"                                                # OTS overview
+
+  # FontsMontserrat-Verification Review (one per system)
+  - id: FontsMontserrat-Verification
+    title: Review that FontsMontserrat Verification is Consistent and Complete
+    context:
+      - "docs/reqstream/fonts-montserrat.yaml"
+    paths:
+      - "docs/verification/introduction.md"                                 # verification introduction
+      - "docs/verification/fonts-montserrat.md"                             # system verification
+      - "docs/verification/fonts-montserrat/**/*.md"                        # all verification documents
+      - "docs/verification/ots.md"                                          # OTS overview
+
+  # FontsMontserrat-AllRequirements Review (one per system)
+  - id: FontsMontserrat-AllRequirements
+    title: Review that All FontsMontserrat Requirements are Complete
+    context:
+      - "docs/design/fonts-montserrat.md"
+      - "docs/reqstream/fonts-montserrat.yaml"
+    paths:
+      - "docs/reqstream/fonts-montserrat/**/*.yaml"                         # unit requirements
+
+  # FontsMontserrat-MontserratFonts Review (one per unit)
+  - id: FontsMontserrat-MontserratFonts
+    title: Review that FontsMontserrat MontserratFonts Implementation is Correct
+    context:
+      - "test/TestSupport/*.cs"                                             # shared test support (reader, probe)
+      - "docs/design/fonts-montserrat.md"
+      - "docs/reqstream/fonts-montserrat.yaml"
+    paths:
+      - "docs/reqstream/fonts-montserrat/montserrat-fonts.yaml"             # unit requirements
+      - "docs/design/fonts-montserrat/montserrat-fonts.md"                  # unit design
+      - "docs/verification/fonts-montserrat/montserrat-fonts.md"            # unit verification
+      - "src/DemaConsulting.Fonts.Montserrat/MontserratFonts.cs"            # unit source
+      - "src/DemaConsulting.Fonts.Montserrat/NamespaceDoc.cs"               # namespace documentation (ApiMark)
+      - "test/DemaConsulting.Fonts.Montserrat.Tests/MontserratFontsTests.cs"  # unit tests
+
   # FontsNotoEmoji-Architecture Review (one per system): the Noto Emoji font package
   - id: FontsNotoEmoji-Architecture
     title: Review that FontsNotoEmoji Architecture Satisfies Requirements
@@ -720,6 +781,17 @@ reviews:
       - "test/TestSupport/TrueTypeReader.cs"                        # minimal TrueType reader (shared test support)
       - "test/TestSupport/FontTestSupport.cs"                       # provenance parser and reader helper (shared)
       - "test/TestSupport/FirstAccessProbe.cs"                      # first-access concurrency probe (shared)
+
+  # OTS-Montserrat Review (one per OTS item): the runtime OTS font file
+  - id: OTS-Montserrat
+    title: Review that Montserrat Provides Required Functionality
+    context:
+      - "test/TestSupport/*.cs"                                     # shared test support (TrueType reader, helpers)
+    paths:
+      - "docs/reqstream/ots/montserrat.yaml"                        # OTS requirements
+      - "docs/design/ots/montserrat.md"                             # OTS integration design
+      - "docs/verification/ots/montserrat.md"                       # OTS verification
+      - "test/OtsSoftwareTests/MontserratTests.cs"                  # OTS integration tests
 
   # OTS-NotoEmoji Review (one per OTS item): the runtime OTS font file
   - id: OTS-NotoEmoji

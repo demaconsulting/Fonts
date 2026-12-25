@@ -16,7 +16,7 @@ The subsystem tests reside in `SfntReadingTests.cs` and `SfntReadingRobustnessTe
 `DemaConsulting.Fonts.Tests` project, in the folder `SfntReading/`.
 
 The robustness tests are property-style: they damage fonts in many deterministic ways and check one property of the
-whole subsystem, the exception contract, instead of one expected result. The 20 fonts of the five font packages are the
+whole subsystem, the exception contract, instead of one expected result. The 26 fonts of the six font packages are the
 seeds (real fonts are the best source of structurally rich input), so the test project references the font packages as a
 **source of test data only**; the code under test never depends on them, and the unit tests keep using synthetic fonts.
 Each test uses a fixed seed with a small hand-written generator (SplitMix64, so that the same damage is produced on
@@ -69,14 +69,14 @@ agree on which collections the format defines.
 `SfntReading_Robustness_DamagedCollections_FailOnlyWithInvalidData`,
 `SfntReading_Robustness_UndamagedBundledFonts_AreAcceptedAndReadersAgree`
 
-For each of the 20 bundled fonts: 60 cut lengths (twelve at structural boundaries: the offset table, the directory, the
+For each of the 26 bundled fonts: 60 cut lengths (twelve at structural boundaries: the offset table, the directory, the
 last byte; the rest seeded), 400 copies with one to three flipped bits (six in ten in the first 4 KB), 150 copies with
 the version, the table count, or the offset or length of one directory entry replaced by a value that tends to break
 bounds arithmetic (`0`, `0x7FFFFFFF`, `0xFFFFFFFF`, the file length plus or minus one, random), and 40 copies for each
 of the `name`, `cmap`, `OS/2`, `post`, `head`, and `maxp` tables with up to 16 bytes inside the table overwritten with
 random or extreme bytes. A synthetic collection of three faces is truncated, bit flipped, and overwritten in its header
 1500 times and every face (and a nonexistent fourth) is read. Every copy is read with the stream reader and with the
-in-memory readers. The last test asserts that the 20 undamaged fonts are accepted with a family name and that the two
+in-memory readers. The last test asserts that the 26 undamaged fonts are accepted with a family name and that the two
 paths agree on them.
 
 #### Fonts-SfntReading-HeaderRead: Count, Names, Style, And Coverage From A Stream

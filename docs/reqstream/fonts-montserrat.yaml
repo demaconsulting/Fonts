@@ -1,0 +1,229 @@
+---
+# Software System Requirements for FontsMontserrat (the Montserrat font package, DemaConsulting.Fonts.Montserrat)
+#
+# These requirements describe the externally visible behavior of the Montserrat font package from the perspective of its
+# consumers, without specifying implementation details. Each requirement states one criterion that a test or an
+# assertion on the package can check on its own.
+
+sections:
+  - title: FontsMontserrat Requirements
+    requirements:
+      - id: Fonts-Montserrat-Faces
+        title: >-
+          The package shall provide the Montserrat font in six faces, Light (weight 300), Regular (400), Bold (700),
+          ExtraBold (800), Italic (400, italic), and Bold Italic (700, italic), in this order in one collection.
+        tags: [system]
+        justification: |
+          Consumers such as PrintMark and CanvasNet select a face by family, weight, and style; the six faces are the
+          contract that lets them use the package as their only source of the Montserrat font for text in a light,
+          regular, bold, and extra bold weight, upright and italic.
+        children:
+          - Fonts-MontserratFonts-Faces
+          - Fonts-MontserratFonts-Style
+          - Fonts-MontserratFonts-FileNames
+        tests:
+          - FontsMontserrat_SystemIntegration_Collection_ExposesSixFaces
+
+      - id: Fonts-Montserrat-NamedFaces
+        title: The package shall expose each face as a named static member.
+        tags: [system]
+        justification: |
+          A named face gives consumers compile-time access without resource names; it must be the face of the
+          collection, so that both ways to reach the face give the same object.
+        children:
+          - Fonts-MontserratFonts-NamedFaces
+        tests:
+          - FontsMontserrat_SystemIntegration_NamedFaces_AreFacesOfTheCollection
+
+      - id: Fonts-Montserrat-Find
+        title: >-
+          The collection shall find a face by family (ignoring case) and weight and style, so that the Light and the
+          ExtraBold face are found by their weight, or by family and the bold and italic flags, which give the Bold and
+          the Regular face, and shall report that no face exists for a family or a weight that is not in the package.
+        tags: [system]
+        justification: |
+          Light and ExtraBold are not a Regular and Bold pair: a bold flag cannot name them, so consumers need the
+          weight to choose them, and they need to know exactly which faces exist, so that they never draw with a
+          substituted weight, style, or family.
+        children:
+          - Fonts-MontserratFonts-Find
+        tests:
+          - FontsMontserrat_SystemIntegration_FindWeight_ReturnsMatchingFace
+          - FontsMontserrat_SystemIntegration_Find_ReturnsMatchingFace
+
+      - id: Fonts-Montserrat-WeightSelection
+        title: >-
+          A font resolver or a fallback chain over the package shall choose the face of the requested weight and style
+          by family, and for a weight that the package does not have the face with the nearest weight (600 gives Bold,
+          500 gives Regular, 900 gives ExtraBold, and 200 gives Light).
+        tags: [system]
+        justification: |
+          Documents ask for weights such as 500 or 600 that the family does not have as a file; the package is only
+          usable for them if the selection in the core library finds the nearest face of the family.
+        children:
+          - Fonts-MontserratFonts-NearestWeight
+        tests:
+          - FontsMontserrat_SystemIntegration_Resolver_ResolvesFamilyByWeightAndStyle
+          - FontsMontserrat_SystemIntegration_FallbackChain_FindDefaultFollowsWeight
+
+      - id: Fonts-Montserrat-FontData
+        title: >-
+          The package shall provide the font file of every face, through the face, as a valid TrueType font with the
+          required tables and the family and weight of the face.
+        tags: [system]
+        justification: |
+          Consumers parse, measure, subset, and embed the font file; a face whose file were missing or not a valid
+          TrueType font of the promised family and weight would fail only when it is first drawn.
+        children:
+          - Fonts-MontserratFonts-Embedded
+        tests:
+          - FontsMontserrat_SystemIntegration_OpenFace_StreamsTrueTypeFontFile
+
+      - id: Fonts-Montserrat-Coverage
+        title: The package shall provide a glyph for each printable ASCII character (U+0020 to U+007E) in every face.
+        tags: [system]
+        justification: |
+          Ordinary text must print without missing glyphs; the printable ASCII range is the minimum that consumers rely
+          on from a text font, in each of the six faces.
+        children:
+          - Fonts-MontserratFonts-Coverage
+        tests:
+          - FontsMontserrat_SystemIntegration_Coverage_EveryFaceCoversPrintableAscii
+
+      - id: Fonts-Montserrat-Scripts
+        title: >-
+          The package shall provide a glyph in every face for each character of Latin-1 Supplement, Latin Extended-A,
+          the Vietnamese alphabet, and the basic Cyrillic letters (U+0400 to U+045F), and no glyph for the Greek letters
+          other than the four symbols U+0394, U+03A9, U+03BC, and U+03C0.
+        tags: [system]
+        justification: |
+          The package is chosen for text in Western and Central European languages, Vietnamese, and the Cyrillic
+          languages; consumers rely on exactly this set and, for Greek, must take the glyphs from another package.
+        children:
+          - Fonts-MontserratFonts-Scripts
+        tests:
+          - FontsMontserrat_SystemIntegration_Coverage_EveryFaceCoversLatinVietnameseAndCyrillic
+
+      - id: Fonts-Montserrat-Checksum
+        title: >-
+          The package shall provide the font files that the provenance document records: the SHA-256 checksum of the
+          embedded font file of every face shall equal the checksum recorded in the provenance document.
+        tags: [system]
+        justification: |
+          Consumers need to prove which files they redistribute; the recorded checksums identify the files that ship
+          and, because the files are the unmodified upstream files, they can be compared with the upstream repository.
+        children:
+          - Fonts-MontserratFonts-Checksum
+        tests:
+          - FontsMontserrat_SystemIntegration_Checksum_EveryFaceMatchesProvenanceChecksum
+          - FontsMontserrat_SystemIntegration_Provenance_ListsEveryFontFile
+
+      - id: Fonts-Montserrat-Static
+        title: >-
+          The font file of every face shall be a static font: it shall have none of the variation tables (fvar, gvar,
+          avar, and HVAR) and shall have the weight class of the face (300, 400, 700, or 800).
+        tags: [system]
+        justification: |
+          Consumers use each face as a static font of a known weight; a variable font that they cannot use as a
+          static face, or a file of another weight, would draw the wrong text.
+        children:
+          - Fonts-MontserratFonts-Static
+        tests:
+          - FontsMontserrat_SystemIntegration_Static_EveryFaceHasNoVariationTables
+
+      - id: Fonts-Montserrat-Origin
+        title: >-
+          The package shall disclose in the provenance document that the font files are the unmodified static files of
+          the upstream tag, with the project, the tag, the commit, and the source of every file.
+        tags: [system]
+        justification: |
+          The license and the consumers' audits need a truthful and verifiable statement of where the files come
+          from, so that everyone can download the files and compare them bit for bit.
+        children:
+          - Fonts-MontserratFonts-Origin
+        tests:
+          - FontsMontserrat_SystemIntegration_Origin_ProvenanceDisclosesUpstreamFiles
+
+      - id: Fonts-Montserrat-LicenseText
+        title: >-
+          The collection shall return the license text of the font, the SIL Open Font License 1.1 with the copyright
+          notice, exactly as the upstream project publishes it.
+        tags: [system]
+        justification: |
+          The SIL Open Font License requires the copyright notice and license text to accompany redistributed fonts,
+          and an altered text would not be the license that the font is published under.
+        children:
+          - Fonts-MontserratFonts-LicenseText
+        tests:
+          - FontsMontserrat_SystemIntegration_LicenseText_IsOpenFontLicense
+
+      - id: Fonts-Montserrat-Provenance
+        title: >-
+          The collection shall return the provenance document of the font, which names the source and the version and
+          records the SHA-256 checksum of every font file.
+        tags: [system]
+        justification: |
+          The provenance document makes the source of the fonts auditable and is the reference for the checksums that
+          identify the files that ship.
+        children:
+          - Fonts-MontserratFonts-Provenance
+        tests:
+          - FontsMontserrat_SystemIntegration_Provenance_ListsEveryFontFile
+
+      - id: Fonts-Montserrat-ThreadSafe
+        title: >-
+          The package shall be safe to use from several threads at once and shall give every thread the same face and
+          the same collection, also when several threads make the first use of the package at the same moment.
+        tags: [system]
+        justification: |
+          Fonts are shared, process-wide data used by concurrent rendering work; callers must not need their own
+          locking.
+        children:
+          - Fonts-MontserratFonts-Initialization
+        tests:
+          - FontsMontserrat_SystemIntegration_ConcurrentAccess_ReturnsConsistentResults
+          - FontsMontserrat_SystemIntegration_FirstAccess_ConcurrentThreadsSeeSameCollection
+
+      - id: Fonts-Montserrat-PackageEmbedded
+        title: The package shall embed the fonts in its single netstandard2.0 assembly.
+        tags: [system]
+        justification: |
+          Embedding the fonts once keeps the package small and independent of the target framework: three target
+          frameworks would multiply the size of the package by three.
+        tests:
+          - FontsMontserratPackage_NuGetPackageContents
+
+      - id: Fonts-Montserrat-PackageNoLooseFonts
+        title: The package shall contain no loose font file.
+        tags: [system]
+        justification: |
+          The fonts are read from the assembly; a second, loose copy would double the size of the package and could
+          differ from the embedded one.
+        tests:
+          - FontsMontserratPackage_NuGetPackageContents
+
+      - id: Fonts-Montserrat-PackageLicenseFiles
+        title: The package shall ship the license text and the provenance document as files under licenses/.
+        tags: [system]
+        justification: |
+          The license conditions are met by shipping the license text and the copyright notice with the fonts, and the
+          files can be read without loading the assembly.
+        tests:
+          - FontsMontserratPackage_NuGetPackageContents
+
+      - id: Fonts-Montserrat-PackageLicenseExpression
+        title: The package shall declare the license expression OFL-1.1-no-RFN.
+        tags: [system]
+        justification: |
+          Package managers and compliance tools read the declared license; the Montserrat license text states no
+          Reserved Font Name, so the precise SPDX identifier is OFL-1.1-no-RFN.
+        tests:
+          - FontsMontserratPackage_NuGetPackageContents
+
+      - id: Fonts-Montserrat-PackageDependency
+        title: The package shall depend on the core library DemaConsulting.Fonts of the same version.
+        tags: [system]
+        justification: |
+          The dependency on the core library of the same release keeps the font packages and the core API compatible.
+        tests:
+          - FontsMontserratPackage_NuGetPackageContents

@@ -38,6 +38,7 @@ sections:
               - "windows@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
               - "windows@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "windows@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+              - "windows@FontsMontserrat_SystemIntegration_Collection_ExposesSixFaces"
 
           - id: Fonts-Platform-Linux
             title: The libraries shall build and run on Linux platforms.
@@ -51,6 +52,7 @@ sections:
               - "ubuntu@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
               - "ubuntu@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "ubuntu@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+              - "ubuntu@FontsMontserrat_SystemIntegration_Collection_ExposesSixFaces"
 
           - id: Fonts-Platform-MacOS
             title: The libraries shall build and run on macOS platforms.
@@ -64,6 +66,7 @@ sections:
               - "macos@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
               - "macos@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "macos@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+              - "macos@FontsMontserrat_SystemIntegration_Collection_ExposesSixFaces"
 
           - id: Fonts-Platform-Net10
             title: The libraries shall support .NET 10 runtime.
@@ -78,6 +81,7 @@ sections:
               - "net10.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
               - "net10.0@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "net10.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+              - "net10.0@FontsMontserrat_SystemIntegration_Collection_ExposesSixFaces"
 
           - id: Fonts-Platform-Net11
             title: The libraries shall support .NET 11 runtime.
@@ -92,6 +96,7 @@ sections:
               - "net11.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
               - "net11.0@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "net11.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+              - "net11.0@FontsMontserrat_SystemIntegration_Collection_ExposesSixFaces"
 
           - id: Fonts-Platform-NetStd20
             title: The libraries shall support the .NET Standard 2.0 target framework.
@@ -109,3 +114,4 @@ sections:
               - "net481@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
               - "net481@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "net481@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
+              - "net481@FontsMontserrat_SystemIntegration_Collection_ExposesSixFaces"

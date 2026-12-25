@@ -1,7 +1,7 @@
 # Introduction
 
 This document provides the verification design for Fonts, DEMA Consulting's single source of bundled fonts for .NET
-libraries: one repository that builds a core library and five font packages, released together with one shared version.
+libraries: one repository that builds a core library and six font packages, released together with one shared version.
 
 ## Purpose
 
@@ -27,6 +27,8 @@ specifically:
   - **FontCollection (Unit)** — A set of faces with exact lookup, the license text, and the provenance
 - **FontsLiberation (System)** — The Liberation font package (package `DemaConsulting.Fonts.Liberation`)
   - **LiberationFonts (Unit)** — The static entry point exposing the 12 faces and their collection
+- **FontsMontserrat (System)** — The Montserrat font package (package `DemaConsulting.Fonts.Montserrat`)
+  - **MontserratFonts (Unit)** — The static entry point exposing the 6 faces and their collection
 - **FontsNotoEmoji (System)** — The Noto Emoji font package (package `DemaConsulting.Fonts.NotoEmoji`)
   - **NotoEmojiFonts (Unit)** — The static entry point exposing the face and its collection
 - **FontsNotoMath (System)** — The Noto Math font package (package `DemaConsulting.Fonts.NotoMath`)
@@ -39,6 +41,8 @@ specifically:
 The following runtime OTS items are also covered. They are the third-party font files that the packages embed and ship:
 
 - **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5
+- **Montserrat** — Montserrat, version 7.222 (Light, Regular, Bold, ExtraBold, Italic, and Bold Italic; the static files
+  of the upstream tag)
 - **Noto Emoji** — Noto Emoji, version 3.006 (the monochrome font)
 - **Noto Sans Math** — Noto Sans Math, version 3.000
 - **Noto Sans** — Noto Sans, version 2.015 (Regular, Bold, Italic, and Bold Italic; the static files of the upstream

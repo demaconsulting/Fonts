@@ -1,7 +1,7 @@
 # Introduction
 
 This document provides the detailed design for Fonts, DEMA Consulting's single source of bundled fonts for .NET
-libraries: one repository that builds a core library and five font packages, released together with one shared version.
+libraries: one repository that builds a core library and six font packages, released together with one shared version.
 
 ## Purpose
 
@@ -54,6 +54,9 @@ system is delivered as one NuGet package:
       options for system fonts and embeddable faces
 - **FontsLiberation (System, package `DemaConsulting.Fonts.Liberation`)** — The 12 Liberation faces
   - **LiberationFonts (Unit)** — The static entry point exposing the faces and their collection
+- **FontsMontserrat (System, package `DemaConsulting.Fonts.Montserrat`)** — The Montserrat Light, Regular, Bold,
+  ExtraBold, Italic, and Bold Italic faces
+  - **MontserratFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoEmoji (System, package `DemaConsulting.Fonts.NotoEmoji`)** — The monochrome Noto Emoji Regular face
   - **NotoEmojiFonts (Unit)** — The static entry point exposing the face and its collection
 - **FontsNotoMath (System, package `DemaConsulting.Fonts.NotoMath`)** — The Noto Sans Math Regular face
@@ -70,6 +73,8 @@ as the unmodified upstream files, with their license
 text and provenance:
 
 - **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5, SIL Open Font License 1.1
+- **Montserrat** — Montserrat 7.222 (Light, Regular, Bold, ExtraBold, Italic, and Bold Italic), the static files of the
+  upstream tag, SIL Open Font License 1.1
 - **Noto Emoji** — Noto Emoji 3.006, the monochrome emoji font, SIL Open Font License 1.1
 - **Noto Sans Math** — Noto Sans Math 3.000, SIL Open Font License 1.1
 - **Noto Sans** — Noto Sans 2.015 (Regular, Bold, Italic, and Bold Italic), the static files of the upstream release,
@@ -191,6 +196,15 @@ src/DemaConsulting.Fonts.Liberation/
 └── thirdparty/
     ├── PROVENANCE.md                           — Source, version, and SHA-256 of every font file
     └── liberation-fonts-2.1.5/                 — The 12 unmodified TrueType fonts, LICENSE, and AUTHORS
+src/DemaConsulting.Fonts.Montserrat/
+├── MontserratFonts.cs                          — Static entry point: the 6 faces and their collection
+├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
+├── README.md                                   — Package README
+├── sbom-decoration.yaml                        — SBOM data component for the fonts
+└── thirdparty/
+    ├── PROVENANCE.md                           — Source (tag, commit), git blob ids, and SHA-256 of the font files
+    ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
+    └── Montserrat-{Light,Regular,Bold,ExtraBold,Italic,BoldItalic}.ttf — The unmodified upstream TrueType fonts
 src/DemaConsulting.Fonts.NotoEmoji/
 ├── NotoEmojiFonts.cs                           — Static entry point: the face and its collection
 ├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
@@ -230,9 +244,10 @@ src/DemaConsulting.Fonts.NotoSymbols/
 ```
 
 The test projects are `test/DemaConsulting.Fonts.Tests/`, `test/DemaConsulting.Fonts.Liberation.Tests/`,
-`test/DemaConsulting.Fonts.NotoEmoji.Tests/`, `test/DemaConsulting.Fonts.NotoMath.Tests/`,
-`test/DemaConsulting.Fonts.NotoSans.Tests/`, and `test/DemaConsulting.Fonts.NotoSymbols.Tests/` (one per package), and
-`test/OtsSoftwareTests/` for the runtime OTS items. Test projects are not part of this design.
+`test/DemaConsulting.Fonts.Montserrat.Tests/`, `test/DemaConsulting.Fonts.NotoEmoji.Tests/`,
+`test/DemaConsulting.Fonts.NotoMath.Tests/`, `test/DemaConsulting.Fonts.NotoSans.Tests/`, and
+`test/DemaConsulting.Fonts.NotoSymbols.Tests/` (one per package), and `test/OtsSoftwareTests/` for the runtime OTS
+items. Test projects are not part of this design.
 
 The fuzz testing of the font readers is test code outside the solution and outside the project roots of `build.ps1`, so
 the build never builds it; it is described here only so that its place is known, and it is verified through the OTS
