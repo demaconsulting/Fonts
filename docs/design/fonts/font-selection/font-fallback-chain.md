@@ -70,8 +70,8 @@ when none has that design: a mismatch of design outweighs any difference of styl
 Level 4, the first of equals winning (see *SystemFontCatalog Design*). The result of the choice is cached by design,
 weight, and italic flag; the exclusion is applied on each call.
 
-For a stage that has one face of each bold and italic combination (every stage of the standard chain before the weights
-were added to Noto Sans) the choice is the face that the earlier score gave (a design mismatch of 4 and one point for
+For a stage that has one face of each bold and italic combination (Liberation and Noto Sans in the standard chain) the
+choice is the face that the earlier score gave (a design mismatch of 4 and one point for
 each differing flag), with the two corners of *The matching of the flag overloads* in the SystemFontCatalog design: the
 italic state is matched before the bold flag, and a stage with several faces of one flag combination gives the face that
 the CSS order reaches first for 400 or 700 and not the first one listed.

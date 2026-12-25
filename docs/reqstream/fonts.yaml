@@ -405,7 +405,7 @@ sections:
         justification: |
           A character that is drawn as the missing-glyph box without any diagnostic is a defect that the reader of a
           document cannot see coming. The real fonts decide which characters are covered, so the order of the chain
-          is verified against the character maps of the 17 shipped fonts.
+          is verified against the character maps of the 20 shipped fonts.
         children:
           - Fonts-FontSelection-GlyphFallback
           - Fonts-FontSelection-FallbackCandidates

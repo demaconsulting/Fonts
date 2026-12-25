@@ -56,7 +56,7 @@ font package installs the core library too. Install only the fonts that you need
 | `DemaConsulting.Fonts.Liberation` | Liberation Sans, Serif, Mono; 4 styles each (12 faces); 2.1.5 | OFL-1.1-RFN |
 | `DemaConsulting.Fonts.NotoSymbols` | Noto Sans Symbols and Symbols 2 (Regular; 2.003 and 2.008) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoMath` | Noto Sans Math (Regular; 3.000) | OFL-1.1-no-RFN |
-| `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
+| `DemaConsulting.Fonts.NotoSans` | Noto Sans Regular, Bold, Italic, and Bold Italic (2.015) | OFL-1.1-no-RFN |
 | `DemaConsulting.Fonts.NotoEmoji` | Noto Emoji, monochrome (3.006) | OFL-1.1-no-RFN |
 
 The font packages are pure data: font files, their license text, and their provenance. The core package also selects
@@ -502,12 +502,16 @@ renderer. It does not map the Latin alphabet: use it together with a text font.
 
 | Member | Description |
 | --- | --- |
-| `Regular` | The Noto Sans Regular face (2.015) |
+| `Regular` | The Noto Sans Regular face (2.015, weight 400) |
+| `Bold` | The Noto Sans Bold face (weight 700) |
+| `Italic` | The Noto Sans Italic face (weight 400, italic) |
+| `BoldItalic` | The Noto Sans Bold Italic face (weight 700, italic) |
 | `Family` | The family name as a constant for `Find` |
-| `Collection` | The face, with the license text and the provenance |
+| `Collection` | The four faces in the order above, with the license text and the provenance |
 
-The font file is a static instance (weight 400, width 100) that was cut from the upstream variable font; the provenance
-document records the exact command and the checksum, because the file cannot be reproduced bit for bit.
+The four font files are the unmodified static files of the upstream release `NotoSans-v2.015`; the provenance document
+records the release, the checksum of the release archive, the path of every file in it, and the checksum of every file.
+`Find(NotoSansFonts.Family, 700, false)` and `Find(NotoSansFonts.Family, true, false)` both give the Bold face.
 
 ### NotoSymbolsFonts
 
@@ -819,8 +823,7 @@ which allows you to use, embed, and redistribute the fonts with your software pr
 the license text accompany them and that you do not sell the fonts by themselves. The SPDX expression of the Liberation
 package is `OFL-1.1-RFN` (the license reserves the font names Liberation, Arimo, Tinos, and Cousine), and that of the
 four Noto packages is `OFL-1.1-no-RFN` (their license texts reserve no font name). The fonts are embedded as the
-upstream files (Noto Sans is a static instance that was cut from the upstream variable font, as its provenance
-document states), so the Reserved Font Names of Liberation do not restrict you.
+upstream files (so the Reserved Font Names of Liberation do not restrict you).
 
 - Every font package returns the license text from `Collection.LicenseText` and contains it as a file under `licenses/`
   in the package, together with a `PROVENANCE.md` that records the upstream source, the version, and the SHA-256

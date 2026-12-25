@@ -4,13 +4,13 @@ package FontsNotoSans {
 
     doc
     /*
-     * FontsNotoSans is the Noto Sans font package (NuGet package DemaConsulting.Fonts.NotoSans): the Noto Sans Regular
-     * face as an embedded resource (a static instance of the upstream variable font), with the license text and the
-     * provenance document.
+     * FontsNotoSans is the Noto Sans font package (NuGet package DemaConsulting.Fonts.NotoSans): the Noto Sans Regular,
+     * Bold, Italic, and Bold Italic faces as embedded resources (the unmodified static files of the upstream release),
+     * with the license text and the provenance document.
      */
 
     part def FontsNotoSansSystem {
-        doc /* The Noto Sans font package as a whole: the embedded face and its collection. */
+        doc /* The Noto Sans font package as a whole: the four embedded faces and their collection. */
 
         metadata info : SoftwareInfo {
             testFiles = ("test/DemaConsulting.Fonts.NotoSans.Tests/FontsNotoSansTests.cs");

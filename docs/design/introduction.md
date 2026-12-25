@@ -58,20 +58,22 @@ system is delivered as one NuGet package:
   - **NotoEmojiFonts (Unit)** — The static entry point exposing the face and its collection
 - **FontsNotoMath (System, package `DemaConsulting.Fonts.NotoMath`)** — The Noto Sans Math Regular face
   - **NotoMathFonts (Unit)** — The static entry point exposing the face and its collection
-- **FontsNotoSans (System, package `DemaConsulting.Fonts.NotoSans`)** — The Noto Sans Regular face
-  - **NotoSansFonts (Unit)** — The static entry point exposing the face and its collection
+- **FontsNotoSans (System, package `DemaConsulting.Fonts.NotoSans`)** — The Noto Sans Regular, Bold, Italic, and Bold
+  Italic faces
+  - **NotoSansFonts (Unit)** — The static entry point exposing the faces and their collection
 - **FontsNotoSymbols (System, package `DemaConsulting.Fonts.NotoSymbols`)** — The Noto Sans Symbols and Noto Sans
   Symbols 2 Regular faces
   - **NotoSymbolsFonts (Unit)** — The static entry point exposing the faces and their collection
 
 The following runtime OTS items are also covered. They are the third-party font files that the packages embed and ship,
-as the upstream files (except Noto Sans, which is derived; see *Noto Sans OTS Integration Design*), with their license
+as the unmodified upstream files, with their license
 text and provenance:
 
 - **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5, SIL Open Font License 1.1
 - **Noto Emoji** — Noto Emoji 3.006, the monochrome emoji font, SIL Open Font License 1.1
 - **Noto Sans Math** — Noto Sans Math 3.000, SIL Open Font License 1.1
-- **Noto Sans** — Noto Sans 2.015, derived: a static instance of the upstream variable font, SIL Open Font License 1.1
+- **Noto Sans** — Noto Sans 2.015 (Regular, Bold, Italic, and Bold Italic), the static files of the upstream release,
+  SIL Open Font License 1.1
 - **Noto Sans Symbols** — Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008, SIL Open Font License 1.1
 
 The following OTS items are OTS tools that build, test, and document the packages but never ship with them:
@@ -208,14 +210,14 @@ src/DemaConsulting.Fonts.NotoMath/
     ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
     └── NotoSansMath-Regular.ttf                — The unmodified TrueType font
 src/DemaConsulting.Fonts.NotoSans/
-├── NotoSansFonts.cs                            — Static entry point: the face and its collection
+├── NotoSansFonts.cs                            — Static entry point: the 4 faces and their collection
 ├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)
 ├── README.md                                   — Package README
-├── sbom-decoration.yaml                        — SBOM data component for the font
+├── sbom-decoration.yaml                        — SBOM data component for the fonts
 └── thirdparty/
-    ├── PROVENANCE.md                           — Source, derivation, and SHA-256 of the font file
+    ├── PROVENANCE.md                           — Source (release archive), checksums, and SHA-256 of the font files
     ├── OFL.txt                                 — The SIL Open Font License 1.1 with the copyright notice
-    └── NotoSans-Regular.ttf                    — The TrueType font (a static instance of the variable font)
+    └── NotoSans-{Regular,Bold,Italic,BoldItalic}.ttf — The unmodified upstream TrueType fonts
 src/DemaConsulting.Fonts.NotoSymbols/
 ├── NotoSymbolsFonts.cs                         — Static entry point: the 2 faces and their collection
 ├── NamespaceDoc.cs                             — Namespace documentation (ApiMark)

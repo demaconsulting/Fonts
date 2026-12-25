@@ -36,7 +36,7 @@ sections:
               - "windows@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "windows@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
               - "windows@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "windows@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "windows@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "windows@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Linux
@@ -49,7 +49,7 @@ sections:
               - "ubuntu@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "ubuntu@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
               - "ubuntu@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "ubuntu@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "ubuntu@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "ubuntu@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-MacOS
@@ -62,7 +62,7 @@ sections:
               - "macos@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "macos@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
               - "macos@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "macos@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "macos@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "macos@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Net10
@@ -76,7 +76,7 @@ sections:
               - "net10.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net10.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
               - "net10.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "net10.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net10.0@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "net10.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-Net11
@@ -90,7 +90,7 @@ sections:
               - "net11.0@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net11.0@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
               - "net11.0@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "net11.0@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net11.0@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "net11.0@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"
 
           - id: Fonts-Platform-NetStd20
@@ -107,5 +107,5 @@ sections:
               - "net481@FontsLiberation_SystemIntegration_Collection_ExposesTwelveFaces"
               - "net481@FontsNotoSymbols_SystemIntegration_Collection_ExposesTwoRegularFaces"
               - "net481@FontsNotoMath_SystemIntegration_Collection_ExposesRegularFace"
-              - "net481@FontsNotoSans_SystemIntegration_Collection_ExposesRegularFace"
+              - "net481@FontsNotoSans_SystemIntegration_Collection_ExposesFourFaces"
               - "net481@FontsNotoEmoji_SystemIntegration_Collection_ExposesRegularFace"

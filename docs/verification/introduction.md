@@ -41,7 +41,8 @@ The following runtime OTS items are also covered. They are the third-party font 
 - **Liberation Fonts** — Liberation Sans, Serif, and Mono, version 2.1.5
 - **Noto Emoji** — Noto Emoji, version 3.006 (the monochrome font)
 - **Noto Sans Math** — Noto Sans Math, version 3.000
-- **Noto Sans** — Noto Sans, version 2.015 (a static instance of the upstream variable font)
+- **Noto Sans** — Noto Sans, version 2.015 (Regular, Bold, Italic, and Bold Italic; the static files of the upstream
+  release)
 - **Noto Sans Symbols** — Noto Sans Symbols 2.003 and Noto Sans Symbols 2 2.008
 
 The following OTS tools build, test, and document the packages but never ship with them:

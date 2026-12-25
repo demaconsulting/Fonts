@@ -78,7 +78,7 @@ several families cover a character, the earliest stage draws it: U+2211 (summati
 families and so is drawn by Liberation, not by Noto Sans Math; U+2713 (check mark) is covered by Noto Sans Math and Noto
 Sans Symbols 2, so Noto Sans Math draws it; U+221D and U+226B (proportional to, much greater than) only by Noto Sans
 Math; U+2717 (ballot X) only by Noto Sans Symbols 2; U+2603 (snowman) by Noto Sans Symbols 2 and Noto Emoji, so Symbols
-2 draws it; U+274C (cross mark) only by Noto Emoji; U+4E2D (a CJK ideograph) by none of the 17 fonts, so it stays
+2 draws it; U+274C (cross mark) only by Noto Emoji; U+4E2D (a CJK ideograph) by none of the 20 fonts, so it stays
 unresolved. The system tests assert exactly this table.
 
 ## External Interfaces

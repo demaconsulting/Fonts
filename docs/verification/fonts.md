@@ -211,7 +211,7 @@ a list. The real system fonts are verified by the catalog unit tests, which hold
 **Tests**: `Fonts_SystemIntegration_StandardChain_FamilyNamesMatchTheStandardOrder`,
 `Fonts_SystemIntegration_StandardChain_ArgumentOrderAndMissingPackages`
 
-Builds the standard chain from the collections of all five font packages and asserts that it has six stages and 17 faces
+Builds the standard chain from the collections of all five font packages and asserts that it has six stages and 20 faces
 and that the family names of the packages are exactly the names of `FontFallbackChain.StandardFamilyOrder` (so a rename
 in a data package fails here); then builds it in the reverse order and without the math package, and from two packages
 only, and asserts that the order of the arguments does not change the chain and that a package that is not given is
@@ -246,7 +246,7 @@ that the space is in the run of Liberation Sans, never in the run of Noto Emoji 
 `Fonts_SystemIntegration_FallbackChain_AppendedFontFile_ResolvesWhatTheBundledFontsLack`
 
 With the Liberation Sans Regular face as the primary face and the standard chain, asserts which face draws each
-character of the ordering table and, separately, which families of the 17 real fonts cover it. The expectations were
+character of the ordering table and, separately, which families of the 20 real fonts cover it. The expectations were
 verified against the fonts themselves, and they differ from what one might expect, so the observations are recorded
 here:
 

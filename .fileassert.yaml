@@ -635,7 +635,7 @@ tests:
               count: 2
 
   - name: FontsNotoSansPackage_NuGetPackageContents
-    description: "The DemaConsulting.Fonts.NotoSans package embeds the font and ships the license and the provenance"
+    description: "The DemaConsulting.Fonts.NotoSans package embeds the 4 fonts and ships the license and the provenance"
     tags: [package]
     files:
       - pattern: "src/DemaConsulting.Fonts.NotoSans/bin/Release/DemaConsulting.Fonts.NotoSans.*.nupkg"
@@ -645,11 +645,11 @@ tests:
             # The one assembly (netstandard2.0 only) and its XML documentation, and nothing else in lib/
             - pattern: "lib/**"
               count: 2
-            # The assembly holds the font (646,160 bytes), so it must be at least that large
+            # The assembly holds the four fonts (3,362,356 bytes), so it must be at least that large
             - pattern: "lib/netstandard2.0/DemaConsulting.Fonts.NotoSans.dll"
               count: 1
-              min-size: 640000
-            # The font is only inside the assembly; there is no loose copy
+              min-size: 3360000
+            # The fonts are only inside the assembly; there is no loose copy
             - pattern: "**/*.ttf"
               count: 0
             - pattern: "**/*.otf"
@@ -669,11 +669,18 @@ tests:
             - pattern: "licenses/thirdparty/PROVENANCE.md"
               count: 1
               text:
-                - contains: "Noto Sans Regular 2.015 (a derived static instance)"
-                - contains: "fontTools.varLib.instancer"
-                - contains: "BFB7BB691513F12E734DC346C03A03F784912432D7E3FA8E56EFCF906FE86B3D"
+                - contains: "Noto Sans 2.015 (unmodified upstream static files)"
+                - contains: "NotoSans/full/ttf/"
+                - contains: "NotoSans-v2.015.zip"
+                - contains: "0C34DF072A3FA7EFBB7CBF34950E1F971A4447CFFE365D3A359E2D4089B958F5"
                 - contains:
-                    "a418a363d888a62fdee997e89cd0b237d911ec154be340ee75a5da2ca4e97ef7  NotoSans-Regular.ttf"
+                    "f5f552c8c5edb61fe6efb824baf4d4de47b1a8689ab4925ff43f7bd6a4ebece5  NotoSans-Regular.ttf"
+                - contains:
+                    "3a08a47daa00cade516425c15c57615aef2fd418ec9811a7b9f465088f92cc05  NotoSans-Bold.ttf"
+                - contains:
+                    "126522ae1bb9cd92120287fc47dfc74ef981e73931d93e52c565fb7e09b2d74a  NotoSans-Italic.ttf"
+                - contains:
+                    "2e34b41a4b9c234b1be7dff6d06cba18811ecb694b41350873edf0ec16a0f0fa  NotoSans-BoldItalic.ttf"
             # Top-level files: the nuspec, the content types, the icon, and the README
             - pattern: "*"
               count: 4

@@ -37,8 +37,8 @@ Fonts provides:
   (Liberation, Noto Sans, Math, Symbols, Emoji), `GlyphFallback` finds the face that draws a character the chosen face
   lacks, and `FontResolver` resolves a CSS `font-family` list and a weight (or the bold flag) to a face, choosing the
   nearest weight of a family by the CSS font matching; selection only, shaping stays in your renderer
-- 🔒 **Verified Font Files**: byte-identical to the upstream files (Noto Sans is a static instance of the upstream
-  variable font, and its provenance says so); tests prove the SHA-256 of every file
+- 🔒 **Verified Font Files**: byte-identical to the unmodified upstream files, whose release archive and checksums the
+  provenance documents record; tests prove the SHA-256 of every file
 - 📜 **License and Provenance Included**: the SIL Open Font License text and a provenance document ship in every font
   package, in the collection API, and under `licenses/`
 - ✅ **Verified Coverage**: tests parse every face as TrueType and check the character coverage that each package
@@ -61,7 +61,7 @@ All packages share one version, so a font package always depends on the core pac
 | [DemaConsulting.Fonts.Liberation][lib] | Liberation Sans, Serif, and Mono (12 faces, version 2.1.5) | OFL-1.1-RFN |
 | [DemaConsulting.Fonts.NotoSymbols][sym] | Noto Sans Symbols and Symbols 2 (Regular; 2.003, 2.008) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoMath][math] | Noto Sans Math (Regular; version 3.000) | OFL-1.1-no-RFN |
-| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans Regular (2.015, instanced from variable font) | OFL-1.1-no-RFN |
+| [DemaConsulting.Fonts.NotoSans][sans] | Noto Sans (Regular, Bold, Italic, Bold Italic; 2.015) | OFL-1.1-no-RFN |
 | [DemaConsulting.Fonts.NotoEmoji][emoji] | Noto Emoji, monochrome (version 3.006) | OFL-1.1-no-RFN |
 
 The font packages are pure data. The core package selects fonts for you (the fallback order, the face that draws a

@@ -5,11 +5,10 @@
 - **project-tagline**: Shared font packages for .NET libraries
 - **description**: DEMA Consulting's single source of bundled fonts. One repository builds six NuGet packages that share
   one version: `DemaConsulting.Fonts` (the core API, with no font data) and five font packages that embed the fonts as
-  resources of their own assembly. The fonts are the upstream files under the SIL Open Font License 1.1 (Noto Sans is a
-  static instance that was cut from the upstream variable font, as its provenance document records), each package ships
-  the license text and a provenance document (source, version, SHA-256 of every file), and the tests prove that the
-  fonts parse as TrueType, match the recorded checksums, and cover the characters that the packages promise. The core
-  API describes faces (`FontFace`, `FontCollection`), discovers fonts (`FontDirectoryScanner`, and, opt-in,
+  resources of their own assembly. The fonts are the unmodified upstream files under the SIL Open Font License 1.1, each
+  package ships the license text and a provenance document (source, version, SHA-256 of every file), and the tests prove
+  that the fonts parse as TrueType, match the recorded checksums, and cover the characters that the packages promise.
+  The core API describes faces (`FontFace`, `FontCollection`), discovers fonts (`FontDirectoryScanner`, and, opt-in,
   `SystemFontCatalog`), and selects fonts (`FontFallbackChain`, `GlyphFallback`, `FontResolver`): the selection of a
   face moves into this library, shaping stays in the consuming libraries, such as PrintMark and CanvasNet. The readers
   of untrusted input (font files and CSS font-family lists) are fuzzed (`fuzz/`, SharpFuzz and libFuzzer), and the
@@ -17,10 +16,10 @@
 - **languages**: C#
 - **technologies**: .NET (`netstandard2.0`, `net10.0`, `net11.0`), NuGet, embedded resources, xUnit v3, SIL Open Font
   License 1.1 fonts (Liberation, Noto)
-- **packages**: NuGet packages `DemaConsulting.Fonts` (core API, no font data), `DemaConsulting.Fonts.Liberation`
-  (12 faces: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic), `DemaConsulting.Fonts.NotoSymbols`
-  (Noto Sans Symbols and Noto Sans Symbols 2), `DemaConsulting.Fonts.NotoMath` (Noto Sans Math),
-  `DemaConsulting.Fonts.NotoSans` (Noto Sans Regular), and `DemaConsulting.Fonts.NotoEmoji` (monochrome Noto Emoji);
+- **packages**: NuGet packages `DemaConsulting.Fonts` (core API, no font data), `DemaConsulting.Fonts.Liberation` (12
+  faces: Sans, Serif, and Mono in Regular, Bold, Italic, and Bold Italic), `DemaConsulting.Fonts.NotoSymbols` (Noto Sans
+  Symbols and Noto Sans Symbols 2), `DemaConsulting.Fonts.NotoMath` (Noto Sans Math), `DemaConsulting.Fonts.NotoSans`
+  (Noto Sans Regular, Bold, Italic, and Bold Italic), and `DemaConsulting.Fonts.NotoEmoji` (monochrome Noto Emoji);
   libraries without a tool command, all released together with one shared version
 - **dotnet**: the core package targets `netstandard2.0`, `net10.0` and `net11.0`; the font packages
   target `netstandard2.0` only, so that the fonts are embedded once and not once per target framework; users need a
@@ -61,7 +60,7 @@
 │   ├── DemaConsulting.Fonts.Liberation/   # the 12 Liberation faces
 │   ├── DemaConsulting.Fonts.NotoSymbols/  # Noto Sans Symbols and Noto Sans Symbols 2
 │   ├── DemaConsulting.Fonts.NotoMath/     # Noto Sans Math
-│   ├── DemaConsulting.Fonts.NotoSans/     # Noto Sans Regular
+│   ├── DemaConsulting.Fonts.NotoSans/     # Noto Sans Regular, Bold, Italic, Bold Italic
 │   └── DemaConsulting.Fonts.NotoEmoji/    # Noto Emoji (monochrome) Regular
 └── test/
     ├── DemaConsulting.Fonts.Tests/

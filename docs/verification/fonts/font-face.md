@@ -14,11 +14,11 @@ The `FontFace` unit is verified through unit tests that exercise each public mem
 - **Synthetic fonts**: valid fonts, collections, and damaged fonts built in memory by `SyntheticFontBuilder` (the table
   contents are chosen per test, so each rule is tested in isolation) and handed to `FromBytes`, `FromFile`, and
   `ReadFaces`. Files are written to a temporary directory that the test deletes.
-- **Differential**: for each of the 17 bundled fonts, `FontFaceDifferentialTests` compares the metadata and the coverage
+- **Differential**: for each of the 20 bundled fonts, `FontFaceDifferentialTests` compares the metadata and the coverage
   that the embedded face, a face over a copy of the bytes, and a face over a file report with the independent test
   reader `TrueTypeReader` (and, for coverage, with the in-memory readers of the SfntReading subsystem) for every code
   point of the first two planes and for every 997th code point above.
-- **Robustness**: `FontFaceRobustnessTests` damages the 17 bundled fonts with seeded, bounded truncations (40 per font),
+- **Robustness**: `FontFaceRobustnessTests` damages the 20 bundled fonts with seeded, bounded truncations (40 per font),
   bit flips (200 per font), and random writes into the `cmap` table (40 per font), and asserts that `FromBytes` and
   `ReadFaces` either accept the data or throw `InvalidDataException` and nothing else, that they agree with each other,
   and that the header members and `Covers` of an accepted face never throw. Seeds and counts are constants of the tests;
@@ -233,7 +233,7 @@ says nothing or has no `OS/2` table.
 `FontFace_Differential_SyntheticFontWithoutOs2_IsSerifIsUnknown`
 
 The independent test reader decodes the `OS/2` family class and PANOSE bytes from the OpenType specification (it shares
-no code with the library). `IsSerif` of each of the 17 bundled fonts, read as the embedded face, from bytes, and from a
+no code with the library). `IsSerif` of each of the 20 bundled fonts, read as the embedded face, from bytes, and from a
 file, equals the independent value, and the bundled fonts include both a serif and a sans serif design (so the
 comparison is not vacuous). A synthetic font is built for each decision of the rule (22 theory rows: every serif class
 1 to 5 and 7, sans class 8, the class deciding over a disagreeing PANOSE serif style in both directions, PANOSE serif
@@ -256,7 +256,7 @@ Creates fonts with `fsType` 0, 2, 4, 6, 8, 10, 14, 0x100, 0x102, 0x200, 0x202, a
 the OpenType rule: the restricted-license bit (0x2) forbids embedding only without the preview-and-print (0x4) and
 editable (0x8) bits (so 6, 10, and 14 are embeddable), the bitmap-only bit (0x200) always forbids it, and the
 no-subsetting bit (0x100) changes nothing. The unit test of `StyleTable.AllowsEmbedding` repeats the rule for 23 values
-(see the StyleTable verification), and the differential test compares `IsEmbeddable` of the 17 bundled fonts with an
+(see the StyleTable verification), and the differential test compares `IsEmbeddable` of the 20 bundled fonts with an
 independent implementation of the rule over the raw bits that the independent reader reads.
 
 #### Fonts-FontFace-Identity: The Same Face
@@ -457,7 +457,7 @@ version (0.0, 0.1, 1.1, 2.1, 3.0, `0xFFFF`.0, 1.`0xFFFF`, `0xFFFF`.`0xFFFF`) is 
 `FontFace_Robustness_BitFlippedBundledFonts_FailOnlyWithInvalidData`,
 `FontFace_Robustness_CorruptedCharacterMaps_NeverBreakCovers`, `FontFace_Robustness_UndamagedBundledFonts_AreAccepted`
 
-Damage the 17 bundled fonts as described under *Verification Approach* and assert that `FromBytes` and `ReadFaces` throw
+Damage the 20 bundled fonts as described under *Verification Approach* and assert that `FromBytes` and `ReadFaces` throw
 only `InvalidDataException`, that they agree, that an accepted face answers every header member, `Length`, and `Covers`
 for fixed and seeded probes (including invalid values) without an exception, and that the mutations both spared and
 broke fonts (so the test is neither vacuous nor hopeless). The undamaged fonts are accepted.

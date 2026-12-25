@@ -59,7 +59,7 @@ call may fail for anything but a null argument.
 A folder with a font and a link back to itself is scanned and the font is found (where a link can be created); a missing
 root does not hide the real root; a garbage file is skipped next to a valid font; a truncated font, a truncated
 collection header, an empty file, and a font whose version says CFF without a CFF table are skipped; the faces of a
-single font and of a collection of two faces have the metadata that a direct read of the same file gives; the 17 bundled
+single font and of a collection of two faces have the metadata that a direct read of the same file gives; the 20 bundled
 fonts written to a folder are all found, each with the family, subfamily, style, weight, serif class, embedding bits,
 and SHA-256 that the font package declares; two reads of `Faces` give the same list instance; and in a fresh copy of the
 library the type initializer does not scan, and eight threads reading `Faces` at the same moment get one list.
