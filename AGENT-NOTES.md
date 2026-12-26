@@ -8,6 +8,9 @@
 
 ## Build, Test, and Tooling
 
+- [2026-12-25] A brand-new package ID (DemaConsulting.Fonts.Montserrat) cannot be published by the release workflow's
+  trusted publishing; the owner uploads its first version by hand, and later versions publish normally (release 0.2.0)
+
 ## False Positives and Analyzer Exceptions
 
 ## Standards and Agent Gaps
