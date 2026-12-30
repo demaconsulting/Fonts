@@ -22,13 +22,15 @@ crash, hang, or exhaust the memory of a reader.
 ### Integration Pattern
 
 The fuzz harness (`fuzz/DemaConsulting.Fonts.Fuzz`) is an executable outside the solution and outside the project roots
-of `build.ps1`, so the build and the test runs never see it. It references the `SharpFuzz` package, pinned to an exact
+of `build.ps1`, so the build and the test runs never see it. It references the `SharpFuzz` package, at a plain (minimum)
 version, and the core library project. The package reference is the only place where SharpFuzz appears in code: the fuzz
 targets (`fuzz/.../Targets`) are plain functions of an array of bytes that use only the public API of the library, so
 the core test project also compiles them and replays the committed seeds there without SharpFuzz, on every test
 framework.
 
-The `sharpfuzz` tool is pinned to the same version in `.config/dotnet-tools.json`. `fuzz/run.ps1` publishes the harness,
+The `sharpfuzz` tool (`sharpfuzz.commandline`) is kept at the same version in `.config/dotnet-tools.json`; the single
+NuGet Dependabot entry covers the repository root and the harness, and its one group bumps both together.
+`fuzz/run.ps1` publishes the harness,
 copies the published folder, and instruments the copy:
 
 1. Every library is instrumented except the harness assembly itself, `SharpFuzz*.dll`, `dnlib.dll`, and the `System.*`
